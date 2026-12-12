@@ -1,0 +1,90 @@
+# SIMBAH KESRA
+
+**Sistem Informasi dan Manajemen Hibah — Bagian Kesejahteraan Rakyat Kabupaten Kediri**
+
+Aplikasi berbasis **Laravel 13**, **Bootstrap 5.3**, dan **MySQL** untuk pengelolaan data hibah pada Bagian Kesejahteraan Rakyat Kabupaten Kediri. Saat ini tersedia autentikasi administrator dan halaman dasbor kosong yang siap dikembangkan.
+
+## Kebutuhan
+
+- PHP 8.3+ dengan ekstensi `pdo_mysql`, `openssl`, `mbstring`, `fileinfo`, `tokenizer`, `xml`, `ctype`
+- Composer 2
+- MySQL 8
+- Koneksi internet untuk memuat Bootstrap dan ikon dari CDN
+
+## Instalasi
+
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+```
+
+Sesuaikan koneksi database pada `.env`, lalu buat database:
+
+```sql
+CREATE DATABASE simbah_kesra CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+Jalankan migrasi dan seeder:
+
+```bash
+php artisan migrate --seed
+```
+
+Jalankan server pengembangan:
+
+```bash
+php artisan serve
+```
+
+Buka `http://localhost:8000`.
+
+## Kredensial awal
+
+| Field | Nilai |
+| --- | --- |
+| Username | `admin@kesra` |
+| Password | `hibah@kesra86` |
+
+Nilai tersebut dapat diubah melalui variabel `ADMIN_NAME`, `ADMIN_USERNAME`, dan `ADMIN_PASSWORD` di `.env`, kemudian jalankan ulang `php artisan db:seed --class=AdminSeeder`. Seeder bersifat idempoten (menggunakan `updateOrCreate`).
+
+## Keamanan kredensial
+
+- **Username** disimpan terenkripsi menggunakan cast `encrypted` Laravel (AES-256-CBC dengan `APP_KEY`).
+- **Username hash** (`username_hash`) berisi HMAC-SHA256 dari username dan berfungsi sebagai *blind index*, sehingga pencarian saat login tetap cepat tanpa menyimpan username plaintext. Kolom ini diberi indeks unik.
+- **Password** disimpan sebagai hash bcrypt (`Hash::make`, 12 rounds) dan tidak dapat didekripsi.
+- Login dibatasi 5 percobaan per menit per kombinasi username + alamat IP.
+- Pesan kesalahan dibuat generik agar tidak membocorkan akun mana yang valid.
+- Sesi diperbarui (`regenerate`) setelah login dan dihapus saat logout.
+
+> **Penting:** karena username terenkripsi bergantung pada `APP_KEY`, jangan mengganti `APP_KEY` setelah data dibuat. Jika terpaksa berganti, jalankan ulang `php artisan db:seed --class=AdminSeeder` (atau migrasi ulang) agar username dapat dibaca kembali.
+
+## Struktur utama
+
+```
+app/Http/Controllers/Auth/LoginController.php
+app/Http/Requests/Auth/LoginRequest.php
+app/Models/User.php
+database/seeders/AdminSeeder.php
+public/css/simbah.css
+resources/views/auth/login.blade.php
+resources/views/layouts/app.blade.php
+resources/views/dashboard.blade.php
+tests/Feature/Auth/LoginTest.php
+```
+
+## Pengujian
+
+```bash
+php artisan test
+```
+
+Pengujian menggunakan SQLite in-memory (lihat `phpunit.xml`), sehingga tidak mengganggu database MySQL.
+
+## Catatan produksi
+
+- Set `APP_ENV=production`, `APP_DEBUG=false`, dan `APP_URL` sesuai domain.
+- Gunakan HTTPS dan aktifkan cookie sesi `secure` bila memungkinkan.
+- Ganti password administrator awal sebelum aplikasi digunakan.
+- Batasi akses aplikasi hanya untuk jaringan/internal instansi.
+- Aset Bootstrap saat ini dimuat dari CDN. Untuk lingkungan tanpa internet, unduh Bootstrap dan Bootstrap Icons ke `public/vendor/` lalu ubah tag `<link>`/`<script>` pada layout.

@@ -1,0 +1,65 @@
+@php($appName = 'SIMBAH KESRA')
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>@yield('title', 'Dasbor') &mdash; {{ $appName }}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{{ asset('css/simbah.css') }}" rel="stylesheet">
+</head>
+<body class="app-body">
+    <nav class="navbar app-navbar">
+        <div class="container-fluid app-container">
+            <a class="navbar-brand app-brand" href="{{ route('dashboard') }}">
+                <svg class="app-brand-mark" viewBox="0 0 48 56" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M24 1.5 45.5 9v18.2c0 12.6-8.5 21.8-21.5 27.3C11 49 2.5 39.8 2.5 27.2V9L24 1.5Z"
+                          stroke="currentColor" stroke-width="2.6" fill="none"/>
+                    <path d="M24 12l3.2 6.9 7.5 1-5.5 5.3 1.4 7.5L24 29l-6.6 3.7 1.4-7.5-5.5-5.3 7.5-1L24 12Z" fill="#c9a227"/>
+                </svg>
+                <span class="app-brand-text">SIMBAH <span>KESRA</span></span>
+            </a>
+
+            <div class="dropdown ms-auto">
+                <button class="btn user-menu dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <span class="user-avatar" aria-hidden="true">{{ strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
+                    <span class="user-name d-none d-sm-inline">{{ auth()->user()->name }}</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                    <li>
+                        <span class="dropdown-item-text user-meta">
+                            <span class="d-block fw-semibold text-dark">{{ auth()->user()->name }}</span>
+                            <span class="d-block small text-secondary">{{ auth()->user()->username }}</span>
+                        </span>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit" class="dropdown-item text-danger">
+                                <i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>Keluar
+                            </button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main class="app-main">
+        @yield('content')
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    @stack('scripts')
+</body>
+</html>
