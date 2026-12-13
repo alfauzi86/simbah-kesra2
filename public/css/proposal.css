@@ -1,0 +1,350 @@
+/* =========================================================
+   SIMBAH KESRA — Data Proposal
+   ========================================================= */
+
+.page-head {
+    flex-wrap: wrap;
+}
+
+.proposal-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.85rem;
+    border: 1px solid var(--kesra-line);
+    border-radius: 999px;
+    background: #fff;
+    color: #486581;
+    font-size: 0.76rem;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: 0 1px 2px rgba(16, 42, 67, 0.04);
+}
+
+.proposal-chip i {
+    color: var(--kesra-blue);
+}
+
+/* Panel ---------------------------------------------------- */
+
+.proposal-card {
+    overflow: hidden;
+    border: 1px solid var(--kesra-line);
+    border-radius: 0.85rem;
+    background: #fff;
+    box-shadow: 0 10px 26px -24px rgba(16, 42, 67, 0.4);
+}
+
+.proposal-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: 1.15rem 1.25rem;
+    border-bottom: 1px solid var(--kesra-line);
+}
+
+.proposal-head h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--kesra-navy);
+}
+
+.proposal-head p {
+    margin: 0.2rem 0 0;
+    font-size: 0.77rem;
+    color: #829ab1;
+}
+
+/* Tabel desktop ------------------------------------------- */
+
+.proposal-table {
+    min-width: 1080px;
+    font-size: 0.85rem;
+}
+
+.proposal-table thead th {
+    padding: 0.7rem 0.9rem;
+    border-bottom: 1px solid var(--kesra-line);
+    background: #f7fafc;
+    color: var(--kesra-muted);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.proposal-table tbody td {
+    padding: 0.8rem 0.9rem;
+    border-bottom: 1px solid #edf2f7;
+    color: #334e68;
+    vertical-align: middle;
+}
+
+.proposal-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.proposal-table tbody tr:hover {
+    background: #fafcfe;
+}
+
+.proposal-table .col-no {
+    width: 2.6rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.lembaga-name {
+    display: block;
+    font-weight: 600;
+    color: var(--kesra-ink);
+}
+
+.lembaga-type {
+    display: block;
+    margin-top: 0.14rem;
+    font-size: 0.72rem;
+    color: #829ab1;
+}
+
+.doc-number {
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.proposal-address,
+.proposal-use {
+    width: 16%;
+    line-height: 1.45;
+}
+
+.amount {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: #334e68;
+    white-space: nowrap;
+}
+
+.proposal-progress {
+    min-width: 9.5rem;
+}
+
+/* Badge & progress ---------------------------------------- */
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.27rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.71rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.status-badge::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.status-badge.is-success {
+    background: #e8f6ee;
+    color: #217a4b;
+}
+
+.status-badge.is-warning {
+    background: #fdf4e3;
+    color: #a66a10;
+}
+
+.status-badge.is-info {
+    background: #e8f1fb;
+    color: #1f5fa8;
+}
+
+.status-badge.is-neutral {
+    background: #eef2f6;
+    color: #5b7186;
+}
+
+.progress-track {
+    width: 100%;
+    height: 0.3rem;
+    margin-top: 0.45rem;
+    border-radius: 999px;
+    background: #e7eef5;
+    overflow: hidden;
+}
+
+.progress-fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #5b7186;
+    transition: width 0.3s ease;
+}
+
+.progress-fill.is-success {
+    background: #2f8a57;
+}
+
+.progress-fill.is-warning {
+    background: #d08b18;
+}
+
+.progress-fill.is-info {
+    background: #1f5fa8;
+}
+
+.progress-fill.is-neutral {
+    background: #5b7186;
+}
+
+.progress-value {
+    display: block;
+    margin-top: 0.25rem;
+    color: #829ab1;
+    font-size: 0.68rem;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Kartu mobile -------------------------------------------- */
+
+.proposal-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.proposal-item {
+    padding: 1rem 1.1rem;
+    border-bottom: 1px solid #edf2f7;
+}
+
+.proposal-item:last-child {
+    border-bottom: 0;
+}
+
+.proposal-item-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    margin-bottom: 0.85rem;
+}
+
+.proposal-item-index {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 0.45rem;
+    background: #eef4f9;
+    color: var(--kesra-blue);
+    font-size: 0.72rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.proposal-fields {
+    display: grid;
+    gap: 0.55rem;
+    margin: 0;
+}
+
+.proposal-fields > div {
+    display: grid;
+    grid-template-columns: 6.6rem minmax(0, 1fr);
+    gap: 0.6rem;
+}
+
+.proposal-fields dt {
+    margin: 0;
+    color: #829ab1;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    line-height: 1.5;
+    text-transform: uppercase;
+}
+
+.proposal-fields dd {
+    margin: 0;
+    color: #334e68;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.proposal-fields dd.doc-number {
+    white-space: normal;
+}
+
+.proposal-item-progress {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    margin-top: 0.9rem;
+}
+
+.proposal-item-progress .progress-track {
+    flex: 1;
+    min-width: 5rem;
+    margin-top: 0;
+}
+
+.proposal-item-progress .progress-value {
+    margin-top: 0;
+}
+
+/* Catatan -------------------------------------------------- */
+
+.proposal-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    margin: 1.5rem 0 0;
+    padding: 0.8rem 1rem;
+    border: 1px dashed #c9d9e8;
+    border-radius: 0.65rem;
+    background: #f7fafc;
+    color: var(--kesra-muted);
+    font-size: 0.77rem;
+    line-height: 1.55;
+}
+
+.proposal-note i {
+    margin-top: 0.12rem;
+    color: var(--kesra-blue);
+}
+
+@media (max-width: 767.98px) {
+    .page-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.9rem;
+    }
+
+    .proposal-head,
+    .proposal-item {
+        padding-inline: 1rem;
+    }
+
+    .proposal-fields > div {
+        grid-template-columns: 5.8rem minmax(0, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .progress-fill {
+        transition: none;
+    }
+}
