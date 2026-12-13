@@ -39,10 +39,30 @@
                     <div>
                         <h2 id="proposal-list-title">Daftar Proposal Masuk</h2>
                         <p>
-                            {{ number_format($totalProposal, 0, ',', '.') }} proposal &middot;
-                            Total RAB {{ $rupiah($totalRab) }}
+                            @if ($kataKunci !== '')
+                                Hasil pencarian &ldquo;{{ $kataKunci }}&rdquo; &middot;
+                                <span aria-live="polite">{{ number_format($daftarProposal->count(), 0, ',', '.') }} dari {{ number_format($totalProposal, 0, ',', '.') }} proposal</span> &middot;
+                                Total RAB hasil {{ $rupiah($totalRabHasil) }}
+                            @else
+                                {{ number_format($totalProposal, 0, ',', '.') }} proposal &middot;
+                                Total RAB {{ $rupiah($totalRab) }}
+                            @endif
                         </p>
                     </div>
+
+                    <form class="proposal-search" method="GET" action="{{ route('proposal.index') }}" role="search">
+                        <label class="visually-hidden" for="pencarianProposal">Cari proposal hibah</label>
+                        <div class="search-field">
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                            <input type="search" id="pencarianProposal" name="q" value="{{ $kataKunci }}"
+                                   class="search-input" placeholder="Cari nama lembaga, nomor, alamat&hellip;"
+                                   autocomplete="off" spellcheck="false">
+                        </div>
+                        <button type="submit" class="search-submit">Cari</button>
+                        @if ($kataKunci !== '')
+                            <a class="search-reset" href="{{ route('proposal.index') }}">Reset</a>
+                        @endif
+                    </form>
                 </div>
 
                 {{-- Tabel untuk layar besar --}}
@@ -63,7 +83,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach ($daftarProposal as $index => $item)
+                                @forelse ($daftarProposal as $index => $item)
                                     <tr data-proposal-id="{{ $item['id'] }}">
                                         <td class="col-no text-muted">{{ $index + 1 }}</td>
                                         <td>
@@ -91,7 +111,23 @@
                                             <span class="progress-value">{{ $item['persen'] }}%</span>
                                         </td>
                                     </tr>
-                                @endforeach
+                                @empty
+                                    <tr>
+                                        <td colspan="8" class="proposal-empty">
+                                            <i class="bi bi-search" aria-hidden="true"></i>
+                                            <p>
+                                                @if ($kataKunci !== '')
+                                                    Tidak ada proposal yang cocok dengan pencarian &ldquo;{{ $kataKunci }}&rdquo;.
+                                                @else
+                                                    Belum ada proposal yang masuk.
+                                                @endif
+                                            </p>
+                                            @if ($kataKunci !== '')
+                                                <a href="{{ route('proposal.index') }}">Reset pencarian</a>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforelse
                             </tbody>
                         </table>
                     </div>
@@ -99,7 +135,7 @@
 
                 {{-- Kartu bertumpuk untuk layar kecil --}}
                 <ul class="proposal-list d-lg-none">
-                    @foreach ($daftarProposal as $item)
+                    @forelse ($daftarProposal as $item)
                         <li class="proposal-item" data-proposal-id="{{ $item['id'] }}">
                             <div class="proposal-item-head">
                                 <span class="proposal-item-index" aria-hidden="true">{{ $loop->iteration }}</span>
@@ -148,7 +184,21 @@
                                 <span class="progress-value">{{ $item['persen'] }}%</span>
                             </div>
                         </li>
-                    @endforeach
+                    @empty
+                        <li class="proposal-empty">
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                            <p>
+                                @if ($kataKunci !== '')
+                                    Tidak ada proposal yang cocok dengan pencarian &ldquo;{{ $kataKunci }}&rdquo;.
+                                @else
+                                    Belum ada proposal yang masuk.
+                                @endif
+                            </p>
+                            @if ($kataKunci !== '')
+                                <a href="{{ route('proposal.index') }}">Reset pencarian</a>
+                            @endif
+                        </li>
+                    @endforelse
                 </ul>
             </section>
 

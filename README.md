@@ -112,6 +112,17 @@ Halaman detail (`/proposal/{id}`) menampilkan rincian yang dikelompokkan agar mu
 
 Data masih berupa **placeholder/ilustrasi** dari `app/Support/ProposalPlaceholder.php`. Setiap baris dan kartu memiliki `data-proposal-id`, sedangkan ID proposal yang tidak dikenal akan menghasilkan respons 404.
 
+### Pencarian proposal
+
+Kotak pencarian di atas daftar mengirim parameter `q` secara *server-side* (`/proposal?q=...`), sehingga hasil dapat di-refresh dan dibagikan lewat URL. Pencarian:
+
+- tidak peka huruf besar/kecil dan mendukung beberapa kata (semua kata harus cocok);
+- mencakup nama lembaga, jenis, nomor proposal, nomor SKT/IJOP, alamat, desa, kecamatan, ketua lembaga, peruntukan, dan progres;
+- menampilkan jumlah hasil (`x dari 12 proposal`) beserta total RAB hasil pencarian;
+- menampilkan pesan khusus dan tautan **Reset pencarian** bila tidak ada yang cocok.
+
+Logika pencarian berada di `ProposalPlaceholder::cari()` agar mudah diuji dan nantinya dapat diganti dengan query Eloquent.
+
 ## Struktur utama
 
 ```

@@ -298,6 +298,46 @@ class ProposalPlaceholder
         return $this->semua()->firstWhere('id', $id);
     }
 
+    /**
+     * Cari proposal berdasarkan kata kunci.
+     *
+     * Pencarian tidak peka huruf besar/kecil. Beberapa kata dipisahkan spasi
+     * dan semuanya harus ditemukan (logika AND) pada gabungan field teks.
+     */
+    public function cari(string $kataKunci): Collection
+    {
+        $istilah = preg_split('/\s+/u', mb_strtolower(trim($kataKunci)), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        if ($istilah === []) {
+            return $this->semua();
+        }
+
+        return $this->semua()
+            ->filter(function (array $proposal) use ($istilah): bool {
+                $teks = mb_strtolower(implode(' ', [
+                    $proposal['nama_lembaga'],
+                    $proposal['jenis'],
+                    $proposal['nomor_proposal'],
+                    $proposal['nomor_skt_ijop'],
+                    $proposal['alamat'],
+                    $proposal['desa'],
+                    $proposal['kecamatan'],
+                    $proposal['ketua'],
+                    $proposal['peruntukan'],
+                    $proposal['progres'],
+                ]));
+
+                foreach ($istilah as $kata) {
+                    if (! str_contains($teks, $kata)) {
+                        return false;
+                    }
+                }
+
+                return true;
+            })
+            ->values();
+    }
+
     public function total(): int
     {
         return count(self::PROPOSAL);
