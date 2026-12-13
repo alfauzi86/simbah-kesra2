@@ -90,6 +90,23 @@ class NavigationTest extends TestCase
         $this->assertSame(1, substr_count($navbar, 'aria-current="page"'));
     }
 
+    public function test_navbar_uses_kabupaten_kediri_emblem(): void
+    {
+        $navbar = $this->navbarHtml(
+            $this->actingAs($this->createAdmin())
+                ->get('/dashboard')
+                ->assertOk()
+                ->getContent(),
+        );
+
+        $this->assertStringContainsString('class="app-brand-mark"', $navbar);
+        $this->assertStringContainsString('images/lambang-kabupaten-kediri.png', $navbar);
+        $this->assertStringContainsString('alt=""', $navbar);
+        $this->assertStringContainsString('aria-hidden="true"', $navbar);
+        $this->assertStringNotContainsString('<svg class="app-brand-mark"', $navbar);
+        $this->assertFileExists(public_path('images/lambang-kabupaten-kediri.png'));
+    }
+
     /**
      * Ambil hanya bagian <nav> utama, karena elemen lain di halaman
      * (misalnya tab tahun pada dasbor) juga dapat memakai aria-current.

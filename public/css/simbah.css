@@ -93,9 +93,9 @@ body {
 
 .brand-mark {
     flex: 0 0 auto;
-    width: 44px;
+    width: 48px;
     height: auto;
-    color: #f2f6fa;
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.38));
 }
 
 .brand-eyebrow {
@@ -460,9 +460,9 @@ html {
 }
 
 .app-brand-mark {
-    width: 26px;
-    height: auto;
-    color: var(--kesra-navy);
+    width: auto;
+    height: 30px;
+    filter: drop-shadow(0 1px 2px rgba(7, 42, 69, 0.2));
 }
 
 .app-brand-text {

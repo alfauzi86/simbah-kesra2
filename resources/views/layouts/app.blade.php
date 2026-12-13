@@ -7,6 +7,9 @@
     <meta name="robots" content="noindex, nofollow">
     <title>@yield('title', 'Dasbor') &mdash; {{ $appName }}</title>
 
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32x32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/favicon-16x16.png') }}">
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -23,11 +26,8 @@
     <nav class="navbar navbar-expand-lg app-navbar sticky-top" aria-label="Navigasi utama">
         <div class="container-fluid app-container">
             <a class="navbar-brand app-brand" href="{{ route('dashboard') }}">
-                <svg class="app-brand-mark" viewBox="0 0 48 56" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                    <path d="M24 1.5 45.5 9v18.2c0 12.6-8.5 21.8-21.5 27.3C11 49 2.5 39.8 2.5 27.2V9L24 1.5Z"
-                          stroke="currentColor" stroke-width="2.6" fill="none"/>
-                    <path d="M24 12l3.2 6.9 7.5 1-5.5 5.3 1.4 7.5L24 29l-6.6 3.7 1.4-7.5-5.5-5.3 7.5-1L24 12Z" fill="#c9a227"/>
-                </svg>
+                <img class="app-brand-mark" src="{{ asset('images/lambang-kabupaten-kediri.png') }}"
+                     alt="" width="24" height="30" aria-hidden="true" decoding="async">
                 <span class="app-brand-text">SIMBAH <span>KESRA</span></span>
             </a>
 

@@ -28,6 +28,18 @@ class LoginTest extends TestCase
             ->assertSee('SIMBAH');
     }
 
+    public function test_login_page_uses_kabupaten_kediri_emblem(): void
+    {
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('images/lambang-kabupaten-kediri.png', false)
+            ->assertSee('alt="Lambang Kabupaten Kediri"', false)
+            ->assertSee('images/favicon-32x32.png', false);
+
+        $this->assertFileExists(public_path('images/lambang-kabupaten-kediri.png'));
+        $this->assertFileExists(public_path('images/favicon-32x32.png'));
+    }
+
     public function test_guests_are_redirected_from_dashboard(): void
     {
         $this->get('/dashboard')->assertRedirect('/login');

@@ -68,6 +68,15 @@ Navbar utama bersifat *sticky*, responsif, dan dapat diakses dengan keyboard:
 
 Menu aktif ditandai dengan `aria-current="page"`, tersedia tombol hamburger pada layar kecil, serta *skip link* "Langsung ke konten" untuk pengguna keyboard.
 
+## Aset lambang
+
+Logo pada halaman login, navbar, dan favicon menggunakan **lambang resmi Kabupaten Kediri** yang bersumber dari portal Pemerintah Kabupaten Kediri (`kedirikab.go.id`). Berkas disimpan lokal di `public/images/` agar tampilan tidak bergantung pada situs eksternal:
+
+- `lambang-kabupaten-kediri.png` — lambang untuk login dan navbar;
+- `favicon-32x32.png` dan `favicon-16x16.png` — favicon aplikasi.
+
+Lambang pemerintah daerah tersebut berstatus domain publik menurut UU No. 28 Tahun 2014 tentang Hak Cipta.
+
 ## Dasbor hibah
 
 Setelah login, dasbor menampilkan:
@@ -107,6 +116,9 @@ database/seeders/AdminSeeder.php
 public/css/simbah.css
 public/css/dashboard.css
 public/css/proposal.css
+public/images/lambang-kabupaten-kediri.png
+public/images/favicon-32x32.png
+public/images/favicon-16x16.png
 resources/views/auth/login.blade.php
 resources/views/layouts/app.blade.php
 resources/views/dashboard.blade.php
