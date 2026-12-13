@@ -59,10 +59,20 @@ Nilai tersebut dapat diubah melalui variabel `ADMIN_NAME`, `ADMIN_USERNAME`, dan
 
 > **Penting:** karena username terenkripsi bergantung pada `APP_KEY`, jangan mengganti `APP_KEY` setelah data dibuat. Jika terpaksa berganti, jalankan ulang `php artisan db:seed --class=AdminSeeder` (atau migrasi ulang) agar username dapat dibaca kembali.
 
+## Navigasi
+
+Navbar utama bersifat *sticky*, responsif, dan dapat diakses dengan keyboard:
+
+- **Dasbor** — halaman awal setelah login.
+- **Data Proposal** — halaman yang masih kosong (baru berisi judul dan area konten) dan siap diisi pada pengembangan berikutnya.
+
+Menu aktif ditandai dengan `aria-current="page"`, tersedia tombol hamburger pada layar kecil, serta *skip link* "Langsung ke konten" untuk pengguna keyboard.
+
 ## Struktur utama
 
 ```
 app/Http/Controllers/Auth/LoginController.php
+app/Http/Controllers/ProposalController.php
 app/Http/Requests/Auth/LoginRequest.php
 app/Models/User.php
 database/seeders/AdminSeeder.php
@@ -70,7 +80,9 @@ public/css/simbah.css
 resources/views/auth/login.blade.php
 resources/views/layouts/app.blade.php
 resources/views/dashboard.blade.php
+resources/views/proposal/index.blade.php
 tests/Feature/Auth/LoginTest.php
+tests/Feature/NavigationTest.php
 ```
 
 ## Pengujian

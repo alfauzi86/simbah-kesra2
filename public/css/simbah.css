@@ -405,16 +405,46 @@ body {
    Kerangka aplikasi (setelah login)
    --------------------------------------------------------- */
 
+html {
+    scroll-padding-top: 5.5rem;
+}
+
 .app-body {
     background: #fff;
 }
 
+.skip-link {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 2000;
+    padding: 0.6rem 0.9rem;
+    border-radius: 0.5rem;
+    background: var(--kesra-navy);
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+    transform: translateY(-200%);
+    transition: transform 0.15s ease;
+}
+
+.skip-link:focus {
+    color: #fff;
+    transform: translateY(0);
+    outline: 3px solid rgba(201, 162, 39, 0.65);
+    outline-offset: 2px;
+}
+
 .app-navbar {
-    min-height: 4rem;
-    padding: 0.5rem 0;
-    border-bottom: 1px solid var(--kesra-line);
-    background: #fff;
+    z-index: 1035;
+    min-height: 4.25rem;
+    padding: 0.55rem 0;
+    border-bottom: 1px solid rgba(219, 228, 238, 0.9);
+    background: rgba(255, 255, 255, 0.94);
     box-shadow: 0 1px 2px rgba(16, 42, 67, 0.04);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
 }
 
 .app-container {
@@ -444,6 +474,81 @@ body {
 
 .app-brand-text span {
     color: var(--kesra-gold);
+}
+
+.app-navbar-collapse {
+    align-items: center;
+}
+
+.app-nav {
+    gap: 0.2rem;
+    margin-left: 1.5rem;
+}
+
+.app-nav .app-nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0.48rem 0.8rem;
+    border-radius: 0.55rem;
+    color: #486581;
+    font-size: 0.86rem;
+    font-weight: 600;
+    line-height: 1.2;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.app-nav .app-nav-link i {
+    font-size: 1rem;
+    color: #829ab1;
+    transition: color 0.15s ease;
+}
+
+.app-nav .app-nav-link:hover,
+.app-nav .app-nav-link:focus-visible {
+    background: #f0f5fa;
+    color: var(--kesra-navy);
+}
+
+.app-nav .app-nav-link:hover i,
+.app-nav .app-nav-link:focus-visible i {
+    color: var(--kesra-blue);
+}
+
+.app-nav .app-nav-link.is-active {
+    background: #e9f2f9;
+    color: var(--kesra-navy);
+}
+
+.app-nav .app-nav-link.is-active i {
+    color: var(--kesra-blue);
+}
+
+.app-nav .app-nav-link:focus-visible {
+    outline: 2px solid rgba(20, 108, 148, 0.45);
+    outline-offset: 2px;
+}
+
+.app-navbar-toggler {
+    padding: 0.4rem 0.55rem;
+    border: 1px solid var(--kesra-line);
+    border-radius: 0.55rem;
+    background: #f7fafc;
+}
+
+.app-navbar-toggler:focus {
+    box-shadow: 0 0 0 0.2rem rgba(20, 108, 148, 0.15);
+}
+
+.app-navbar-toggler .navbar-toggler-icon {
+    width: 1.15rem;
+    height: 1.15rem;
+}
+
+.app-user {
+    display: flex;
+    align-items: center;
 }
 
 .user-menu {
@@ -490,7 +595,122 @@ body {
 }
 
 .app-main {
-    min-height: calc(100vh - 4rem);
+    min-height: calc(100vh - 4.25rem);
+}
+
+.app-main:focus {
+    outline: none;
+}
+
+/* ---------------------------------------------------------
+   Halaman umum (contoh: Data Proposal)
+   --------------------------------------------------------- */
+
+.page-shell {
+    min-height: calc(100vh - 4.25rem);
+    padding: 2rem 0 3rem;
+    background:
+        radial-gradient(900px 420px at 100% 0%, rgba(20, 108, 148, 0.06), transparent 65%),
+        var(--kesra-surface);
+}
+
+.page-container {
+    width: 100%;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 0 1.25rem;
+}
+
+.page-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.5rem;
+    margin-bottom: 1.4rem;
+}
+
+.page-eyebrow {
+    margin: 0 0 0.35rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--kesra-blue);
+}
+
+.page-title {
+    margin: 0;
+    font-size: clamp(1.55rem, 2.4vw, 2rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--kesra-navy);
+}
+
+.page-subtitle {
+    margin: 0.45rem 0 0;
+    font-size: 0.9rem;
+    color: var(--kesra-muted);
+}
+
+.page-blank {
+    min-height: 58vh;
+    border: 1px solid var(--kesra-line);
+    border-radius: 0.85rem;
+    background: #fff;
+    box-shadow: 0 10px 26px -24px rgba(16, 42, 67, 0.4);
+}
+
+@media (max-width: 991.98px) {
+    .app-navbar {
+        min-height: 4rem;
+        padding: 0.5rem 0;
+    }
+
+    .app-navbar-collapse {
+        margin-top: 0.6rem;
+        padding-top: 0.55rem;
+        border-top: 1px solid var(--kesra-line);
+    }
+
+    .app-nav {
+        gap: 0.1rem;
+        margin-left: 0;
+    }
+
+    .app-nav .app-nav-link {
+        width: 100%;
+        min-height: 2.75rem;
+        padding: 0.65rem 0.75rem;
+    }
+
+    .app-user {
+        width: 100%;
+        margin-top: 0.55rem;
+        padding-top: 0.6rem;
+        border-top: 1px solid var(--kesra-line);
+    }
+
+    .app-user .user-menu {
+        width: 100%;
+        justify-content: flex-start;
+        padding: 0.5rem 0.6rem;
+        border-radius: 0.55rem;
+    }
+
+    .app-user .dropdown-menu {
+        width: 100%;
+    }
+
+    .page-shell,
+    .app-main {
+        min-height: calc(100vh - 4rem);
+    }
+}
+
+@media (max-width: 767.98px) {
+    .page-shell {
+        padding-top: 1.4rem;
+    }
 }
 
 @media (max-width: 991.98px) {

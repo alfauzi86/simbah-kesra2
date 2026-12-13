@@ -1,0 +1,88 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class NavigationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function createAdmin(): User
+    {
+        return User::create([
+            'name' => 'Administrator',
+            'username' => 'admin@kesra',
+            'password' => 'hibah@kesra86',
+        ]);
+    }
+
+    public function test_guests_are_redirected_from_proposal_page(): void
+    {
+        $this->get('/proposal')->assertRedirect('/login');
+    }
+
+    public function test_admin_can_open_proposal_page(): void
+    {
+        $this->actingAs($this->createAdmin())
+            ->get('/proposal')
+            ->assertOk()
+            ->assertSee('Data Proposal')
+            ->assertSee('Manajemen Hibah')
+            ->assertSee('Area konten Data Proposal');
+    }
+
+    public function test_navbar_contains_primary_navigation_links(): void
+    {
+        $response = $this->actingAs($this->createAdmin())->get('/dashboard');
+
+        $response->assertOk()
+            ->assertSee('Langsung ke konten')
+            ->assertSee('Dasbor')
+            ->assertSee('Data Proposal')
+            ->assertSee('aria-label="Navigasi utama"', false)
+            ->assertSee('href="'.route('proposal.index').'"', false)
+            ->assertSee('id="main-content"', false);
+    }
+
+    public function test_navbar_has_accessible_mobile_toggle(): void
+    {
+        $this->actingAs($this->createAdmin())
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('data-bs-target="#appNavbar"', false)
+            ->assertSee('aria-controls="appNavbar"', false)
+            ->assertSee('aria-expanded="false"', false)
+            ->assertSee('aria-label="Buka menu navigasi"', false);
+    }
+
+    public function test_dashboard_link_is_marked_as_active(): void
+    {
+        $html = $this->actingAs($this->createAdmin())
+            ->get('/dashboard')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertMatchesRegularExpression(
+            '/class="nav-link app-nav-link is-active"\s+href="[^"]*\/dashboard"\s+aria-current="page"/',
+            $html,
+        );
+        $this->assertSame(1, substr_count($html, 'aria-current="page"'));
+    }
+
+    public function test_proposal_link_is_marked_as_active(): void
+    {
+        $html = $this->actingAs($this->createAdmin())
+            ->get('/proposal')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertMatchesRegularExpression(
+            '/class="nav-link app-nav-link is-active"\s+href="[^"]*\/proposal"\s+aria-current="page"/',
+            $html,
+        );
+        $this->assertSame(1, substr_count($html, 'aria-current="page"'));
+    }
+}
