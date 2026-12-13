@@ -128,7 +128,7 @@
                 </div>
             </div>
 
-            <section class="panel-card recipients-card mt-3">
+            <section class="panel-card recipients-card mt-3" id="daftar-penerima">
                 <div class="panel-head recipients-head">
                     <div>
                         <h2>Daftar Penerima Hibah</h2>
@@ -138,19 +138,39 @@
                             {{ $rupiah($totalDanaTahun) }}
                         </p>
                     </div>
-                    <nav class="year-tabs" aria-label="Pilih tahun anggaran">
-                        @foreach ($tahunTersedia as $tahunTabs)
-                            <a href="{{ route('dashboard', ['tahun' => $tahunTabs]) }}"
-                               class="year-tab {{ $tahunTabs === $tahun ? 'is-active' : '' }}"
-                               @if ($tahunTabs === $tahun) aria-current="page" @endif>
-                                {{ $tahunTabs }}
-                            </a>
-                        @endforeach
-                    </nav>
+                    <div class="recipients-tools">
+                        <form method="GET" action="{{ route('dashboard').'#daftar-penerima' }}" class="year-filter">
+                            <label class="visually-hidden" for="tahun">Tahun anggaran</label>
+                            <span class="year-control">
+                                <i class="bi bi-calendar3" aria-hidden="true"></i>
+                                <select id="tahun" name="tahun" class="form-select year-select" data-auto-submit>
+                                    @foreach ($tahunTersedia as $tahunOpsi)
+                                        <option value="{{ $tahunOpsi }}" @selected($tahunOpsi === $tahun)>{{ $tahunOpsi }}</option>
+                                    @endforeach
+                                </select>
+                            </span>
+                            <button type="submit" class="year-submit">Tampilkan</button>
+                        </form>
+
+                        <div class="recipient-search">
+                            <div class="search-field">
+                                <i class="bi bi-search" aria-hidden="true"></i>
+                                <label class="visually-hidden" for="pencarianPenerima">Cari penerima hibah</label>
+                                <input type="search" id="pencarianPenerima" class="search-input"
+                                       placeholder="Cari nama, jenis, atau kecamatan&hellip;"
+                                       autocomplete="off" aria-controls="tabel-penerima"
+                                       data-search-target="tabel-penerima"
+                                       data-count-target="jumlah-penerima" data-count-label="penerima">
+                            </div>
+                            <span class="search-count" id="jumlah-penerima" aria-live="polite">
+                                {{ $penerima->count() }} penerima
+                            </span>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="table-responsive">
-                    <table class="table hibah-table align-middle mb-0">
+                    <table class="table hibah-table align-middle mb-0" id="tabel-penerima">
                         <caption class="visually-hidden">Daftar penerima hibah tahun {{ $tahun }}</caption>
                         <thead>
                             <tr>
@@ -164,7 +184,7 @@
                         </thead>
                         <tbody>
                             @forelse ($penerima as $index => $item)
-                                <tr>
+                                <tr data-search="{{ $item['nama'].' '.$item['jenis'].' '.$item['kategori'].' '.$item['kecamatan'].' '.$item['status'] }}">
                                     <td class="col-no text-muted">{{ $index + 1 }}</td>
                                     <td>
                                         <span class="recipient-name">{{ $item['nama'] }}</span>
@@ -187,6 +207,14 @@
                                     </td>
                                 </tr>
                             @endforelse
+                            <tr data-search-empty hidden>
+                                <td colspan="6">
+                                    <div class="empty-state">
+                                        <i class="bi bi-search" aria-hidden="true"></i>
+                                        Tidak ada penerima yang cocok dengan pencarian.
+                                    </div>
+                                </td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>
@@ -215,9 +243,23 @@
                                         {{ $rupiah($totalDanaCalon[$tahunUsulan]) }}
                                     </span>
                                 </div>
-                                <ul class="candidate-list">
+                                <div class="candidate-toolbar">
+                                    <div class="search-field">
+                                        <i class="bi bi-search" aria-hidden="true"></i>
+                                        <label class="visually-hidden" for="pencarianCalon{{ $tahunUsulan }}">Cari calon penerima {{ $tahunUsulan }}</label>
+                                        <input type="search" id="pencarianCalon{{ $tahunUsulan }}" class="search-input"
+                                               placeholder="Cari calon {{ $tahunUsulan }}&hellip;"
+                                               autocomplete="off" aria-controls="calon-{{ $tahunUsulan }}"
+                                               data-search-target="calon-{{ $tahunUsulan }}"
+                                               data-count-target="jumlah-calon-{{ $tahunUsulan }}" data-count-label="calon">
+                                    </div>
+                                    <span class="search-count" id="jumlah-calon-{{ $tahunUsulan }}" aria-live="polite">
+                                        {{ $daftarCalon->count() }} calon
+                                    </span>
+                                </div>
+                                <ul class="candidate-list" id="calon-{{ $tahunUsulan }}">
                                     @foreach ($daftarCalon as $calon)
-                                        <li>
+                                        <li data-search="{{ $calon['nama'].' '.$calon['jenis'].' '.$calon['kategori'].' '.$calon['kecamatan'].' '.$calon['status'] }}">
                                             <span class="candidate-mark" aria-hidden="true">
                                                 <i class="bi {{ $iconKategori($calon['kategori']) }}"></i>
                                             </span>
@@ -231,6 +273,10 @@
                                             </div>
                                         </li>
                                     @endforeach
+                                    <li class="candidate-empty" data-search-empty hidden>
+                                        <i class="bi bi-search" aria-hidden="true"></i>
+                                        Tidak ada calon yang cocok dengan pencarian.
+                                    </li>
                                 </ul>
                             </article>
                         </div>
@@ -376,6 +422,67 @@
                         },
                     },
                 },
+            });
+        })();
+    </script>
+    <script>
+        (function () {
+            const normalize = function (value) {
+                return value.toLocaleLowerCase('id-ID').replace(/\s+/g, ' ').trim();
+            };
+
+            document.querySelectorAll('select[data-auto-submit]').forEach(function (select) {
+                select.addEventListener('change', function () {
+                    if (select.form) {
+                        select.form.requestSubmit();
+                    }
+                });
+            });
+
+            document.querySelectorAll('input[data-search-target]').forEach(function (input) {
+                const target = document.getElementById(input.dataset.searchTarget);
+
+                if (!target) {
+                    return;
+                }
+
+                const items = Array.from(target.querySelectorAll('[data-search]'));
+                const empty = target.querySelector('[data-search-empty]');
+                const count = input.dataset.countTarget
+                    ? document.getElementById(input.dataset.countTarget)
+                    : null;
+                const label = input.dataset.countLabel || 'data';
+
+                const update = function () {
+                    const terms = normalize(input.value).split(' ').filter(Boolean);
+                    let matches = 0;
+
+                    items.forEach(function (item) {
+                        const haystack = normalize(item.dataset.search || item.textContent);
+                        const visible = terms.every(function (term) {
+                            return haystack.includes(term);
+                        });
+
+                        item.hidden = !visible;
+
+                        if (visible) {
+                            matches += 1;
+                        }
+                    });
+
+                    if (empty) {
+                        empty.hidden = matches !== 0;
+                    }
+
+                    if (count) {
+                        count.textContent = matches === items.length
+                            ? matches + ' ' + label
+                            : matches + ' dari ' + items.length + ' ' + label;
+                    }
+                };
+
+                input.addEventListener('input', update);
+                update();
             });
         })();
     </script>
