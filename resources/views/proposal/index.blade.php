@@ -2,7 +2,22 @@
 
 @section('title', 'Data Proposal')
 
+@push('styles')
+    <link href="{{ asset('css/proposal.css') }}" rel="stylesheet">
+@endpush
+
 @section('content')
+    @php
+        $rupiah = fn (int $nominal): string => 'Rp '.number_format($nominal, 0, ',', '.');
+
+        $statusClass = fn (string $status): string => match ($status) {
+            'Disetujui' => 'is-success',
+            'Survey Lokasi' => 'is-warning',
+            'Verifikasi' => 'is-info',
+            default => 'is-neutral',
+        };
+    @endphp
+
     <div class="page-shell">
         <div class="page-container">
             <header class="page-head">
@@ -10,12 +25,129 @@
                     <p class="page-eyebrow">Manajemen Hibah</p>
                     <h1 class="page-title">Data Proposal</h1>
                     <p class="page-subtitle">
-                        Halaman ini akan diisi dengan data proposal penerima hibah.
+                        Daftar proposal hibah yang masuk beserta kelengkapan berkas dan progres verifikasinya.
                     </p>
                 </div>
+                <span class="proposal-chip">
+                    <i class="bi bi-calendar3" aria-hidden="true"></i>
+                    Data per {{ $tanggal }}
+                </span>
             </header>
 
-            <section class="page-blank" aria-label="Area konten Data Proposal"></section>
+            <section class="proposal-card" aria-labelledby="proposal-list-title">
+                <div class="proposal-head">
+                    <div>
+                        <h2 id="proposal-list-title">Daftar Proposal Masuk</h2>
+                        <p>
+                            {{ number_format($totalProposal, 0, ',', '.') }} proposal &middot;
+                            Total RAB {{ $rupiah($totalRab) }}
+                        </p>
+                    </div>
+                </div>
+
+                {{-- Tabel untuk layar besar --}}
+                <div class="d-none d-lg-block">
+                    <div class="table-responsive">
+                        <table class="table proposal-table align-middle mb-0">
+                            <caption class="visually-hidden">Daftar proposal hibah yang masuk</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="col-no">No</th>
+                                    <th scope="col">Nama Lembaga</th>
+                                    <th scope="col">No. SKT/IJOP</th>
+                                    <th scope="col">Alamat</th>
+                                    <th scope="col">Ketua Lembaga</th>
+                                    <th scope="col" class="text-end">Nilai RAB</th>
+                                    <th scope="col">Peruntukan</th>
+                                    <th scope="col">Progres</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($daftarProposal as $index => $item)
+                                    <tr data-proposal-id="{{ $item['id'] }}">
+                                        <td class="col-no text-muted">{{ $index + 1 }}</td>
+                                        <td>
+                                            <span class="lembaga-name">{{ $item['nama_lembaga'] }}</span>
+                                            <span class="lembaga-type">{{ $item['jenis'] }}</span>
+                                        </td>
+                                        <td><span class="doc-number">{{ $item['nomor_skt_ijop'] }}</span></td>
+                                        <td class="proposal-address">{{ $item['alamat'] }}</td>
+                                        <td>{{ $item['ketua'] }}</td>
+                                        <td class="text-end amount">{{ $rupiah($item['nilai_rab']) }}</td>
+                                        <td class="proposal-use">{{ $item['peruntukan'] }}</td>
+                                        <td class="proposal-progress">
+                                            <span class="status-badge {{ $statusClass($item['progres']) }}">{{ $item['progres'] }}</span>
+                                            <div class="progress-track" role="progressbar"
+                                                 aria-label="Progres {{ $item['nama_lembaga'] }}"
+                                                 aria-valuenow="{{ $item['persen'] }}"
+                                                 aria-valuemin="0" aria-valuemax="100">
+                                                <span class="progress-fill {{ $statusClass($item['progres']) }}"
+                                                      style="width: {{ $item['persen'] }}%"></span>
+                                            </div>
+                                            <span class="progress-value">{{ $item['persen'] }}%</span>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                {{-- Kartu bertumpuk untuk layar kecil --}}
+                <ul class="proposal-list d-lg-none">
+                    @foreach ($daftarProposal as $item)
+                        <li class="proposal-item" data-proposal-id="{{ $item['id'] }}">
+                            <div class="proposal-item-head">
+                                <span class="proposal-item-index" aria-hidden="true">{{ $loop->iteration }}</span>
+                                <div>
+                                    <span class="lembaga-name">{{ $item['nama_lembaga'] }}</span>
+                                    <span class="lembaga-type">{{ $item['jenis'] }}</span>
+                                </div>
+                            </div>
+
+                            <dl class="proposal-fields">
+                                <div>
+                                    <dt>No. SKT/IJOP</dt>
+                                    <dd class="doc-number">{{ $item['nomor_skt_ijop'] }}</dd>
+                                </div>
+                                <div>
+                                    <dt>Alamat</dt>
+                                    <dd>{{ $item['alamat'] }}</dd>
+                                </div>
+                                <div>
+                                    <dt>Ketua Lembaga</dt>
+                                    <dd>{{ $item['ketua'] }}</dd>
+                                </div>
+                                <div>
+                                    <dt>Nilai RAB</dt>
+                                    <dd class="amount">{{ $rupiah($item['nilai_rab']) }}</dd>
+                                </div>
+                                <div>
+                                    <dt>Peruntukan</dt>
+                                    <dd>{{ $item['peruntukan'] }}</dd>
+                                </div>
+                            </dl>
+
+                            <div class="proposal-item-progress">
+                                <span class="status-badge {{ $statusClass($item['progres']) }}">{{ $item['progres'] }}</span>
+                                <div class="progress-track" role="progressbar"
+                                     aria-label="Progres {{ $item['nama_lembaga'] }}"
+                                     aria-valuenow="{{ $item['persen'] }}"
+                                     aria-valuemin="0" aria-valuemax="100">
+                                    <span class="progress-fill {{ $statusClass($item['progres']) }}"
+                                          style="width: {{ $item['persen'] }}%"></span>
+                                </div>
+                                <span class="progress-value">{{ $item['persen'] }}%</span>
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+
+            <p class="proposal-note">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                <span>Data proposal pada halaman ini masih berupa placeholder (ilustrasi). Detail proposal akan ditambahkan melalui pengembangan berikutnya.</span>
+            </p>
         </div>
     </div>
 @endsection
