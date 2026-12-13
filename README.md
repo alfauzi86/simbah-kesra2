@@ -2,7 +2,7 @@
 
 **Sistem Informasi dan Manajemen Hibah — Bagian Kesejahteraan Rakyat Kabupaten Kediri**
 
-Aplikasi berbasis **Laravel 13**, **Bootstrap 5.3**, dan **MySQL** untuk pengelolaan data hibah pada Bagian Kesejahteraan Rakyat Kabupaten Kediri. Saat ini tersedia autentikasi administrator dan halaman dasbor kosong yang siap dikembangkan.
+Aplikasi berbasis **Laravel 13**, **Bootstrap 5.3**, dan **MySQL** untuk pengelolaan data hibah pada Bagian Kesejahteraan Rakyat Kabupaten Kediri. Saat ini tersedia autentikasi administrator, dasbor hibah dengan data ilustrasi, dan halaman data proposal yang siap dikembangkan.
 
 ## Kebutuhan
 
@@ -63,26 +63,42 @@ Nilai tersebut dapat diubah melalui variabel `ADMIN_NAME`, `ADMIN_USERNAME`, dan
 
 Navbar utama bersifat *sticky*, responsif, dan dapat diakses dengan keyboard:
 
-- **Dasbor** — halaman awal setelah login.
+- **Dasbor** — dasbor hibah, halaman awal setelah login.
 - **Data Proposal** — halaman yang masih kosong (baru berisi judul dan area konten) dan siap diisi pada pengembangan berikutnya.
 
 Menu aktif ditandai dengan `aria-current="page"`, tersedia tombol hamburger pada layar kecil, serta *skip link* "Langsung ke konten" untuk pengguna keyboard.
+
+## Dasbor hibah
+
+Setelah login, dasbor menampilkan:
+
+- ringkasan penerima terdaftar, jumlah penyaluran, total dana, dan calon penerima;
+- grafik tren dana hibah 2021 sampai tahun berjalan serta komposisi kategori (Chart.js);
+- tabel penerima per tahun melalui tab 2021–2026 (`?tahun=2024`);
+- daftar calon penerima dua tahun mendatang beserta status usulan.
+
+Data pada dasbor masih berupa **placeholder/ilustrasi** dari `app/Support/HibahPlaceholder.php`. Setelah fitur pengelolaan hibah tersedia, ganti pemanggilan di `DashboardController` dengan query database; struktur baris dibuat menyerupai entitas final agar tampilan tidak perlu diubah.
 
 ## Struktur utama
 
 ```
 app/Http/Controllers/Auth/LoginController.php
+app/Http/Controllers/DashboardController.php
 app/Http/Controllers/ProposalController.php
 app/Http/Requests/Auth/LoginRequest.php
 app/Models/User.php
+app/Support/HibahPlaceholder.php
 database/seeders/AdminSeeder.php
 public/css/simbah.css
+public/css/dashboard.css
 resources/views/auth/login.blade.php
 resources/views/layouts/app.blade.php
 resources/views/dashboard.blade.php
 resources/views/proposal/index.blade.php
 tests/Feature/Auth/LoginTest.php
+tests/Feature/DashboardTest.php
 tests/Feature/NavigationTest.php
+tests/Unit/HibahPlaceholderTest.php
 ```
 
 ## Pengujian
@@ -99,4 +115,4 @@ Pengujian menggunakan SQLite in-memory (lihat `phpunit.xml`), sehingga tidak men
 - Gunakan HTTPS dan aktifkan cookie sesi `secure` bila memungkinkan.
 - Ganti password administrator awal sebelum aplikasi digunakan.
 - Batasi akses aplikasi hanya untuk jaringan/internal instansi.
-- Aset Bootstrap saat ini dimuat dari CDN. Untuk lingkungan tanpa internet, unduh Bootstrap dan Bootstrap Icons ke `public/vendor/` lalu ubah tag `<link>`/`<script>` pada layout.
+- Aset Bootstrap, Bootstrap Icons, dan Chart.js saat ini dimuat dari CDN. Untuk lingkungan tanpa internet, unduh aset tersebut ke `public/vendor/` lalu ubah tag `<link>`/`<script>` pada layout dan dasbor.

@@ -60,29 +60,48 @@ class NavigationTest extends TestCase
 
     public function test_dashboard_link_is_marked_as_active(): void
     {
-        $html = $this->actingAs($this->createAdmin())
-            ->get('/dashboard')
-            ->assertOk()
-            ->getContent();
+        $navbar = $this->navbarHtml(
+            $this->actingAs($this->createAdmin())
+                ->get('/dashboard')
+                ->assertOk()
+                ->getContent(),
+        );
 
         $this->assertMatchesRegularExpression(
             '/class="nav-link app-nav-link is-active"\s+href="[^"]*\/dashboard"\s+aria-current="page"/',
-            $html,
+            $navbar,
         );
-        $this->assertSame(1, substr_count($html, 'aria-current="page"'));
+        $this->assertSame(1, substr_count($navbar, 'aria-current="page"'));
     }
 
     public function test_proposal_link_is_marked_as_active(): void
     {
-        $html = $this->actingAs($this->createAdmin())
-            ->get('/proposal')
-            ->assertOk()
-            ->getContent();
+        $navbar = $this->navbarHtml(
+            $this->actingAs($this->createAdmin())
+                ->get('/proposal')
+                ->assertOk()
+                ->getContent(),
+        );
 
         $this->assertMatchesRegularExpression(
             '/class="nav-link app-nav-link is-active"\s+href="[^"]*\/proposal"\s+aria-current="page"/',
-            $html,
+            $navbar,
         );
-        $this->assertSame(1, substr_count($html, 'aria-current="page"'));
+        $this->assertSame(1, substr_count($navbar, 'aria-current="page"'));
+    }
+
+    /**
+     * Ambil hanya bagian <nav> utama, karena elemen lain di halaman
+     * (misalnya tab tahun pada dasbor) juga dapat memakai aria-current.
+     */
+    private function navbarHtml(string $html): string
+    {
+        $this->assertSame(
+            1,
+            preg_match('/<nav\b[^>]*aria-label="Navigasi utama".*?<\/nav>/s', $html, $matches),
+            'Navigasi utama tidak ditemukan pada halaman.',
+        );
+
+        return $matches[0];
     }
 }
