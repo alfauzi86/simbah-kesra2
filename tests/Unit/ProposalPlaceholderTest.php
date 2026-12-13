@@ -9,7 +9,8 @@ class ProposalPlaceholderTest extends TestCase
 {
     public function test_every_proposal_has_the_required_fields(): void
     {
-        $daftar = (new ProposalPlaceholder)->semua();
+        $placeholder = new ProposalPlaceholder;
+        $daftar = $placeholder->semua();
 
         $this->assertCount(12, $daftar);
 
@@ -18,9 +19,19 @@ class ProposalPlaceholderTest extends TestCase
                 'id',
                 'nama_lembaga',
                 'jenis',
+                'nomor_proposal',
                 'nomor_skt_ijop',
+                'tanggal_proposal',
+                'tanggal_masuk',
                 'alamat',
+                'desa',
+                'kecamatan',
                 'ketua',
+                'nomor_hp',
+                'rekom',
+                'nama_pengirim',
+                'nama_penerima',
+                'nomor_rekening',
                 'nilai_rab',
                 'peruntukan',
                 'progres',
@@ -31,7 +42,18 @@ class ProposalPlaceholderTest extends TestCase
 
             $this->assertGreaterThan(0, $proposal['nilai_rab']);
             $this->assertArrayHasKey($proposal['progres'], ProposalPlaceholder::PROGRES);
+            $this->assertNotFalse(strtotime($proposal['tanggal_proposal']));
+            $this->assertNotFalse(strtotime($proposal['tanggal_masuk']));
         }
+    }
+
+    public function test_proposal_can_be_found_by_id(): void
+    {
+        $placeholder = new ProposalPlaceholder;
+
+        $this->assertSame('Masjid Al-Hikmah', $placeholder->temukan(1)['nama_lembaga'] ?? null);
+        $this->assertSame(50, $placeholder->temukan(1)['persen'] ?? null);
+        $this->assertNull($placeholder->temukan(999));
     }
 
     public function test_total_and_total_rab_match_the_dataset(): void

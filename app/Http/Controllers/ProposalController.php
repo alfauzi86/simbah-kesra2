@@ -19,4 +19,19 @@ class ProposalController extends Controller
             'tanggal' => now()->locale('id')->translatedFormat('d F Y'),
         ]);
     }
+
+    /**
+     * Tampilkan rincian satu proposal hibah.
+     */
+    public function show(ProposalPlaceholder $placeholder, int $proposal): View
+    {
+        $item = $placeholder->temukan($proposal);
+
+        abort_if($item === null, 404);
+
+        return view('proposal.show', [
+            'proposal' => $item,
+            'tanggal' => now()->locale('id')->translatedFormat('d F Y'),
+        ]);
+    }
 }

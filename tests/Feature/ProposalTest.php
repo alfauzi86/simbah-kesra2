@@ -24,6 +24,11 @@ class ProposalTest extends TestCase
         $this->get('/proposal')->assertRedirect('/login');
     }
 
+    public function test_guests_are_redirected_from_proposal_detail(): void
+    {
+        $this->get('/proposal/1')->assertRedirect('/login');
+    }
+
     public function test_admin_can_see_incoming_proposals_with_all_columns(): void
     {
         $this->actingAs($this->createAdmin())
@@ -70,12 +75,69 @@ class ProposalTest extends TestCase
             ->assertSee('aria-valuenow="100"', false);
     }
 
-    public function test_rows_expose_ids_for_future_detail_page(): void
+    public function test_rows_expose_proposal_ids(): void
     {
         $this->actingAs($this->createAdmin())
             ->get('/proposal')
             ->assertOk()
             ->assertSee('data-proposal-id="1"', false)
             ->assertSee('data-proposal-id="12"', false);
+    }
+
+    public function test_each_proposal_has_a_detail_link(): void
+    {
+        $this->actingAs($this->createAdmin())
+            ->get('/proposal')
+            ->assertOk()
+            ->assertSee('href="'.route('proposal.show', 1).'"', false)
+            ->assertSee('href="'.route('proposal.show', 12).'"', false)
+            ->assertSee('Lihat detail')
+            ->assertSee('aria-label="Lihat detail proposal Masjid Al-Hikmah"', false);
+    }
+
+    public function test_admin_can_see_proposal_detail_with_all_fields(): void
+    {
+        $this->actingAs($this->createAdmin())
+            ->get('/proposal/1')
+            ->assertOk()
+            ->assertSee('Masjid Al-Hikmah')
+            ->assertSee('Identitas Proposal')
+            ->assertSee('Lembaga &amp; Kontak', false)
+            ->assertSee('Ringkasan Permohonan')
+            ->assertSee('Progres Verifikasi')
+            ->assertSee('PRP-001/KESRA/2026')
+            ->assertSee('18 November 2026')
+            ->assertSee('20 November 2026')
+            ->assertSee('SKT-014/KESRA/2026')
+            ->assertSee('Drs. H. Mulyono, M.M.')
+            ->assertSee('H. Abdul Rohman')
+            ->assertSee('0812-3456-7801')
+            ->assertSee('Jl. Ahmad Yani No. 12')
+            ->assertSee('Ngasem')
+            ->assertSee('Rp 95.000.000')
+            ->assertSee('Renovasi ruang utama dan tempat wudu')
+            ->assertSee('Ahmad Fauzi')
+            ->assertSee('Rina Kusumawardani')
+            ->assertSee('Bank Jatim 0012 3456 7801')
+            ->assertSee('Kembali ke Data Proposal');
+    }
+
+    public function test_proposal_detail_shows_current_progress_step(): void
+    {
+        $this->actingAs($this->createAdmin())
+            ->get('/proposal/1')
+            ->assertOk()
+            ->assertSee('role="progressbar"', false)
+            ->assertSee('aria-valuenow="50"', false)
+            ->assertSee('aria-current="step"', false)
+            ->assertSee('Berkas Masuk')
+            ->assertSee('Disetujui');
+    }
+
+    public function test_unknown_proposal_detail_returns_not_found(): void
+    {
+        $this->actingAs($this->createAdmin())
+            ->get('/proposal/999')
+            ->assertNotFound();
     }
 }

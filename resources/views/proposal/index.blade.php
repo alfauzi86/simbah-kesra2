@@ -68,10 +68,14 @@
                                         <td class="col-no text-muted">{{ $index + 1 }}</td>
                                         <td>
                                             <span class="lembaga-name">{{ $item['nama_lembaga'] }}</span>
-                                            <span class="lembaga-type">{{ $item['jenis'] }}</span>
+                                            <a class="detail-link" href="{{ route('proposal.show', $item['id']) }}"
+                                               aria-label="Lihat detail proposal {{ $item['nama_lembaga'] }}">
+                                                Lihat detail
+                                                <i class="bi bi-arrow-right-short" aria-hidden="true"></i>
+                                            </a>
                                         </td>
                                         <td><span class="doc-number">{{ $item['nomor_skt_ijop'] }}</span></td>
-                                        <td class="proposal-address">{{ $item['alamat'] }}</td>
+                                        <td class="proposal-address">{{ $item['alamat'] }}, {{ $item['desa'] }}, Kec. {{ $item['kecamatan'] }}</td>
                                         <td>{{ $item['ketua'] }}</td>
                                         <td class="text-end amount">{{ $rupiah($item['nilai_rab']) }}</td>
                                         <td class="proposal-use">{{ $item['peruntukan'] }}</td>
@@ -101,7 +105,11 @@
                                 <span class="proposal-item-index" aria-hidden="true">{{ $loop->iteration }}</span>
                                 <div>
                                     <span class="lembaga-name">{{ $item['nama_lembaga'] }}</span>
-                                    <span class="lembaga-type">{{ $item['jenis'] }}</span>
+                                    <a class="detail-link" href="{{ route('proposal.show', $item['id']) }}"
+                                       aria-label="Lihat detail proposal {{ $item['nama_lembaga'] }}">
+                                        Lihat detail
+                                        <i class="bi bi-arrow-right-short" aria-hidden="true"></i>
+                                    </a>
                                 </div>
                             </div>
 
@@ -112,7 +120,7 @@
                                 </div>
                                 <div>
                                     <dt>Alamat</dt>
-                                    <dd>{{ $item['alamat'] }}</dd>
+                                    <dd>{{ $item['alamat'] }}, {{ $item['desa'] }}, Kec. {{ $item['kecamatan'] }}</dd>
                                 </div>
                                 <div>
                                     <dt>Ketua Lembaga</dt>
@@ -146,7 +154,7 @@
 
             <p class="proposal-note">
                 <i class="bi bi-info-circle" aria-hidden="true"></i>
-                <span>Data proposal pada halaman ini masih berupa placeholder (ilustrasi). Detail proposal akan ditambahkan melalui pengembangan berikutnya.</span>
+                <span>Data proposal pada halaman ini masih berupa placeholder (ilustrasi). Gunakan tautan <strong>Lihat detail</strong> pada setiap proposal untuk membuka rinciannya.</span>
             </p>
         </div>
     </div>

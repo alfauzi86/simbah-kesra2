@@ -92,15 +92,25 @@ Data pada dasbor masih berupa **placeholder/ilustrasi** dari `app/Support/HibahP
 
 Halaman **Data Proposal** (`/proposal`) menampilkan proposal hibah yang masuk dengan kolom:
 
-- nama lembaga dan jenisnya;
+- nama lembaga;
 - nomor SKT/IJOP;
-- alamat;
+- alamat lengkap (jalan, desa, kecamatan);
 - ketua lembaga;
 - nilai RAB;
 - peruntukan;
 - progres verifikasi berupa badge dan *progress bar* (Berkas Masuk, Verifikasi, Survey Lokasi, Disetujui).
 
-Pada layar kecil, tabel berubah menjadi kartu bertumpuk agar seluruh field tetap terbaca tanpa geser horizontal. Data masih berupa **placeholder/ilustrasi** dari `app/Support/ProposalPlaceholder.php`. Setiap baris dan kartu sudah memiliki `data-proposal-id` untuk menyiapkan halaman detail pada pengembangan berikutnya.
+Pada layar kecil, tabel berubah menjadi kartu bertumpuk agar seluruh field tetap terbaca tanpa geser horizontal. Setiap proposal memiliki tautan **Lihat detail** di bawah nama lembaga.
+
+Halaman detail (`/proposal/{id}`) menampilkan rincian yang dikelompokkan agar mudah dibaca:
+
+- **ringkasan** — nama lembaga, jenis, nomor proposal, dan status progres;
+- **ringkasan permohonan** — nilai RAB, peruntukan, nama pengirim, nama penerima, dan nomor rekening;
+- **progres verifikasi** — *progress bar* dan stepper empat tahap;
+- **identitas proposal** — nomor proposal, tanggal proposal, tanggal masuk, nomor SKT/IJOP, dan pemberi rekomendasi;
+- **lembaga & kontak** — ketua lembaga, nomor HP, alamat, desa, dan kecamatan.
+
+Data masih berupa **placeholder/ilustrasi** dari `app/Support/ProposalPlaceholder.php`. Setiap baris dan kartu memiliki `data-proposal-id`, sedangkan ID proposal yang tidak dikenal akan menghasilkan respons 404.
 
 ## Struktur utama
 
@@ -123,6 +133,7 @@ resources/views/auth/login.blade.php
 resources/views/layouts/app.blade.php
 resources/views/dashboard.blade.php
 resources/views/proposal/index.blade.php
+resources/views/proposal/show.blade.php
 tests/Feature/Auth/LoginTest.php
 tests/Feature/DashboardTest.php
 tests/Feature/NavigationTest.php
