@@ -93,6 +93,17 @@ Halaman **Data Proposal** (`/proposal`) menampilkan proposal hibah yang masuk de
 
 Pada layar kecil, tabel berubah menjadi kartu bertumpuk agar seluruh field tetap terbaca tanpa geser horizontal. Data masih berupa **placeholder/ilustrasi** dari `app/Support/ProposalPlaceholder.php`. Setiap baris dan kartu sudah memiliki `data-proposal-id` untuk menyiapkan halaman detail pada pengembangan berikutnya.
 
+### Pencarian proposal
+
+Kotak pencarian di atas daftar mengirim parameter `q` secara *server-side* (`/proposal?q=...`), sehingga hasil dapat di-refresh dan dibagikan lewat URL. Pencarian:
+
+- tidak peka huruf besar/kecil dan mendukung beberapa kata (semua kata harus cocok);
+- mencakup nama lembaga, jenis, nomor SKT/IJOP, alamat, ketua lembaga, peruntukan, dan progres;
+- menampilkan jumlah hasil (`x dari 12 proposal`) beserta total RAB hasil pencarian;
+- menampilkan pesan khusus dan tautan **Reset pencarian** bila tidak ada yang cocok.
+
+Logika pencarian berada di `ProposalPlaceholder::cari()` agar mudah diuji dan nantinya dapat diganti dengan query Eloquent.
+
 ## Struktur utama
 
 ```

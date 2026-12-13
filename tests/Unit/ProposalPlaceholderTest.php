@@ -51,4 +51,32 @@ class ProposalPlaceholderTest extends TestCase
 
         $this->assertSame([25, 50, 75, 100], $persen);
     }
+
+    public function test_search_is_case_insensitive_and_matches_partial_text(): void
+    {
+        $hasil = (new ProposalPlaceholder)->cari('MASJID AL');
+
+        $this->assertCount(1, $hasil);
+        $this->assertSame('Masjid Al-Hikmah', $hasil->first()['nama_lembaga']);
+    }
+
+    public function test_search_requires_every_term_and_can_cross_fields(): void
+    {
+        $placeholder = new ProposalPlaceholder;
+
+        $hasil = $placeholder->cari('abdul mojoroto');
+
+        $this->assertCount(1, $hasil);
+        $this->assertSame(1, $hasil->first()['id']);
+
+        $this->assertCount(0, $placeholder->cari('masjid wates'));
+    }
+
+    public function test_blank_search_returns_every_proposal(): void
+    {
+        $placeholder = new ProposalPlaceholder;
+
+        $this->assertCount(12, $placeholder->cari(''));
+        $this->assertCount(12, $placeholder->cari('   '));
+    }
 }
