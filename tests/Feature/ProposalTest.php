@@ -95,7 +95,7 @@ class ProposalTest extends TestCase
         $this->actingAs($this->createAdmin())
             ->get('/proposal')
             ->assertOk()
-            ->assertSee('Proposal Baru')
+            ->assertSee('Proposal Masuk')
             ->assertSee('Nama Lembaga')
             ->assertSee('No. SKT/IJOP')
             ->assertSee('Alamat')
@@ -120,18 +120,49 @@ class ProposalTest extends TestCase
             ->assertSee('Data proposal ditampilkan dari database');
     }
 
-    public function test_proposals_are_grouped_into_new_realization_and_upcoming_sections(): void
+    public function test_proposal_page_shows_summary_stat_cards(): void
     {
         $this->actingAs($this->createAdmin())
             ->get('/proposal')
             ->assertOk()
-            ->assertSeeInOrder(['Proposal Baru', 'Realisasi 2021', 'Rencana 2027'])
+            ->assertSee('proposal-stats', false)
+            ->assertSee('Proposal Masuk')
+            ->assertSee('Progres Tahun Ini')
+            ->assertSee('Rencana 2 Tahun Mendatang')
+            ->assertSee('Realisasi 2021')
+            ->assertSee('proposal-item', false)
+            ->assertSee('proposal-table', false);
+    }
+
+    public function test_proposals_are_grouped_into_incoming_current_upcoming_and_realization_sections(): void
+    {
+        $this->actingAs($this->createAdmin())
+            ->get('/proposal')
+            ->assertOk()
+            ->assertSeeInOrder([
+                'id="proposal-masuk"',
+                'id="proposal-progres"',
+                'id="proposal-mendatang"',
+                'id="proposal-realisasi"',
+            ], false)
             ->assertSee('SKT-014/KESRA/2026')
             ->assertSee('IJOP-001/2021')
             ->assertSee('SKT-040/KESRA/2027')
             ->assertSee('Tahun 2026')
+            ->assertSee('Tahun 2025')
             ->assertSee('Tahun 2021')
             ->assertSee('Tahun 2028');
+    }
+
+    public function test_search_results_are_distributed_across_the_new_groups(): void
+    {
+        $this->actingAs($this->createAdmin())
+            ->get('/proposal?q=berkas+masuk')
+            ->assertOk()
+            ->assertSee('id="proposal-masuk"', false)
+            ->assertSee('id="proposal-mendatang"', false)
+            ->assertDontSee('id="proposal-progres"', false)
+            ->assertDontSee('id="proposal-realisasi"', false);
     }
 
     public function test_progress_is_rendered_as_badge_and_accessible_bar(): void

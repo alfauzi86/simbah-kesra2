@@ -14,28 +14,45 @@ class ProposalKelompokTest extends TestCase
 
         $hasil = $kelompok->bagi(collect([
             $this->proposal('2026-11-20', 'Berkas Masuk'),
+            $this->proposal('2024-07-01', 'Berkas Masuk'),
             $this->proposal('2026-08-11', 'Verifikasi'),
             $this->proposal('2025-09-12', 'Disetujui'),
+            $this->proposal('2021-03-01', 'Disetujui'),
             $this->proposal('2020-12-01', 'Disetujui'),
             $this->proposal('2027-02-17', 'Berkas Masuk'),
             $this->proposal('2028-02-16', 'Verifikasi'),
             $this->proposal('2029-01-10', 'Berkas Masuk'),
         ]));
 
-        $this->assertCount(1, $hasil['baru']);
-        $this->assertSame('2026-11-20', $hasil['baru']->first()->tanggal_proposal->toDateString());
-
-        $this->assertCount(2, $hasil['realisasi']);
+        $this->assertCount(2, $hasil['masuk']);
         $this->assertSame(
-            ['2026-08-11', '2025-09-12'],
-            $hasil['realisasi']->map(fn (Proposal $proposal): string => $proposal->tanggal_proposal->toDateString())->all(),
+            ['2026-11-20', '2024-07-01'],
+            $hasil['masuk']->map(fn (Proposal $proposal): string => $proposal->tanggal_proposal->toDateString())->all(),
         );
+
+        $this->assertCount(1, $hasil['progres']);
+        $this->assertSame('2026-08-11', $hasil['progres']->first()->tanggal_proposal->toDateString());
 
         $this->assertCount(2, $hasil['mendatang']);
         $this->assertSame(
             ['2027-02-17', '2028-02-16'],
             $hasil['mendatang']->map(fn (Proposal $proposal): string => $proposal->tanggal_proposal->toDateString())->all(),
         );
+
+        $this->assertCount(2, $hasil['realisasi']);
+        $this->assertSame(
+            ['2025-09-12', '2021-03-01'],
+            $hasil['realisasi']->map(fn (Proposal $proposal): string => $proposal->tanggal_proposal->toDateString())->all(),
+        );
+    }
+
+    public function test_realization_year_range_ends_before_the_current_year(): void
+    {
+        $kelompok = new ProposalKelompok(2026);
+
+        $this->assertSame(2021, $kelompok->tahunAwal());
+        $this->assertSame(2025, $kelompok->tahunAkhirRealisasi());
+        $this->assertSame([2027, 2028], $kelompok->tahunMendatang());
     }
 
     public function test_proposals_can_be_grouped_by_year_in_both_directions(): void

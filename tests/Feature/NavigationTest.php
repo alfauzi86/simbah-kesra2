@@ -33,7 +33,7 @@ class NavigationTest extends TestCase
             ->assertSee('Data Proposal')
             ->assertSee('Manajemen Hibah')
             ->assertSee('Ringkasan Proposal')
-            ->assertSee('Proposal Baru');
+            ->assertSee('Proposal Masuk');
     }
 
     public function test_navbar_contains_primary_navigation_links(): void

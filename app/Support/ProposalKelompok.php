@@ -9,9 +9,10 @@ use Illuminate\Support\Collection;
  * Mengelompokkan proposal untuk halaman data proposal.
  *
  * Aturan kelompok:
- * - Baru: proposal tahun berjalan atau sebelumnya yang belum ditindaklanjuti.
- * - Realisasi: proposal 2021 sampai tahun berjalan yang sudah ditindaklanjuti.
+ * - Masuk: proposal sampai tahun berjalan yang belum ditindaklanjuti.
+ * - Progres: proposal tahun berjalan yang sudah ditindaklanjuti.
  * - Mendatang: proposal untuk dua tahun setelah tahun berjalan.
+ * - Realisasi: proposal 2021 sampai sebelum tahun berjalan yang sudah ditindaklanjuti.
  */
 class ProposalKelompok
 {
@@ -23,17 +24,21 @@ class ProposalKelompok
      * @var array<string, array{judul: string, deskripsi: string}>
      */
     public const KELOMPOK = [
-        'baru' => [
-            'judul' => 'Proposal Baru',
-            'deskripsi' => 'Proposal yang baru diinput dan belum mendapatkan tindak lanjut.',
+        'masuk' => [
+            'judul' => 'Proposal Masuk',
+            'deskripsi' => 'Proposal yang baru diterima dan belum mendapatkan tindak lanjut.',
         ],
-        'realisasi' => [
-            'judul' => 'Realisasi 2021–Sekarang',
-            'deskripsi' => 'Proposal yang sudah direalisasikan; tahun berjalan menampilkan proposal yang sudah ditindaklanjuti.',
+        'progres' => [
+            'judul' => 'Progres Tahun Ini',
+            'deskripsi' => 'Proposal tahun berjalan yang sedang diproses atau sudah disetujui.',
         ],
         'mendatang' => [
             'judul' => 'Rencana 2 Tahun Mendatang',
             'deskripsi' => 'Usulan proposal untuk dua tahun mendatang.',
+        ],
+        'realisasi' => [
+            'judul' => 'Realisasi 2021–2025',
+            'deskripsi' => 'Proposal yang sudah direalisasikan pada rentang tahun tersebut.',
         ],
     ];
 
@@ -52,6 +57,11 @@ class ProposalKelompok
         return self::TAHUN_AWAL;
     }
 
+    public function tahunAkhirRealisasi(): int
+    {
+        return $this->tahunBerjalan() - 1;
+    }
+
     /**
      * @return array<int, int>
      */
@@ -62,14 +72,15 @@ class ProposalKelompok
 
     /**
      * @param  Collection<int, Proposal>  $proposals
-     * @return array{baru: Collection<int, Proposal>, realisasi: Collection<int, Proposal>, mendatang: Collection<int, Proposal>}
+     * @return array{masuk: Collection<int, Proposal>, progres: Collection<int, Proposal>, mendatang: Collection<int, Proposal>, realisasi: Collection<int, Proposal>}
      */
     public function bagi(Collection $proposals): array
     {
         return [
-            'baru' => $this->baru($proposals),
-            'realisasi' => $this->realisasi($proposals),
+            'masuk' => $this->masuk($proposals),
+            'progres' => $this->progres($proposals),
             'mendatang' => $this->mendatang($proposals),
+            'realisasi' => $this->realisasi($proposals),
         ];
     }
 
@@ -77,7 +88,7 @@ class ProposalKelompok
      * @param  Collection<int, Proposal>  $proposals
      * @return Collection<int, Proposal>
      */
-    public function baru(Collection $proposals): Collection
+    public function masuk(Collection $proposals): Collection
     {
         return $proposals
             ->filter(fn (Proposal $proposal): bool => $proposal->tanggal_proposal->year <= $this->tahunBerjalan()
@@ -89,11 +100,10 @@ class ProposalKelompok
      * @param  Collection<int, Proposal>  $proposals
      * @return Collection<int, Proposal>
      */
-    public function realisasi(Collection $proposals): Collection
+    public function progres(Collection $proposals): Collection
     {
         return $proposals
-            ->filter(fn (Proposal $proposal): bool => $proposal->tanggal_proposal->year >= self::TAHUN_AWAL
-                && $proposal->tanggal_proposal->year <= $this->tahunBerjalan()
+            ->filter(fn (Proposal $proposal): bool => $proposal->tanggal_proposal->year === $this->tahunBerjalan()
                 && $proposal->progres !== 'Berkas Masuk')
             ->values();
     }
@@ -110,6 +120,19 @@ class ProposalKelompok
                 $this->tahunMendatang(),
                 true,
             ))
+            ->values();
+    }
+
+    /**
+     * @param  Collection<int, Proposal>  $proposals
+     * @return Collection<int, Proposal>
+     */
+    public function realisasi(Collection $proposals): Collection
+    {
+        return $proposals
+            ->filter(fn (Proposal $proposal): bool => $proposal->tanggal_proposal->year >= self::TAHUN_AWAL
+                && $proposal->tanggal_proposal->year < $this->tahunBerjalan()
+                && $proposal->progres !== 'Berkas Masuk')
             ->values();
     }
 

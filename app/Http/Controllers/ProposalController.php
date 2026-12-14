@@ -44,6 +44,7 @@ class ProposalController extends Controller
             'kataKunci' => $kataKunci,
             'tahunAwal' => $kelompok->tahunAwal(),
             'tahunBerjalan' => $kelompok->tahunBerjalan(),
+            'tahunAkhirRealisasi' => $kelompok->tahunAkhirRealisasi(),
             'tahunMendatang' => $kelompok->tahunMendatang(),
             'tanggal' => now()->locale('id')->translatedFormat('d F Y'),
         ]);

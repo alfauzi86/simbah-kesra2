@@ -87,6 +87,145 @@
     font-size: 0.95rem;
 }
 
+/* Statistik ringkas --------------------------------------- */
+
+.proposal-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.85rem;
+    margin: 1.25rem 0 1rem;
+}
+
+.proposal-stat {
+    --stat-accent: var(--kesra-blue);
+    --stat-soft: #eef4f9;
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.8rem;
+    overflow: hidden;
+    padding: 1rem 1.05rem;
+    border: 1px solid var(--kesra-line);
+    border-radius: 0.85rem;
+    background: #fff;
+    box-shadow: 0 12px 26px -26px rgba(16, 42, 67, 0.45);
+}
+
+.proposal-stat::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: var(--stat-accent);
+}
+
+.proposal-stat.is-masuk {
+    --stat-accent: #1f5fa8;
+    --stat-soft: #e8f1fb;
+}
+
+.proposal-stat.is-progres {
+    --stat-accent: #a66a10;
+    --stat-soft: #fdf4e3;
+}
+
+.proposal-stat.is-mendatang {
+    --stat-accent: #6b4fbb;
+    --stat-soft: #f1edfb;
+}
+
+.proposal-stat.is-realisasi {
+    --stat-accent: #217a4b;
+    --stat-soft: #e8f6ee;
+}
+
+.proposal-stat-icon {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 0.65rem;
+    background: var(--stat-soft);
+    color: var(--stat-accent);
+    font-size: 1.05rem;
+}
+
+.proposal-stat-label {
+    margin: 0 0 0.2rem;
+    color: #627d98;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1.35;
+    text-transform: uppercase;
+}
+
+.proposal-stat-value {
+    display: flex;
+    align-items: baseline;
+    gap: 0.28rem;
+    margin: 0;
+    color: var(--kesra-navy);
+    font-size: 1.45rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+}
+
+.proposal-stat-value span {
+    color: #829ab1;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0;
+}
+
+.proposal-stat-detail {
+    margin: 0.22rem 0 0;
+    color: #829ab1;
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Toolbar daftar ------------------------------------------ */
+
+.proposal-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin: 1.35rem 0 0.9rem;
+    padding: 0.95rem 1.1rem;
+    border: 1px solid var(--kesra-line);
+    border-radius: 0.85rem;
+    background: #fff;
+    box-shadow: 0 10px 26px -26px rgba(16, 42, 67, 0.4);
+}
+
+.proposal-toolbar-copy {
+    min-width: 0;
+}
+
+.proposal-toolbar-copy h2 {
+    margin: 0;
+    color: var(--kesra-navy);
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.proposal-toolbar-copy p {
+    margin: 0.18rem 0 0;
+    color: #829ab1;
+    font-size: 0.74rem;
+    line-height: 1.5;
+}
+
+.proposal-toolbar-copy strong {
+    color: #486581;
+}
+
 /* Panel ---------------------------------------------------- */
 
 .proposal-card {
@@ -258,19 +397,24 @@
     font-size: 1.1rem;
 }
 
-.proposal-group.is-baru .proposal-group-icon {
+.proposal-group.is-masuk .proposal-group-icon {
     background: #e8f1fb;
     color: #1f5fa8;
+}
+
+.proposal-group.is-progres .proposal-group-icon {
+    background: #fdf4e3;
+    color: #a66a10;
+}
+
+.proposal-group.is-mendatang .proposal-group-icon {
+    background: #f1edfb;
+    color: #6b4fbb;
 }
 
 .proposal-group.is-realisasi .proposal-group-icon {
     background: #e8f6ee;
     color: #217a4b;
-}
-
-.proposal-group.is-mendatang .proposal-group-icon {
-    background: #fdf4e3;
-    color: #a66a10;
 }
 
 .proposal-group-copy {
@@ -392,7 +536,6 @@
 .proposal-empty a:focus-visible {
     text-decoration: underline;
 }
-
 /* Tabel desktop ------------------------------------------- */
 
 .proposal-table {
@@ -665,6 +808,50 @@
 
 .proposal-item-progress .progress-value {
     margin-top: 0;
+}
+
+/* Penanda tahun ------------------------------------------- */
+
+.proposal-year-main {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.proposal-year-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    margin: 0;
+    padding: 0.3rem 0.65rem;
+    border-radius: 999px;
+    background: #eef4f9;
+    color: var(--kesra-navy);
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1.3;
+}
+
+.proposal-year-pill i {
+    color: var(--kesra-blue);
+    font-size: 0.78rem;
+}
+
+.proposal-year-count {
+    color: #829ab1;
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+.proposal-year-amount {
+    color: #486581;
+    font-size: 0.74rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 /* Catatan -------------------------------------------------- */
@@ -1077,6 +1264,12 @@
     font-weight: 700;
 }
 
+@media (max-width: 1100px) {
+    .proposal-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
 @media (max-width: 991.98px) {
     .detail-grid {
         grid-template-columns: minmax(0, 1fr);
@@ -1085,6 +1278,10 @@
     .detail-col-side {
         order: -1;
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .proposal-fields > div {
+        grid-template-columns: 5.8rem minmax(0, 1fr);
     }
 }
 
@@ -1131,8 +1328,28 @@
         flex: 1 1 100%;
     }
 
-    .proposal-fields > div {
-        grid-template-columns: 5.8rem minmax(0, 1fr);
+    .proposal-toolbar {
+        align-items: stretch;
+        padding: 0.9rem 1rem;
+    }
+
+    .proposal-toolbar-copy {
+        width: 100%;
+    }
+
+    .proposal-search {
+        width: 100%;
+    }
+
+    .proposal-year-head {
+        flex-direction: row;
+        align-items: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+
+    .proposal-year-amount {
+        margin-left: auto;
     }
 
     .detail-hero {
@@ -1157,6 +1374,21 @@
 
     .detail-field.is-wide {
         grid-column: auto;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .proposal-stats {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .proposal-year-head {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .proposal-year-amount {
+        margin-left: 0;
     }
 }
 
@@ -1208,7 +1440,8 @@
     }
 
     .proposal-group-summary,
-    .proposal-group-chevron {
+    .proposal-group-chevron,
+    .proposal-item {
         transition: none;
     }
 }
