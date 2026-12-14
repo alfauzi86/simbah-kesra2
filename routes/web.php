@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProposalController;
+use App\Http\Controllers\WilayahController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -16,9 +17,18 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
     Route::get('proposal', [ProposalController::class, 'index'])->name('proposal.index');
+    Route::get('proposal/create', [ProposalController::class, 'create'])->name('proposal.create');
+    Route::get('proposal/cek-skt', [ProposalController::class, 'cekSkt'])->name('proposal.cek-skt');
+    Route::post('proposal', [ProposalController::class, 'store'])->name('proposal.store');
     Route::get('proposal/{proposal}', [ProposalController::class, 'show'])
-        ->whereNumber('proposal')
+        ->where('proposal', '[a-z0-9\-]+')
         ->name('proposal.show');
+
+    Route::get('wilayah/desa/{kode}', [WilayahController::class, 'desa'])
+        ->where('kode', '3506[0-9]{3}')
+        ->name('wilayah.desa');
+
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
 });

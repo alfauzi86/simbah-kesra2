@@ -2,13 +2,34 @@
 
 namespace Tests\Feature;
 
+use App\Models\Proposal;
 use App\Models\User;
+use Database\Seeders\ProposalSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class ProposalTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(ProposalSeeder::class);
+
+        Http::fake([
+            '*districts/3506.json' => Http::response([
+                ['id' => '3506010', 'regency_id' => '3506', 'name' => 'MOJO'],
+                ['id' => '3506201', 'regency_id' => '3506', 'name' => 'NGASEM'],
+            ], 200),
+            '*villages/*' => Http::response([
+                ['id' => '3506201001', 'district_id' => '3506201', 'name' => 'NGASEM'],
+                ['id' => '3506201002', 'district_id' => '3506201', 'name' => 'JONO'],
+            ], 200),
+        ]);
+    }
 
     private function createAdmin(): User
     {
@@ -19,14 +40,54 @@ class ProposalTest extends TestCase
         ]);
     }
 
+    private function proposal(string $nomorSkt): Proposal
+    {
+        return Proposal::query()
+            ->where('nomor_skt_ijop', $nomorSkt)
+            ->firstOrFail();
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function validProposalData(array $overrides = []): array
+    {
+        return [
+            'nomor_skt_ijop' => 'SKT-099/KESRA/2026',
+            'nomor_proposal' => 'PRP-099/KESRA/2026',
+            'tanggal_proposal' => '2026-12-01',
+            'tanggal_masuk' => '2026-12-03',
+            'rekomendasi' => 'Drs. H. Mulyono, M.M.',
+            'nama_lembaga' => 'Masjid Al-Ikhlas',
+            'ketua' => 'H. Ahmad Fauzi',
+            'nomor_hp' => '081234567890',
+            'alamat' => 'Jl. Raya Kediri No. 10',
+            'kecamatan' => 'Ngasem',
+            'desa' => 'Ngasem',
+            'nilai_rab' => 'Rp 12.500.000',
+            'peruntukan' => 'Renovasi ruang utama',
+            'pengirim' => 'Ahmad Fauzi',
+            'penerima' => 'Rina Kusumawardani',
+            'nomor_rekening_bank_jatim' => '001234567890',
+            ...$overrides,
+        ];
+    }
+
     public function test_guests_are_redirected_from_proposal_page(): void
     {
         $this->get('/proposal')->assertRedirect('/login');
     }
 
+    public function test_guests_are_redirected_from_create_page(): void
+    {
+        $this->get('/proposal/create')->assertRedirect('/login');
+    }
+
     public function test_guests_are_redirected_from_proposal_detail(): void
     {
-        $this->get('/proposal/1')->assertRedirect('/login');
+        $this->get(route('proposal.show', $this->proposal('SKT-014/KESRA/2026')))
+            ->assertRedirect('/login');
     }
 
     public function test_admin_can_see_incoming_proposals_with_all_columns(): void
@@ -49,14 +110,14 @@ class ProposalTest extends TestCase
             ->assertSee('Rp 95.000.000');
     }
 
-    public function test_page_shows_total_rab_and_placeholder_note(): void
+    public function test_page_shows_total_rab_and_database_note(): void
     {
         $this->actingAs($this->createAdmin())
             ->get('/proposal')
             ->assertOk()
             ->assertSee('12 proposal')
             ->assertSee('Total RAB Rp 1.320.000.000')
-            ->assertSee('placeholder (ilustrasi)');
+            ->assertSee('Data proposal ditampilkan dari database');
     }
 
     public function test_progress_is_rendered_as_badge_and_accessible_bar(): void
@@ -75,22 +136,25 @@ class ProposalTest extends TestCase
             ->assertSee('aria-valuenow="100"', false);
     }
 
-    public function test_rows_expose_proposal_ids(): void
+    public function test_rows_expose_proposal_numbers(): void
     {
         $this->actingAs($this->createAdmin())
             ->get('/proposal')
             ->assertOk()
-            ->assertSee('data-proposal-id="1"', false)
-            ->assertSee('data-proposal-id="12"', false);
+            ->assertSee('data-proposal-id="SKT-014/KESRA/2026"', false)
+            ->assertSee('data-proposal-id="IJOP-015/2023"', false);
     }
 
     public function test_each_proposal_has_a_detail_link(): void
     {
+        $first = $this->proposal('SKT-014/KESRA/2026');
+        $last = $this->proposal('IJOP-015/2023');
+
         $this->actingAs($this->createAdmin())
             ->get('/proposal')
             ->assertOk()
-            ->assertSee('href="'.route('proposal.show', 1).'"', false)
-            ->assertSee('href="'.route('proposal.show', 12).'"', false)
+            ->assertSee('href="'.route('proposal.show', $first).'"', false)
+            ->assertSee('href="'.route('proposal.show', $last).'"', false)
             ->assertSee('Lihat detail')
             ->assertSee('aria-label="Lihat detail proposal Masjid Al-Hikmah"', false);
     }
@@ -98,7 +162,7 @@ class ProposalTest extends TestCase
     public function test_admin_can_see_proposal_detail_with_all_fields(): void
     {
         $this->actingAs($this->createAdmin())
-            ->get('/proposal/1')
+            ->get(route('proposal.show', $this->proposal('SKT-014/KESRA/2026')))
             ->assertOk()
             ->assertSee('Masjid Al-Hikmah')
             ->assertSee('Identitas Proposal')
@@ -125,7 +189,7 @@ class ProposalTest extends TestCase
     public function test_proposal_detail_shows_current_progress_step(): void
     {
         $this->actingAs($this->createAdmin())
-            ->get('/proposal/1')
+            ->get(route('proposal.show', $this->proposal('SKT-014/KESRA/2026')))
             ->assertOk()
             ->assertSee('role="progressbar"', false)
             ->assertSee('aria-valuenow="50"', false)
@@ -137,8 +201,127 @@ class ProposalTest extends TestCase
     public function test_unknown_proposal_detail_returns_not_found(): void
     {
         $this->actingAs($this->createAdmin())
-            ->get('/proposal/999')
+            ->get('/proposal/proposal-tidak-ada')
             ->assertNotFound();
+    }
+
+    public function test_admin_can_open_create_form_with_all_fields_and_kecamatan_options(): void
+    {
+        $this->actingAs($this->createAdmin())
+            ->get('/proposal/create')
+            ->assertOk()
+            ->assertSee('Input Proposal')
+            ->assertSee('Nomor SKT/IJOP')
+            ->assertSee('Nomor Proposal')
+            ->assertSee('Tanggal Proposal')
+            ->assertSee('Tanggal Masuk')
+            ->assertSee('Rekomendasi')
+            ->assertSee('Nama Lembaga')
+            ->assertSee('Ketua Lembaga')
+            ->assertSee('Nomor HP')
+            ->assertSee('Alamat')
+            ->assertSee('Kecamatan')
+            ->assertSee('Desa')
+            ->assertSee('Nilai RAB')
+            ->assertSee('Peruntukan')
+            ->assertSee('Pengirim')
+            ->assertSee('Penerima')
+            ->assertSee('Nomor Rekening Bank Jatim')
+            ->assertSee('Opsional')
+            ->assertSee('Ngasem')
+            ->assertSee('Simpan Proposal');
+    }
+
+    public function test_admin_can_store_proposal_with_optional_fields_empty(): void
+    {
+        $admin = $this->createAdmin();
+
+        $response = $this->actingAs($admin)
+            ->from('/proposal/create')
+            ->post('/proposal', $this->validProposalData([
+                'nomor_hp' => '',
+                'nomor_rekening_bank_jatim' => '',
+            ]));
+
+        $proposal = $this->proposal('SKT-099/KESRA/2026');
+
+        $response->assertRedirect(route('proposal.show', $proposal));
+        $this->assertDatabaseHas('proposals', [
+            'nomor_skt_ijop' => 'SKT-099/KESRA/2026',
+            'nama_lembaga' => 'Masjid Al-Ikhlas',
+            'nilai_rab' => 12500000,
+            'nomor_hp' => null,
+            'nomor_rekening_bank_jatim' => null,
+            'progres' => 'Berkas Masuk',
+        ]);
+    }
+
+    public function test_stored_proposal_appears_on_list_and_detail(): void
+    {
+        $admin = $this->createAdmin();
+
+        $this->actingAs($admin)->post('/proposal', $this->validProposalData());
+
+        $this->actingAs($admin)
+            ->get('/proposal')
+            ->assertOk()
+            ->assertSee('Masjid Al-Ikhlas')
+            ->assertSee('Rp 12.500.000');
+
+        $this->actingAs($admin)
+            ->get(route('proposal.show', $this->proposal('SKT-099/KESRA/2026')))
+            ->assertOk()
+            ->assertSee('Masjid Al-Ikhlas')
+            ->assertSee('Nomor HP')
+            ->assertSee('081234567890')
+            ->assertSee('Bank Jatim 0012 3456 7890');
+    }
+
+    public function test_duplicate_nomor_skt_ijop_is_rejected_with_registered_institution_name(): void
+    {
+        $admin = $this->createAdmin();
+
+        $this->actingAs($admin)
+            ->from('/proposal/create')
+            ->post('/proposal', $this->validProposalData([
+                'nomor_skt_ijop' => 'skt-014/kesra/2026',
+            ]))
+            ->assertRedirect('/proposal/create')
+            ->assertSessionHasErrors([
+                'nomor_skt_ijop' => "Nomor SKT/IJOP sudah terdaftar dengan 'Masjid Al-Hikmah'.",
+            ]);
+
+        $this->assertDatabaseMissing('proposals', [
+            'nomor_skt_ijop' => 'SKT-099/KESRA/2026',
+        ]);
+    }
+
+    public function test_nomor_skt_ijop_is_required(): void
+    {
+        $this->actingAs($this->createAdmin())
+            ->from('/proposal/create')
+            ->post('/proposal', $this->validProposalData(['nomor_skt_ijop' => '']))
+            ->assertSessionHasErrors([
+                'nomor_skt_ijop' => 'Nomor SKT/IJOP wajib diisi.',
+            ]);
+    }
+
+    public function test_nomor_skt_ijop_check_endpoint_returns_registered_institution(): void
+    {
+        $admin = $this->createAdmin();
+
+        $this->actingAs($admin)
+            ->getJson(route('proposal.cek-skt', ['nomor_skt_ijop' => 'skt-014/kesra/2026']))
+            ->assertOk()
+            ->assertJson([
+                'terdaftar' => true,
+                'nama_lembaga' => 'Masjid Al-Hikmah',
+            ]);
+
+        $this->actingAs($admin)
+            ->getJson(route('proposal.cek-skt', ['nomor_skt_ijop' => 'SKT-BARU/2026']))
+            ->assertOk()
+            ->assertJson(['terdaftar' => false]);
     }
 
     public function test_search_by_lembaga_filters_the_list_and_updates_summary(): void

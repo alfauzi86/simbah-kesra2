@@ -48,11 +48,19 @@
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link app-nav-link {{ request()->routeIs('proposal.*') ? 'is-active' : '' }}"
+                        <a class="nav-link app-nav-link {{ request()->routeIs('proposal.index', 'proposal.show') ? 'is-active' : '' }}"
                            href="{{ route('proposal.index') }}"
-                           @if (request()->routeIs('proposal.*')) aria-current="page" @endif>
+                           @if (request()->routeIs('proposal.index', 'proposal.show')) aria-current="page" @endif>
                             <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
                             <span>Data Proposal</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link app-nav-link {{ request()->routeIs('proposal.create') ? 'is-active' : '' }}"
+                           href="{{ route('proposal.create') }}"
+                           @if (request()->routeIs('proposal.create')) aria-current="page" @endif>
+                            <i class="bi bi-plus-square" aria-hidden="true"></i>
+                            <span>Input Proposal</span>
                         </a>
                     </li>
                 </ul>

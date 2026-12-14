@@ -1,0 +1,439 @@
+/* =========================================================
+   SIMBAH KESRA — Formulir Input Proposal
+   ========================================================= */
+
+.proposal-form-shell {
+    padding-bottom: 6rem;
+}
+
+.proposal-form-shell .page-container {
+    max-width: 1120px;
+}
+
+.form-page-head {
+    align-items: center;
+}
+
+.form-page-head .back-link {
+    flex: 0 0 auto;
+}
+
+.required-mark {
+    color: #c0392b;
+    font-weight: 700;
+}
+
+.field-badge {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 0.35rem;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    background: #eef2f6;
+    color: #6b7f93;
+    font-size: 0.63rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    vertical-align: middle;
+}
+
+/* Peringatan ------------------------------------------------- */
+
+.form-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-bottom: 1.1rem;
+    padding: 0.95rem 1.1rem;
+    border: 1px solid #f3c6c6;
+    border-left: 4px solid #d64545;
+    border-radius: 0.7rem;
+    background: #fdf2f2;
+    color: #8f2727;
+    font-size: 0.84rem;
+    line-height: 1.55;
+    box-shadow: 0 10px 26px -24px rgba(16, 42, 67, 0.4);
+}
+
+.form-alert > i {
+    margin-top: 0.15rem;
+    font-size: 1.05rem;
+}
+
+.form-alert strong {
+    display: block;
+    margin-bottom: 0.2rem;
+    color: #7d1f1f;
+}
+
+.form-alert ul {
+    margin: 0;
+    padding-left: 1.1rem;
+}
+
+.form-alert.is-success {
+    border-color: #bfe3cf;
+    border-left-color: #2f8a57;
+    background: #eef9f3;
+    color: #1f6a43;
+}
+
+/* Kartu formulir -------------------------------------------- */
+
+.proposal-form {
+    display: grid;
+    gap: 1rem;
+}
+
+.form-card {
+    overflow: hidden;
+    border: 1px solid var(--kesra-line);
+    border-radius: 0.95rem;
+    background: #fff;
+    box-shadow: 0 10px 30px -26px rgba(16, 42, 67, 0.45);
+}
+
+.form-card-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.8rem;
+    padding: 1.15rem 1.25rem;
+    border-bottom: 1px solid var(--kesra-line);
+    background:
+        radial-gradient(600px 160px at 100% -60%, rgba(20, 108, 148, 0.1), transparent 70%),
+        #fbfdff;
+}
+
+.form-step {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 0.6rem;
+    background: linear-gradient(135deg, var(--kesra-blue), var(--kesra-navy));
+    color: #fff;
+    font-size: 0.82rem;
+    font-weight: 800;
+    box-shadow: 0 8px 16px -10px rgba(11, 59, 96, 0.65);
+}
+
+.form-card-head h2 {
+    margin: 0;
+    color: var(--kesra-navy);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.form-card-head p {
+    margin: 0.18rem 0 0;
+    color: #829ab1;
+    font-size: 0.75rem;
+    line-height: 1.45;
+}
+
+.form-card-icon {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    margin-left: auto;
+    border-radius: 50%;
+    background: #eef4f9;
+    color: var(--kesra-blue);
+    font-size: 0.95rem;
+}
+
+/* Grid field ------------------------------------------------ */
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.1rem 1.3rem;
+    padding: 1.25rem;
+}
+
+.form-field {
+    min-width: 0;
+}
+
+.form-field.is-wide {
+    grid-column: 1 / -1;
+}
+
+.proposal-form .form-label {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 0.4rem;
+    color: #334e68;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.proposal-form .form-control,
+.proposal-form .form-select,
+.proposal-form .input-group-text {
+    min-height: 2.75rem;
+    border-color: var(--kesra-line);
+    font-size: 0.9rem;
+    color: var(--kesra-ink);
+}
+
+.proposal-form .form-control,
+.proposal-form .form-select {
+    padding: 0.62rem 0.85rem;
+    border-radius: 0.6rem;
+    background-color: #fff;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.proposal-form .form-control::placeholder {
+    color: #9fb3c8;
+}
+
+.proposal-form .form-control:hover,
+.proposal-form .form-select:hover {
+    border-color: #c9d9e8;
+}
+
+.proposal-form .form-control:focus,
+.proposal-form .form-select:focus {
+    border-color: var(--kesra-blue);
+    box-shadow: 0 0 0 3px rgba(20, 108, 148, 0.12);
+}
+
+.proposal-form .form-control.is-invalid,
+.proposal-form .form-select.is-invalid {
+    border-color: #d64545;
+    background-image: none;
+}
+
+.proposal-form .form-control.is-invalid:focus,
+.proposal-form .form-select.is-invalid:focus {
+    box-shadow: 0 0 0 3px rgba(214, 69, 69, 0.15);
+}
+
+.proposal-form .input-group .form-control {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+.proposal-form .input-group .input-group-text {
+    padding-inline: 0.9rem;
+    border-radius: 0.6rem 0 0 0.6rem;
+    background: #f7fafc;
+    color: #627d98;
+    font-weight: 600;
+}
+
+.proposal-form .input-group:focus-within .input-group-text {
+    border-color: var(--kesra-blue);
+    color: var(--kesra-navy);
+}
+
+.proposal-form .form-control.is-invalid + .input-group-text,
+.proposal-form .input-group:has(.form-control.is-invalid) .input-group-text {
+    border-color: #d64545;
+}
+
+/* Membuat input tanggal tampil konsisten */
+.proposal-form input[type="date"] {
+    color-scheme: light;
+}
+
+.form-help,
+.form-error,
+.form-warning {
+    margin: 0.35rem 0 0;
+    font-size: 0.72rem;
+    line-height: 1.5;
+}
+
+.form-help {
+    color: #829ab1;
+}
+
+.form-error {
+    color: #b02a2a;
+    font-weight: 600;
+}
+
+.form-warning {
+    color: #9a5b06;
+    font-weight: 600;
+}
+
+.form-warning::before {
+    content: '\F33A';
+    display: inline-block;
+    margin-right: 0.3rem;
+    font-family: 'bootstrap-icons';
+    font-weight: 400;
+}
+
+/* Action bar ------------------------------------------------ */
+
+.form-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-top: 0.25rem;
+    padding: 0.9rem 1.1rem;
+    border: 1px solid var(--kesra-line);
+    border-radius: 0.9rem;
+    background: rgba(255, 255, 255, 0.95);
+    box-shadow: 0 16px 30px -24px rgba(16, 42, 67, 0.55);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+
+.form-actions-note {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0;
+    color: #627d98;
+    font-size: 0.77rem;
+    line-height: 1.45;
+}
+
+.form-actions-note i {
+    color: var(--kesra-blue);
+    font-size: 0.95rem;
+}
+
+.form-actions-buttons {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-left: auto;
+}
+
+.btn-form-secondary,
+.btn-form-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 2.65rem;
+    padding: 0.55rem 1.15rem;
+    border-radius: 0.6rem;
+    font-size: 0.84rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-decoration: none;
+    transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.btn-form-secondary {
+    border: 1px solid var(--kesra-line);
+    background: #fff;
+    color: #486581;
+}
+
+.btn-form-secondary:hover,
+.btn-form-secondary:focus-visible {
+    border-color: #c9d9e8;
+    background: #eef4f9;
+    color: var(--kesra-navy);
+}
+
+.btn-form-primary {
+    border: 0;
+    background: linear-gradient(135deg, var(--kesra-blue), var(--kesra-navy));
+    color: #fff;
+    box-shadow: 0 12px 22px -14px rgba(11, 59, 96, 0.6);
+}
+
+.btn-form-primary:hover,
+.btn-form-primary:focus-visible {
+    background: linear-gradient(135deg, #1779a6, #0d426b);
+    color: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 16px 26px -14px rgba(11, 59, 96, 0.65);
+}
+
+.btn-form-primary:disabled {
+    opacity: 0.78;
+    cursor: progress;
+    transform: none;
+}
+
+.btn-form-secondary:focus-visible,
+.btn-form-primary:focus-visible {
+    outline: 3px solid rgba(201, 162, 39, 0.5);
+    outline-offset: 2px;
+}
+
+/* Responsif ------------------------------------------------- */
+
+@media (max-width: 767.98px) {
+    .form-page-head {
+        align-items: flex-start;
+    }
+
+    .form-page-head .back-link {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .form-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1rem;
+        padding: 1rem;
+    }
+
+    .form-field.is-wide {
+        grid-column: auto;
+    }
+
+    .form-card-head {
+        padding: 1rem;
+    }
+
+    .form-actions {
+        align-items: stretch;
+        flex-direction: column;
+        padding: 0.85rem;
+    }
+
+    .form-actions-buttons {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .btn-form-secondary,
+    .btn-form-primary {
+        flex: 1;
+    }
+}
+
+@media (max-width: 420px) {
+    .form-actions-buttons {
+        flex-direction: column-reverse;
+    }
+
+    .btn-form-secondary,
+    .btn-form-primary {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .proposal-form .form-control,
+    .proposal-form .form-select,
+    .btn-form-secondary,
+    .btn-form-primary {
+        transition: none;
+        transform: none;
+    }
+}

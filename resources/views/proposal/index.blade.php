@@ -28,10 +28,16 @@
                         Daftar proposal hibah yang masuk beserta kelengkapan berkas dan progres verifikasinya.
                     </p>
                 </div>
-                <span class="proposal-chip">
-                    <i class="bi bi-calendar3" aria-hidden="true"></i>
-                    Data per {{ $tanggal }}
-                </span>
+                <div class="page-head-actions">
+                    <span class="proposal-chip">
+                        <i class="bi bi-calendar3" aria-hidden="true"></i>
+                        Data per {{ $tanggal }}
+                    </span>
+                    <a class="btn-input-proposal" href="{{ route('proposal.create') }}">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                        Input Proposal
+                    </a>
+                </div>
             </header>
 
             <section class="proposal-card" aria-labelledby="proposal-list-title">
@@ -84,11 +90,11 @@
                             </thead>
                             <tbody>
                                 @forelse ($daftarProposal as $index => $item)
-                                    <tr data-proposal-id="{{ $item['id'] }}">
+                                    <tr data-proposal-id="{{ $item['nomor_skt_ijop'] }}">
                                         <td class="col-no text-muted">{{ $index + 1 }}</td>
                                         <td>
                                             <span class="lembaga-name">{{ $item['nama_lembaga'] }}</span>
-                                            <a class="detail-link" href="{{ route('proposal.show', $item['id']) }}"
+                                            <a class="detail-link" href="{{ route('proposal.show', $item) }}"
                                                aria-label="Lihat detail proposal {{ $item['nama_lembaga'] }}">
                                                 Lihat detail
                                                 <i class="bi bi-arrow-right-short" aria-hidden="true"></i>
@@ -136,12 +142,12 @@
                 {{-- Kartu bertumpuk untuk layar kecil --}}
                 <ul class="proposal-list d-lg-none">
                     @forelse ($daftarProposal as $item)
-                        <li class="proposal-item" data-proposal-id="{{ $item['id'] }}">
+                        <li class="proposal-item" data-proposal-id="{{ $item['nomor_skt_ijop'] }}">
                             <div class="proposal-item-head">
                                 <span class="proposal-item-index" aria-hidden="true">{{ $loop->iteration }}</span>
                                 <div>
                                     <span class="lembaga-name">{{ $item['nama_lembaga'] }}</span>
-                                    <a class="detail-link" href="{{ route('proposal.show', $item['id']) }}"
+                                    <a class="detail-link" href="{{ route('proposal.show', $item) }}"
                                        aria-label="Lihat detail proposal {{ $item['nama_lembaga'] }}">
                                         Lihat detail
                                         <i class="bi bi-arrow-right-short" aria-hidden="true"></i>
@@ -204,7 +210,7 @@
 
             <p class="proposal-note">
                 <i class="bi bi-info-circle" aria-hidden="true"></i>
-                <span>Data proposal pada halaman ini masih berupa placeholder (ilustrasi). Gunakan tautan <strong>Lihat detail</strong> pada setiap proposal untuk membuka rinciannya.</span>
+                <span>Data proposal ditampilkan dari database. Gunakan tombol <strong>Input Proposal</strong> untuk menambah data baru atau tautan <strong>Lihat detail</strong> untuk membuka rinciannya.</span>
             </p>
         </div>
     </div>

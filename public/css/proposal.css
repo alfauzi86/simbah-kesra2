@@ -25,6 +25,68 @@
     color: var(--kesra-blue);
 }
 
+.page-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+
+.btn-input-proposal {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    padding: 0.55rem 0.95rem;
+    border-radius: 0.6rem;
+    background: linear-gradient(135deg, var(--kesra-blue), var(--kesra-navy));
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    box-shadow: 0 12px 22px -16px rgba(11, 59, 96, 0.7);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.btn-input-proposal:hover,
+.btn-input-proposal:focus-visible {
+    background: linear-gradient(135deg, #1779a6, #0d426b);
+    color: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 16px 26px -16px rgba(11, 59, 96, 0.72);
+}
+
+.btn-input-proposal:focus-visible {
+    outline: 3px solid rgba(201, 162, 39, 0.5);
+    outline-offset: 2px;
+}
+
+.btn-input-proposal i {
+    font-size: 0.9rem;
+}
+
+.proposal-flash {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    margin-bottom: 1rem;
+    padding: 0.8rem 1rem;
+    border: 1px solid #bfe3cf;
+    border-left: 4px solid #2f8a57;
+    border-radius: 0.65rem;
+    background: #eef9f3;
+    color: #1f6a43;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.proposal-flash i {
+    margin-top: 0.08rem;
+    color: #217a4b;
+    font-size: 0.95rem;
+}
+
 /* Panel ---------------------------------------------------- */
 
 .proposal-card {

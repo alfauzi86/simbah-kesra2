@@ -21,9 +21,14 @@
             ->locale('id')
             ->translatedFormat('d F Y');
 
-        $tahapProgres = array_keys(\App\Support\ProposalPlaceholder::PROGRES);
+        $tahapProgres = array_keys(\App\Models\Proposal::PROGRES);
         $status = $proposal['progres'];
         $statusClassValue = $statusClass($status);
+
+        $nomorRekening = $proposal['nomor_rekening_bank_jatim'];
+        $rekeningTampil = $nomorRekening
+            ? 'Bank Jatim '.trim(chunk_split(preg_replace('/\D/', '', $nomorRekening), 4, ' '))
+            : null;
     @endphp
 
     <div class="page-shell">
@@ -46,6 +51,13 @@
                     Data per {{ $tanggal }}
                 </span>
             </div>
+
+            @if (session('status'))
+                <div class="proposal-flash" role="status">
+                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                    <span>{{ session('status') }}</span>
+                </div>
+            @endif
 
             <section class="detail-hero" aria-labelledby="detail-title">
                 <div class="detail-hero-copy">
@@ -101,7 +113,7 @@
                             </div>
                             <div class="detail-field is-wide">
                                 <dt><i class="bi bi-person-check" aria-hidden="true"></i> Rekomendasi dari</dt>
-                                <dd>{{ $proposal['rekom'] }}</dd>
+                                <dd>{{ $proposal['rekomendasi'] }}</dd>
                             </div>
                         </dl>
                     </section>
@@ -124,7 +136,7 @@
                             </div>
                             <div class="detail-field">
                                 <dt><i class="bi bi-telephone" aria-hidden="true"></i> Nomor HP</dt>
-                                <dd>{{ $proposal['nomor_hp'] }}</dd>
+                                <dd>{{ $proposal['nomor_hp'] ?: '—' }}</dd>
                             </div>
                             <div class="detail-field is-wide">
                                 <dt><i class="bi bi-geo-alt" aria-hidden="true"></i> Alamat</dt>
@@ -166,15 +178,15 @@
                             </div>
                             <div class="detail-field">
                                 <dt><i class="bi bi-send" aria-hidden="true"></i> Nama Pengirim</dt>
-                                <dd>{{ $proposal['nama_pengirim'] }}</dd>
+                                <dd>{{ $proposal['pengirim'] }}</dd>
                             </div>
                             <div class="detail-field">
                                 <dt><i class="bi bi-inbox" aria-hidden="true"></i> Nama Penerima</dt>
-                                <dd>{{ $proposal['nama_penerima'] }}</dd>
+                                <dd>{{ $proposal['penerima'] }}</dd>
                             </div>
                             <div class="detail-field">
-                                <dt><i class="bi bi-credit-card" aria-hidden="true"></i> Nomor Rekening</dt>
-                                <dd class="doc-number">{{ $proposal['nomor_rekening'] }}</dd>
+                                <dt><i class="bi bi-credit-card" aria-hidden="true"></i> Nomor Rekening Bank Jatim</dt>
+                                <dd class="doc-number">{{ $rekeningTampil ?: 'Belum diisi' }}</dd>
                             </div>
                         </dl>
                     </section>
@@ -206,7 +218,7 @@
                         <ol class="progress-steps">
                             @foreach ($tahapProgres as $tahap)
                                 @php
-                                    $selesai = $proposal['persen'] >= \App\Support\ProposalPlaceholder::PROGRES[$tahap];
+                                    $selesai = $proposal['persen'] >= \App\Models\Proposal::PROGRES[$tahap];
                                     $aktif = $tahap === $status;
                                 @endphp
                                 <li class="progress-step {{ $selesai ? 'is-done' : '' }} {{ $aktif ? 'is-current' : '' }}"
@@ -224,7 +236,7 @@
 
             <p class="proposal-note">
                 <i class="bi bi-info-circle" aria-hidden="true"></i>
-                <span>Data pada halaman detail ini masih berupa placeholder (ilustrasi) dan akan digantikan dengan data proposal sebenarnya.</span>
+                <span>Data pada halaman ini tersimpan di database. Gunakan tombol <strong>Kembali ke Data Proposal</strong> untuk melihat daftar proposal lainnya.</span>
             </p>
         </div>
     </div>

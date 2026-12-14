@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class NavigationTest extends TestCase
@@ -42,8 +43,10 @@ class NavigationTest extends TestCase
             ->assertSee('Langsung ke konten')
             ->assertSee('Dasbor')
             ->assertSee('Data Proposal')
+            ->assertSee('Input Proposal')
             ->assertSee('aria-label="Navigasi utama"', false)
             ->assertSee('href="'.route('proposal.index').'"', false)
+            ->assertSee('href="'.route('proposal.create').'"', false)
             ->assertSee('id="main-content"', false);
     }
 
@@ -85,6 +88,28 @@ class NavigationTest extends TestCase
 
         $this->assertMatchesRegularExpression(
             '/class="nav-link app-nav-link is-active"\s+href="[^"]*\/proposal"\s+aria-current="page"/',
+            $navbar,
+        );
+        $this->assertSame(1, substr_count($navbar, 'aria-current="page"'));
+    }
+
+    public function test_input_proposal_link_is_marked_as_active(): void
+    {
+        Http::fake([
+            '*districts/3506.json' => Http::response([
+                ['id' => '3506010', 'regency_id' => '3506', 'name' => 'MOJO'],
+            ], 200),
+        ]);
+
+        $navbar = $this->navbarHtml(
+            $this->actingAs($this->createAdmin())
+                ->get('/proposal/create')
+                ->assertOk()
+                ->getContent(),
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/class="nav-link app-nav-link is-active"\s+href="[^"]*\/proposal\/create"\s+aria-current="page"/',
             $navbar,
         );
         $this->assertSame(1, substr_count($navbar, 'aria-current="page"'));

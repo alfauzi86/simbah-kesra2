@@ -1,0 +1,582 @@
+@extends('layouts.app')
+
+@section('title', 'Input Proposal')
+
+@push('styles')
+    <link href="{{ asset('css/proposal.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/proposal-form.css') }}" rel="stylesheet">
+@endpush
+
+@section('content')
+    @php
+        $nilaiRabLama = preg_replace('/\D/', '', (string) old('nilai_rab'));
+        $nilaiRabTampil = $nilaiRabLama === '' ? '' : number_format((int) $nilaiRabLama, 0, ',', '.');
+    @endphp
+
+    <div class="page-shell proposal-form-shell">
+        <div class="page-container">
+            <nav class="detail-breadcrumb" aria-label="Breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dasbor</a></li>
+                    <li class="breadcrumb-item"><a href="{{ route('proposal.index') }}">Data Proposal</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Input Proposal</li>
+                </ol>
+            </nav>
+
+            <header class="page-head form-page-head">
+                <div>
+                    <p class="page-eyebrow">Manajemen Hibah</p>
+                    <h1 class="page-title">Input Proposal</h1>
+                    <p class="page-subtitle">
+                        Lengkapi data proposal hibah yang masuk. Field bertanda
+                        <span class="required-mark" aria-hidden="true">*</span> wajib diisi.
+                    </p>
+                </div>
+                <a class="back-link" href="{{ route('proposal.index') }}">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                    Kembali ke Data Proposal
+                </a>
+            </header>
+
+            @if ($errors->any())
+                <div class="form-alert is-error" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                    <div>
+                        <strong>Periksa kembali data proposal.</strong>
+                        <ul>
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </div>
+            @endif
+
+            <form class="proposal-form" id="formProposal" method="POST" action="{{ route('proposal.store') }}" novalidate>
+                @csrf
+
+                <section class="form-card" aria-labelledby="identitas-title">
+                    <header class="form-card-head">
+                        <span class="form-step" aria-hidden="true">1</span>
+                        <div>
+                            <h2 id="identitas-title">Identitas Proposal</h2>
+                            <p>Nomor, tanggal, dan dasar rekomendasi proposal.</p>
+                        </div>
+                        <span class="form-card-icon" aria-hidden="true"><i class="bi bi-file-earmark-text"></i></span>
+                    </header>
+
+                    <div class="form-grid">
+                        <div class="form-field is-wide">
+                            <label for="nomor_skt_ijop" class="form-label">
+                                Nomor SKT/IJOP <span class="required-mark" aria-hidden="true">*</span>
+                            </label>
+                            <input type="text"
+                                   class="form-control @error('nomor_skt_ijop') is-invalid @enderror"
+                                   id="nomor_skt_ijop"
+                                   name="nomor_skt_ijop"
+                                   value="{{ old('nomor_skt_ijop') }}"
+                                   placeholder="Contoh: SKT-014/KESRA/2026"
+                                   maxlength="100"
+                                   autocomplete="off"
+                                   required
+                                   aria-describedby="nomor_skt_ijop_help nomor_skt_ijop_status"
+                                   data-cek-url="{{ route('proposal.cek-skt') }}">
+                            <p class="form-help" id="nomor_skt_ijop_help">
+                                Nomor ini menjadi identitas utama proposal dan tidak boleh sama dengan proposal lain.
+                            </p>
+                            <p class="form-warning" id="nomor_skt_ijop_status" role="status" hidden></p>
+                            @error('nomor_skt_ijop')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-field">
+                            <label for="nomor_proposal" class="form-label">
+                                Nomor Proposal <span class="required-mark" aria-hidden="true">*</span>
+                            </label>
+                            <input type="text"
+                                   class="form-control @error('nomor_proposal') is-invalid @enderror"
+                                   id="nomor_proposal"
+                                   name="nomor_proposal"
+                                   value="{{ old('nomor_proposal') }}"
+                                   placeholder="Contoh: PRP-013/KESRA/2026"
+                                   maxlength="100"
+                                   autocomplete="off"
+                                   required>
+                            @error('nomor_proposal')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-field">
+                            <label for="tanggal_proposal" class="form-label">
+                                Tanggal Proposal <span class="required-mark" aria-hidden="true">*</span>
+                            </label>
+                            <input type="date"
+                                   class="form-control @error('tanggal_proposal') is-invalid @enderror"
+                                   id="tanggal_proposal"
+                                   name="tanggal_proposal"
+                                   value="{{ old('tanggal_proposal', $tanggalHariIni) }}"
+                                   required>
+                            @error('tanggal_proposal')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-field">
+                            <label for="tanggal_masuk" class="form-label">
+                                Tanggal Masuk <span class="required-mark" aria-hidden="true">*</span>
+                            </label>
+                            <input type="date"
+                                   class="form-control @error('tanggal_masuk') is-invalid @enderror"
+                                   id="tanggal_masuk"
+                                   name="tanggal_masuk"
+                                   value="{{ old('tanggal_masuk', $tanggalHariIni) }}"
+                                   required>
+                            @error('tanggal_masuk')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-field is-wide">
+                            <label for="rekomendasi" class="form-label">
+                                Rekomendasi <span class="required-mark" aria-hidden="true">*</span>
+                            </label>
+                            <input type="text"
+                                   class="form-control @error('rekomendasi') is-invalid @enderror"
+                                   id="rekomendasi"
+                                   name="rekomendasi"
+                                   value="{{ old('rekomendasi') }}"
+                                   placeholder="Nama orang pemberi rekomendasi"
+                                   maxlength="150"
+                                   autocomplete="off"
+                                   required>
+                            <p class="form-help">Nama pejabat atau tokoh yang memberikan rekomendasi.</p>
+                            @error('rekomendasi')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+                    </div>
+                </section>
+
+                <section class="form-card" aria-labelledby="lembaga-title">
+                    <header class="form-card-head">
+                        <span class="form-step" aria-hidden="true">2</span>
+                        <div>
+                            <h2 id="lembaga-title">Lembaga &amp; Alamat</h2>
+                            <p>Identitas pengurus dan lokasi lembaga pemohon.</p>
+                        </div>
+                        <span class="form-card-icon" aria-hidden="true"><i class="bi bi-buildings"></i></span>
+                    </header>
+
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="nama_lembaga" class="form-label">
+                                Nama Lembaga <span class="required-mark" aria-hidden="true">*</span>
+                            </label>
+                            <input type="text"
+                                   class="form-control @error('nama_lembaga') is-invalid @enderror"
+                                   id="nama_lembaga"
+                                   name="nama_lembaga"
+                                   value="{{ old('nama_lembaga') }}"
+                                   placeholder="Contoh: Masjid Al-Hikmah"
+                                   maxlength="150"
+                                   autocomplete="organization"
+                                   required>
+                            @error('nama_lembaga')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-field">
+                            <label for="ketua" class="form-label">
+                                Ketua Lembaga <span class="required-mark" aria-hidden="true">*</span>
+                            </label>
+                            <input type="text"
+                                   class="form-control @error('ketua') is-invalid @enderror"
+                                   id="ketua"
+                                   name="ketua"
+                                   value="{{ old('ketua') }}"
+                                   placeholder="Nama ketua lembaga"
+                                   maxlength="150"
+                                   autocomplete="name"
+                                   required>
+                            @error('ketua')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-field">
+                            <label for="nomor_hp" class="form-label">
+                                Nomor HP <span class="field-badge">Opsional</span>
+                            </label>
+                            <input type="tel"
+                                   class="form-control @error('nomor_hp') is-invalid @enderror"
+                                   id="nomor_hp"
+                                   name="nomor_hp"
+                                   value="{{ old('nomor_hp') }}"
+                                   placeholder="Contoh: 0812 3456 7890"
+                                   maxlength="20"
+                                   inputmode="tel"
+                                   autocomplete="tel"
+                                   aria-describedby="nomor_hp_help">
+                            <p class="form-help" id="nomor_hp_help">Boleh dikosongkan jika belum tersedia.</p>
+                            @error('nomor_hp')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-field">
+                            <label for="alamat" class="form-label">
+                                Alamat <span class="required-mark" aria-hidden="true">*</span>
+                            </label>
+                            <input type="text"
+                                   class="form-control @error('alamat') is-invalid @enderror"
+                                   id="alamat"
+                                   name="alamat"
+                                   value="{{ old('alamat') }}"
+                                   placeholder="Jalan, nomor, RT/RW"
+                                   maxlength="255"
+                                   autocomplete="street-address"
+                                   required>
+                            @error('alamat')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-field">
+                            <label for="kecamatan" class="form-label">
+                                Kecamatan <span class="required-mark" aria-hidden="true">*</span>
+                            </label>
+                            <select class="form-select @error('kecamatan') is-invalid @enderror"
+                                    id="kecamatan"
+                                    name="kecamatan"
+                                    required
+                                    aria-describedby="kecamatan_help"
+                                    data-desa-url-template="{{ route('wilayah.desa', ['kode' => '__KODE__']) }}">
+                                <option value="">Pilih kecamatan&hellip;</option>
+                                @foreach ($kecamatan as $item)
+                                    <option value="{{ $item['nama'] }}"
+                                            data-kode="{{ $item['kode'] }}"
+                                            @selected(old('kecamatan') === $item['nama'])>
+                                        {{ $item['nama'] }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <p class="form-help" id="kecamatan_help">Daftar kecamatan Kabupaten Kediri dimuat dari API wilayah.</p>
+                            @error('kecamatan')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-field">
+                            <label for="desa" class="form-label">
+                                Desa <span class="required-mark" aria-hidden="true">*</span>
+                            </label>
+                            <input type="text"
+                                   class="form-control @error('desa') is-invalid @enderror"
+                                   id="desa"
+                                   name="desa"
+                                   value="{{ old('desa') }}"
+                                   list="daftar-desa"
+                                   placeholder="Pilih atau ketik nama desa"
+                                   maxlength="100"
+                                   autocomplete="off"
+                                   required
+                                   aria-describedby="desa_help">
+                            <datalist id="daftar-desa"></datalist>
+                            <p class="form-help" id="desa_help">Pilih dari daftar atau ketik sendiri jika desa tidak ditemukan.</p>
+                            <p class="form-warning" id="desa_status" role="status" hidden></p>
+                            @error('desa')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+                    </div>
+                </section>
+
+                <section class="form-card" aria-labelledby="permohonan-title">
+                    <header class="form-card-head">
+                        <span class="form-step" aria-hidden="true">3</span>
+                        <div>
+                            <h2 id="permohonan-title">Permohonan &amp; Administrasi</h2>
+                            <p>Nilai usulan, tujuan penggunaan, dan data administrasi.</p>
+                        </div>
+                        <span class="form-card-icon" aria-hidden="true"><i class="bi bi-cash-coin"></i></span>
+                    </header>
+
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="nilai_rab" class="form-label">
+                                Nilai RAB <span class="required-mark" aria-hidden="true">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text">Rp</span>
+                                <input type="text"
+                                       class="form-control @error('nilai_rab') is-invalid @enderror"
+                                       id="nilai_rab"
+                                       name="nilai_rab"
+                                       value="{{ $nilaiRabTampil }}"
+                                       placeholder="0"
+                                       inputmode="numeric"
+                                       autocomplete="off"
+                                       required
+                                       data-format-rupiah>
+                            </div>
+                            <p class="form-help">Masukkan nominal dalam rupiah, tanpa tulisan &ldquo;Rp&rdquo;.</p>
+                            @error('nilai_rab')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-field">
+                            <label for="peruntukan" class="form-label">
+                                Peruntukan <span class="required-mark" aria-hidden="true">*</span>
+                            </label>
+                            <input type="text"
+                                   class="form-control @error('peruntukan') is-invalid @enderror"
+                                   id="peruntukan"
+                                   name="peruntukan"
+                                   value="{{ old('peruntukan') }}"
+                                   placeholder="Contoh: Renovasi ruang utama dan tempat wudu"
+                                   maxlength="255"
+                                   autocomplete="off"
+                                   required>
+                            @error('peruntukan')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-field">
+                            <label for="pengirim" class="form-label">
+                                Pengirim <span class="required-mark" aria-hidden="true">*</span>
+                            </label>
+                            <input type="text"
+                                   class="form-control @error('pengirim') is-invalid @enderror"
+                                   id="pengirim"
+                                   name="pengirim"
+                                   value="{{ old('pengirim') }}"
+                                   placeholder="Nama pengirim proposal"
+                                   maxlength="150"
+                                   autocomplete="off"
+                                   required>
+                            @error('pengirim')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-field">
+                            <label for="penerima" class="form-label">
+                                Penerima <span class="required-mark" aria-hidden="true">*</span>
+                            </label>
+                            <input type="text"
+                                   class="form-control @error('penerima') is-invalid @enderror"
+                                   id="penerima"
+                                   name="penerima"
+                                   value="{{ old('penerima') }}"
+                                   placeholder="Nama penerima proposal"
+                                   maxlength="150"
+                                   autocomplete="off"
+                                   required>
+                            @error('penerima')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-field is-wide">
+                            <label for="nomor_rekening_bank_jatim" class="form-label">
+                                Nomor Rekening Bank Jatim <span class="field-badge">Opsional</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-credit-card" aria-hidden="true"></i></span>
+                                <input type="text"
+                                       class="form-control @error('nomor_rekening_bank_jatim') is-invalid @enderror"
+                                       id="nomor_rekening_bank_jatim"
+                                       name="nomor_rekening_bank_jatim"
+                                       value="{{ old('nomor_rekening_bank_jatim') }}"
+                                       placeholder="Nomor rekening Bank Jatim"
+                                       maxlength="50"
+                                       inputmode="numeric"
+                                       autocomplete="off"
+                                       aria-describedby="rekening_help">
+                            </div>
+                            <p class="form-help" id="rekening_help">Boleh dikosongkan jika rekening belum tersedia.</p>
+                            @error('nomor_rekening_bank_jatim')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+                    </div>
+                </section>
+
+                <div class="form-actions">
+                    <p class="form-actions-note">
+                        <i class="bi bi-shield-check" aria-hidden="true"></i>
+                        Pastikan seluruh data sudah benar sebelum disimpan.
+                    </p>
+                    <div class="form-actions-buttons">
+                        <a class="btn-form-secondary" href="{{ route('proposal.index') }}">Batal</a>
+                        <button class="btn-form-primary" type="submit" id="simpanProposal">
+                            <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                            <span class="btn-label">Simpan Proposal</span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+@endsection
+
+@push('scripts')
+    <script>
+        (function () {
+            const form = document.getElementById('formProposal');
+            const tombolSimpan = document.getElementById('simpanProposal');
+            const kecamatan = document.getElementById('kecamatan');
+            const desa = document.getElementById('desa');
+            const daftarDesa = document.getElementById('daftar-desa');
+            const statusDesa = document.getElementById('desa_status');
+            const nomorSkt = document.getElementById('nomor_skt_ijop');
+            const statusSkt = document.getElementById('nomor_skt_ijop_status');
+            const nilaiRab = document.querySelector('[data-format-rupiah]');
+
+            function tampilkanPeringatan(element, pesan) {
+                if (!element) {
+                    return;
+                }
+
+                element.textContent = pesan;
+                element.hidden = pesan === '';
+            }
+
+            function formatRupiah() {
+                if (!nilaiRab) {
+                    return;
+                }
+
+                const angka = nilaiRab.value.replace(/\D/g, '');
+                nilaiRab.value = angka === ''
+                    ? ''
+                    : new Intl.NumberFormat('id-ID').format(Number(angka));
+            }
+
+            if (nilaiRab) {
+                nilaiRab.addEventListener('input', formatRupiah);
+                formatRupiah();
+            }
+
+            if (kecamatan && desa && daftarDesa) {
+                const template = kecamatan.dataset.desaUrlTemplate || '';
+
+                const muatDesa = function () {
+                    const opsi = kecamatan.selectedOptions[0];
+                    const kode = opsi ? opsi.dataset.kode : '';
+                    daftarDesa.innerHTML = '';
+
+                    if (!kode || template === '') {
+                        tampilkanPeringatan(statusDesa, '');
+                        return;
+                    }
+
+                    tampilkanPeringatan(statusDesa, 'Memuat daftar desa…');
+
+                    fetch(template.replace('__KODE__', encodeURIComponent(kode)), {
+                        headers: { Accept: 'application/json' },
+                        credentials: 'same-origin',
+                    })
+                        .then(function (response) {
+                            if (!response.ok) {
+                                throw new Error('Gagal memuat daftar desa.');
+                            }
+
+                            return response.json();
+                        })
+                        .then(function (hasil) {
+                            const data = Array.isArray(hasil.data) ? hasil.data : [];
+
+                            data.forEach(function (item) {
+                                const opsiDesa = document.createElement('option');
+                                opsiDesa.value = item.nama;
+                                daftarDesa.appendChild(opsiDesa);
+                            });
+
+                            tampilkanPeringatan(
+                                statusDesa,
+                                data.length === 0
+                                    ? 'Daftar desa tidak tersedia. Anda tetap dapat mengetik nama desa.'
+                                    : ''
+                            );
+                        })
+                        .catch(function () {
+                            tampilkanPeringatan(
+                                statusDesa,
+                                'Daftar desa tidak dapat dimuat. Anda tetap dapat mengetik nama desa.'
+                            );
+                        });
+                };
+
+                kecamatan.addEventListener('change', muatDesa);
+
+                if (kecamatan.value !== '') {
+                    muatDesa();
+                }
+            }
+
+            if (nomorSkt && statusSkt) {
+                const cekUrl = nomorSkt.dataset.cekUrl || '';
+                let timer = null;
+
+                const cekNomor = function () {
+                    const nomor = nomorSkt.value.trim();
+
+                    if (nomor === '' || cekUrl === '') {
+                        tampilkanPeringatan(statusSkt, '');
+                        return;
+                    }
+
+                    fetch(cekUrl + '?nomor_skt_ijop=' + encodeURIComponent(nomor), {
+                        headers: { Accept: 'application/json' },
+                        credentials: 'same-origin',
+                    })
+                        .then(function (response) {
+                            if (!response.ok) {
+                                throw new Error('Gagal memeriksa nomor.');
+                            }
+
+                            return response.json();
+                        })
+                        .then(function (hasil) {
+                            if (hasil.terdaftar) {
+                                tampilkanPeringatan(
+                                    statusSkt,
+                                    "Nomor SKT/IJOP sudah terdaftar dengan '" + hasil.nama_lembaga + "'."
+                                );
+                            } else {
+                                tampilkanPeringatan(statusSkt, '');
+                            }
+                        })
+                        .catch(function () {
+                            tampilkanPeringatan(statusSkt, '');
+                        });
+                };
+
+                nomorSkt.addEventListener('input', function () {
+                    tampilkanPeringatan(statusSkt, '');
+                    window.clearTimeout(timer);
+                    timer = window.setTimeout(cekNomor, 650);
+                });
+
+                nomorSkt.addEventListener('blur', cekNomor);
+            }
+
+            if (form && tombolSimpan) {
+                form.addEventListener('submit', function () {
+                    tombolSimpan.disabled = true;
+                    const label = tombolSimpan.querySelector('.btn-label');
+
+                    if (label) {
+                        label.textContent = 'Menyimpan…';
+                    }
+                });
+            }
+        })();
+    </script>
+@endpush

@@ -2,7 +2,7 @@
 
 **Sistem Informasi dan Manajemen Hibah — Bagian Kesejahteraan Rakyat Kabupaten Kediri**
 
-Aplikasi berbasis **Laravel 13**, **Bootstrap 5.3**, dan **MySQL** untuk pengelolaan data hibah pada Bagian Kesejahteraan Rakyat Kabupaten Kediri. Saat ini tersedia autentikasi administrator, dasbor hibah, dan halaman data proposal dengan data ilustrasi.
+Aplikasi berbasis **Laravel 13**, **Bootstrap 5.3**, dan **MySQL** untuk pengelolaan data hibah pada Bagian Kesejahteraan Rakyat Kabupaten Kediri. Saat ini tersedia autentikasi administrator, dasbor hibah, halaman data proposal, dan formulir input proposal yang tersimpan di database.
 
 ## Kebutuhan
 
@@ -65,6 +65,7 @@ Navbar utama bersifat *sticky*, responsif, dan dapat diakses dengan keyboard:
 
 - **Dasbor** — dasbor hibah, halaman awal setelah login.
 - **Data Proposal** — daftar proposal hibah yang masuk beserta progres verifikasinya.
+- **Input Proposal** — formulir penambahan proposal hibah baru.
 
 Menu aktif ditandai dengan `aria-current="page"`, tersedia tombol hamburger pada layar kecil, serta *skip link* "Langsung ke konten" untuk pengguna keyboard.
 
@@ -102,15 +103,32 @@ Halaman **Data Proposal** (`/proposal`) menampilkan proposal hibah yang masuk de
 
 Pada layar kecil, tabel berubah menjadi kartu bertumpuk agar seluruh field tetap terbaca tanpa geser horizontal. Setiap proposal memiliki tautan **Lihat detail** di bawah nama lembaga.
 
-Halaman detail (`/proposal/{id}`) menampilkan rincian yang dikelompokkan agar mudah dibaca:
+Halaman detail (`/proposal/{slug}`) menampilkan rincian yang dikelompokkan agar mudah dibaca:
 
 - **ringkasan** — nama lembaga, jenis, nomor proposal, dan status progres;
-- **ringkasan permohonan** — nilai RAB, peruntukan, nama pengirim, nama penerima, dan nomor rekening;
+- **ringkasan permohonan** — nilai RAB, peruntukan, nama pengirim, nama penerima, dan nomor rekening Bank Jatim;
 - **progres verifikasi** — *progress bar* dan stepper empat tahap;
 - **identitas proposal** — nomor proposal, tanggal proposal, tanggal masuk, nomor SKT/IJOP, dan pemberi rekomendasi;
 - **lembaga & kontak** — ketua lembaga, nomor HP, alamat, desa, dan kecamatan.
 
-Data masih berupa **placeholder/ilustrasi** dari `app/Support/ProposalPlaceholder.php`. Setiap baris dan kartu memiliki `data-proposal-id`, sedangkan ID proposal yang tidak dikenal akan menghasilkan respons 404.
+Data proposal tersimpan di tabel `proposals` dan dibaca melalui model `App\Models\Proposal`. Setiap baris dan kartu memiliki `data-proposal-id` berisi nomor SKT/IJOP. Proposal yang tidak dikenal akan menghasilkan respons 404.
+
+### Input proposal
+
+Halaman **Input Proposal** (`/proposal/create`) dapat dibuka dari menu navbar atau tombol pada halaman Data Proposal. Formulir dikelompokkan menjadi tiga bagian:
+
+- **identitas proposal** — nomor SKT/IJOP, nomor proposal, tanggal proposal, tanggal masuk, dan rekomendasi;
+- **lembaga & alamat** — nama lembaga, ketua, nomor HP (opsional), alamat, kecamatan, dan desa;
+- **permohonan & administrasi** — nilai RAB, peruntukan, pengirim, penerima, dan nomor rekening Bank Jatim (opsional).
+
+Ketentuan penting:
+
+- `nomor_skt_ijop` menjadi **primary key** tabel `proposals`, wajib diisi, dan tidak boleh sama. Jika sudah terdaftar, muncul pesan seperti `Nomor SKT/IJOP sudah terdaftar dengan 'Nama Lembaga'.`
+- Nomor SKT/IJOP dapat mengandung tanda `/`, sehingga URL detail memakai kolom `slug` yang aman.
+- Nomor HP dan nomor rekening Bank Jatim boleh dikosongkan.
+- Nilai RAB diformat otomatis dengan pemisah ribuan.
+
+Daftar kecamatan Kabupaten Kediri diambil dari API wilayah Indonesia (`emsifa.com`, kode wilayah `3506`) dan disimpan dalam cache. Saat kecamatan dipilih, daftar desa dimuat melalui endpoint `/wilayah/desa/{kode}`. Field desa memakai kombinasi pilihan dan input bebas, sehingga admin tetap dapat mengetik nama desa di luar daftar API.
 
 ### Pencarian proposal
 
@@ -121,7 +139,7 @@ Kotak pencarian di atas daftar mengirim parameter `q` secara *server-side* (`/pr
 - menampilkan jumlah hasil (`x dari 12 proposal`) beserta total RAB hasil pencarian;
 - menampilkan pesan khusus dan tautan **Reset pencarian** bila tidak ada yang cocok.
 
-Logika pencarian berada di `ProposalPlaceholder::cari()` agar mudah diuji dan nantinya dapat diganti dengan query Eloquent.
+Logika pencarian berada pada scope `Proposal::cari()` dan dijalankan sebagai query database.
 
 ## Struktur utama
 
@@ -129,26 +147,36 @@ Logika pencarian berada di `ProposalPlaceholder::cari()` agar mudah diuji dan na
 app/Http/Controllers/Auth/LoginController.php
 app/Http/Controllers/DashboardController.php
 app/Http/Controllers/ProposalController.php
+app/Http/Controllers/WilayahController.php
 app/Http/Requests/Auth/LoginRequest.php
+app/Http/Requests/StoreProposalRequest.php
+app/Models/Proposal.php
 app/Models/User.php
+app/Rules/NomorSktUnik.php
+app/Services/WilayahKediriService.php
 app/Support/HibahPlaceholder.php
 app/Support/ProposalPlaceholder.php
+database/migrations/2026_12_14_000000_create_proposals_table.php
 database/seeders/AdminSeeder.php
+database/seeders/ProposalSeeder.php
 public/css/simbah.css
 public/css/dashboard.css
 public/css/proposal.css
+public/css/proposal-form.css
 public/images/lambang-kabupaten-kediri.png
 public/images/favicon-32x32.png
 public/images/favicon-16x16.png
 resources/views/auth/login.blade.php
 resources/views/layouts/app.blade.php
 resources/views/dashboard.blade.php
+resources/views/proposal/create.blade.php
 resources/views/proposal/index.blade.php
 resources/views/proposal/show.blade.php
 tests/Feature/Auth/LoginTest.php
 tests/Feature/DashboardTest.php
 tests/Feature/NavigationTest.php
 tests/Feature/ProposalTest.php
+tests/Feature/WilayahTest.php
 tests/Unit/HibahPlaceholderTest.php
 tests/Unit/ProposalPlaceholderTest.php
 ```
