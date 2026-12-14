@@ -16,6 +16,16 @@
             'Verifikasi' => 'is-info',
             default => 'is-neutral',
         };
+
+        $jumlahGrup = fn ($daftar): string => number_format($daftar->count(), 0, ',', '.');
+        $totalRabGrup = fn ($daftar): int => (int) $daftar->sum('nilai_rab');
+
+        $infoKelompok = \App\Support\ProposalKelompok::KELOMPOK;
+        $cariAktif = $kataKunci !== '';
+        $adaHasil = $jumlahHasil > 0;
+        $tampilkanBaru = ! $cariAktif || $grup['baru']->isNotEmpty();
+        $tampilkanRealisasi = ! $cariAktif || $grup['realisasi']->isNotEmpty();
+        $tampilkanMendatang = ! $cariAktif || $grup['mendatang']->isNotEmpty();
     @endphp
 
     <div class="page-shell">
@@ -25,7 +35,8 @@
                     <p class="page-eyebrow">Manajemen Hibah</p>
                     <h1 class="page-title">Data Proposal</h1>
                     <p class="page-subtitle">
-                        Daftar proposal hibah yang masuk beserta kelengkapan berkas dan progres verifikasinya.
+                        Proposal baru, realisasi {{ $tahunAwal }}&ndash;{{ $tahunBerjalan }},
+                        dan rencana {{ $tahunMendatang[0] }}&ndash;{{ $tahunMendatang[1] }}.
                     </p>
                 </div>
                 <div class="page-head-actions">
@@ -40,14 +51,14 @@
                 </div>
             </header>
 
-            <section class="proposal-card" aria-labelledby="proposal-list-title">
+            <section class="proposal-card proposal-summary-card" aria-labelledby="proposal-list-title">
                 <div class="proposal-head">
                     <div>
-                        <h2 id="proposal-list-title">Daftar Proposal Masuk</h2>
+                        <h2 id="proposal-list-title">Ringkasan Proposal</h2>
                         <p>
-                            @if ($kataKunci !== '')
+                            @if ($cariAktif)
                                 Hasil pencarian &ldquo;{{ $kataKunci }}&rdquo; &middot;
-                                <span aria-live="polite">{{ number_format($daftarProposal->count(), 0, ',', '.') }} dari {{ number_format($totalProposal, 0, ',', '.') }} proposal</span> &middot;
+                                <span aria-live="polite">{{ number_format($jumlahHasil, 0, ',', '.') }} dari {{ number_format($totalProposal, 0, ',', '.') }} proposal</span> &middot;
                                 Total RAB hasil {{ $rupiah($totalRabHasil) }}
                             @else
                                 {{ number_format($totalProposal, 0, ',', '.') }} proposal &middot;
@@ -65,152 +76,129 @@
                                    autocomplete="off" spellcheck="false">
                         </div>
                         <button type="submit" class="search-submit">Cari</button>
-                        @if ($kataKunci !== '')
+                        @if ($cariAktif)
                             <a class="search-reset" href="{{ route('proposal.index') }}">Reset</a>
                         @endif
                     </form>
                 </div>
-
-                {{-- Tabel untuk layar besar --}}
-                <div class="d-none d-lg-block">
-                    <div class="table-responsive">
-                        <table class="table proposal-table align-middle mb-0">
-                            <caption class="visually-hidden">Daftar proposal hibah yang masuk</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col" class="col-no">No</th>
-                                    <th scope="col">Nama Lembaga</th>
-                                    <th scope="col">No. SKT/IJOP</th>
-                                    <th scope="col">Alamat</th>
-                                    <th scope="col">Ketua Lembaga</th>
-                                    <th scope="col" class="text-end">Nilai RAB</th>
-                                    <th scope="col">Peruntukan</th>
-                                    <th scope="col">Progres</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse ($daftarProposal as $index => $item)
-                                    <tr data-proposal-id="{{ $item['nomor_skt_ijop'] }}">
-                                        <td class="col-no text-muted">{{ $index + 1 }}</td>
-                                        <td>
-                                            <span class="lembaga-name">{{ $item['nama_lembaga'] }}</span>
-                                            <a class="detail-link" href="{{ route('proposal.show', $item) }}"
-                                               aria-label="Lihat detail proposal {{ $item['nama_lembaga'] }}">
-                                                Lihat detail
-                                                <i class="bi bi-arrow-right-short" aria-hidden="true"></i>
-                                            </a>
-                                        </td>
-                                        <td><span class="doc-number">{{ $item['nomor_skt_ijop'] }}</span></td>
-                                        <td class="proposal-address">{{ $item['alamat'] }}, {{ $item['desa'] }}, Kec. {{ $item['kecamatan'] }}</td>
-                                        <td>{{ $item['ketua'] }}</td>
-                                        <td class="text-end amount">{{ $rupiah($item['nilai_rab']) }}</td>
-                                        <td class="proposal-use">{{ $item['peruntukan'] }}</td>
-                                        <td class="proposal-progress">
-                                            <span class="status-badge {{ $statusClass($item['progres']) }}">{{ $item['progres'] }}</span>
-                                            <div class="progress-track" role="progressbar"
-                                                 aria-label="Progres {{ $item['nama_lembaga'] }}"
-                                                 aria-valuenow="{{ $item['persen'] }}"
-                                                 aria-valuemin="0" aria-valuemax="100">
-                                                <span class="progress-fill {{ $statusClass($item['progres']) }}"
-                                                      style="width: {{ $item['persen'] }}%"></span>
-                                            </div>
-                                            <span class="progress-value">{{ $item['persen'] }}%</span>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="8" class="proposal-empty">
-                                            <i class="bi bi-search" aria-hidden="true"></i>
-                                            <p>
-                                                @if ($kataKunci !== '')
-                                                    Tidak ada proposal yang cocok dengan pencarian &ldquo;{{ $kataKunci }}&rdquo;.
-                                                @else
-                                                    Belum ada proposal yang masuk.
-                                                @endif
-                                            </p>
-                                            @if ($kataKunci !== '')
-                                                <a href="{{ route('proposal.index') }}">Reset pencarian</a>
-                                            @endif
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                {{-- Kartu bertumpuk untuk layar kecil --}}
-                <ul class="proposal-list d-lg-none">
-                    @forelse ($daftarProposal as $item)
-                        <li class="proposal-item" data-proposal-id="{{ $item['nomor_skt_ijop'] }}">
-                            <div class="proposal-item-head">
-                                <span class="proposal-item-index" aria-hidden="true">{{ $loop->iteration }}</span>
-                                <div>
-                                    <span class="lembaga-name">{{ $item['nama_lembaga'] }}</span>
-                                    <a class="detail-link" href="{{ route('proposal.show', $item) }}"
-                                       aria-label="Lihat detail proposal {{ $item['nama_lembaga'] }}">
-                                        Lihat detail
-                                        <i class="bi bi-arrow-right-short" aria-hidden="true"></i>
-                                    </a>
-                                </div>
-                            </div>
-
-                            <dl class="proposal-fields">
-                                <div>
-                                    <dt>No. SKT/IJOP</dt>
-                                    <dd class="doc-number">{{ $item['nomor_skt_ijop'] }}</dd>
-                                </div>
-                                <div>
-                                    <dt>Alamat</dt>
-                                    <dd>{{ $item['alamat'] }}, {{ $item['desa'] }}, Kec. {{ $item['kecamatan'] }}</dd>
-                                </div>
-                                <div>
-                                    <dt>Ketua Lembaga</dt>
-                                    <dd>{{ $item['ketua'] }}</dd>
-                                </div>
-                                <div>
-                                    <dt>Nilai RAB</dt>
-                                    <dd class="amount">{{ $rupiah($item['nilai_rab']) }}</dd>
-                                </div>
-                                <div>
-                                    <dt>Peruntukan</dt>
-                                    <dd>{{ $item['peruntukan'] }}</dd>
-                                </div>
-                            </dl>
-
-                            <div class="proposal-item-progress">
-                                <span class="status-badge {{ $statusClass($item['progres']) }}">{{ $item['progres'] }}</span>
-                                <div class="progress-track" role="progressbar"
-                                     aria-label="Progres {{ $item['nama_lembaga'] }}"
-                                     aria-valuenow="{{ $item['persen'] }}"
-                                     aria-valuemin="0" aria-valuemax="100">
-                                    <span class="progress-fill {{ $statusClass($item['progres']) }}"
-                                          style="width: {{ $item['persen'] }}%"></span>
-                                </div>
-                                <span class="progress-value">{{ $item['persen'] }}%</span>
-                            </div>
-                        </li>
-                    @empty
-                        <li class="proposal-empty">
-                            <i class="bi bi-search" aria-hidden="true"></i>
-                            <p>
-                                @if ($kataKunci !== '')
-                                    Tidak ada proposal yang cocok dengan pencarian &ldquo;{{ $kataKunci }}&rdquo;.
-                                @else
-                                    Belum ada proposal yang masuk.
-                                @endif
-                            </p>
-                            @if ($kataKunci !== '')
-                                <a href="{{ route('proposal.index') }}">Reset pencarian</a>
-                            @endif
-                        </li>
-                    @endforelse
-                </ul>
             </section>
+
+            @if ($cariAktif && ! $adaHasil)
+                <section class="proposal-card proposal-empty-card" aria-live="polite">
+                    <div class="proposal-empty">
+                        <i class="bi bi-search" aria-hidden="true"></i>
+                        <p>Tidak ada proposal yang cocok dengan pencarian &ldquo;{{ $kataKunci }}&rdquo;.</p>
+                        <a href="{{ route('proposal.index') }}">Reset pencarian</a>
+                    </div>
+                </section>
+            @else
+                <div class="proposal-groups">
+                    @if ($tampilkanBaru)
+                        <details class="proposal-group is-baru" id="proposal-baru" @if (! $cariAktif) open @endif>
+                            <summary class="proposal-group-summary">
+                                <span class="proposal-group-icon" aria-hidden="true">
+                                    <i class="bi bi-inbox"></i>
+                                </span>
+                                <span class="proposal-group-copy">
+                                    <span class="proposal-group-title">{{ $infoKelompok['baru']['judul'] }}</span>
+                                    <span class="proposal-group-desc">{{ $infoKelompok['baru']['deskripsi'] }}</span>
+                                </span>
+                                <span class="proposal-group-meta">
+                                    <span class="proposal-group-count">{{ $jumlahGrup($grup['baru']) }} proposal</span>
+                                    <span class="proposal-group-amount">{{ $rupiah($totalRabGrup($grup['baru'])) }}</span>
+                                    <i class="bi bi-chevron-down proposal-group-chevron" aria-hidden="true"></i>
+                                </span>
+                            </summary>
+                            <div class="proposal-group-body">
+                                @include('proposal.partials.daftar', [
+                                    'daftarProposal' => $grup['baru'],
+                                    'pesanKosong' => 'Belum ada proposal baru yang menunggu tindak lanjut.',
+                                ])
+                            </div>
+                        </details>
+                    @endif
+
+                    @if ($tampilkanRealisasi)
+                        <details class="proposal-group is-realisasi" id="proposal-realisasi" @if ($cariAktif) open @endif>
+                            <summary class="proposal-group-summary">
+                                <span class="proposal-group-icon" aria-hidden="true">
+                                    <i class="bi bi-clipboard-check"></i>
+                                </span>
+                                <span class="proposal-group-copy">
+                                    <span class="proposal-group-title">Realisasi {{ $tahunAwal }}&ndash;{{ $tahunBerjalan }}</span>
+                                    <span class="proposal-group-desc">{{ $infoKelompok['realisasi']['deskripsi'] }}</span>
+                                </span>
+                                <span class="proposal-group-meta">
+                                    <span class="proposal-group-count">{{ $jumlahGrup($grup['realisasi']) }} proposal</span>
+                                    <span class="proposal-group-amount">{{ $rupiah($totalRabGrup($grup['realisasi'])) }}</span>
+                                    <i class="bi bi-chevron-down proposal-group-chevron" aria-hidden="true"></i>
+                                </span>
+                            </summary>
+                            <div class="proposal-group-body">
+                                @forelse ($realisasiPerTahun as $tahun => $daftarTahun)
+                                    <section class="proposal-year" aria-labelledby="tahun-realisasi-{{ $tahun }}">
+                                        <header class="proposal-year-head">
+                                            <h3 id="tahun-realisasi-{{ $tahun }}">Tahun {{ $tahun }}</h3>
+                                            <span>{{ $jumlahGrup($daftarTahun) }} proposal &middot; {{ $rupiah($totalRabGrup($daftarTahun)) }}</span>
+                                        </header>
+                                        @include('proposal.partials.daftar', [
+                                            'daftarProposal' => $daftarTahun,
+                                            'pesanKosong' => 'Belum ada proposal yang ditindaklanjuti pada tahun ini.',
+                                        ])
+                                    </section>
+                                @empty
+                                    <div class="proposal-empty">
+                                        <i class="bi bi-inbox" aria-hidden="true"></i>
+                                        <p>Belum ada proposal realisasi pada rentang tahun ini.</p>
+                                    </div>
+                                @endforelse
+                            </div>
+                        </details>
+                    @endif
+
+                    @if ($tampilkanMendatang)
+                        <details class="proposal-group is-mendatang" id="proposal-mendatang" @if ($cariAktif) open @endif>
+                            <summary class="proposal-group-summary">
+                                <span class="proposal-group-icon" aria-hidden="true">
+                                    <i class="bi bi-calendar-plus"></i>
+                                </span>
+                                <span class="proposal-group-copy">
+                                    <span class="proposal-group-title">Rencana {{ $tahunMendatang[0] }}&ndash;{{ $tahunMendatang[1] }}</span>
+                                    <span class="proposal-group-desc">{{ $infoKelompok['mendatang']['deskripsi'] }}</span>
+                                </span>
+                                <span class="proposal-group-meta">
+                                    <span class="proposal-group-count">{{ $jumlahGrup($grup['mendatang']) }} proposal</span>
+                                    <span class="proposal-group-amount">{{ $rupiah($totalRabGrup($grup['mendatang'])) }}</span>
+                                    <i class="bi bi-chevron-down proposal-group-chevron" aria-hidden="true"></i>
+                                </span>
+                            </summary>
+                            <div class="proposal-group-body">
+                                @forelse ($mendatangPerTahun as $tahun => $daftarTahun)
+                                    <section class="proposal-year" aria-labelledby="tahun-mendatang-{{ $tahun }}">
+                                        <header class="proposal-year-head">
+                                            <h3 id="tahun-mendatang-{{ $tahun }}">Tahun {{ $tahun }}</h3>
+                                            <span>{{ $jumlahGrup($daftarTahun) }} proposal &middot; {{ $rupiah($totalRabGrup($daftarTahun)) }}</span>
+                                        </header>
+                                        @include('proposal.partials.daftar', [
+                                            'daftarProposal' => $daftarTahun,
+                                            'pesanKosong' => 'Belum ada proposal untuk tahun ini.',
+                                        ])
+                                    </section>
+                                @empty
+                                    <div class="proposal-empty">
+                                        <i class="bi bi-calendar-x" aria-hidden="true"></i>
+                                        <p>Belum ada proposal untuk dua tahun mendatang.</p>
+                                    </div>
+                                @endforelse
+                            </div>
+                        </details>
+                    @endif
+                </div>
+            @endif
 
             <p class="proposal-note">
                 <i class="bi bi-info-circle" aria-hidden="true"></i>
-                <span>Data proposal ditampilkan dari database. Gunakan tombol <strong>Input Proposal</strong> untuk menambah data baru atau tautan <strong>Lihat detail</strong> untuk membuka rinciannya.</span>
+                <span>Data proposal ditampilkan dari database dan masih berupa placeholder (ilustrasi). Gunakan tombol <strong>Input Proposal</strong> untuk menambah data baru atau tautan <strong>Lihat detail</strong> untuk membuka rinciannya.</span>
             </p>
         </div>
     </div>

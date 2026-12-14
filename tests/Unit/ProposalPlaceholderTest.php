@@ -12,7 +12,7 @@ class ProposalPlaceholderTest extends TestCase
         $placeholder = new ProposalPlaceholder;
         $daftar = $placeholder->semua();
 
-        $this->assertCount(12, $daftar);
+        $this->assertCount(26, $daftar);
 
         foreach ($daftar as $proposal) {
             foreach ([
@@ -60,7 +60,7 @@ class ProposalPlaceholderTest extends TestCase
     {
         $proposal = new ProposalPlaceholder;
 
-        $this->assertSame(12, $proposal->total());
+        $this->assertSame(26, $proposal->total());
         $this->assertSame(
             (int) $proposal->semua()->sum('nilai_rab'),
             $proposal->totalRab(),
@@ -78,7 +78,7 @@ class ProposalPlaceholderTest extends TestCase
     {
         $hasil = (new ProposalPlaceholder)->cari('MASJID AL');
 
-        $this->assertCount(1, $hasil);
+        $this->assertCount(3, $hasil);
         $this->assertSame('Masjid Al-Hikmah', $hasil->first()['nama_lembaga']);
     }
 
@@ -98,7 +98,7 @@ class ProposalPlaceholderTest extends TestCase
     {
         $placeholder = new ProposalPlaceholder;
 
-        $this->assertCount(12, $placeholder->cari(''));
-        $this->assertCount(12, $placeholder->cari('   '));
+        $this->assertCount(26, $placeholder->cari(''));
+        $this->assertCount(26, $placeholder->cari('   '));
     }
 }

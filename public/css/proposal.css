@@ -203,6 +203,165 @@
     text-decoration: underline;
 }
 
+/* Ringkasan & grup proposal -------------------------------- */
+
+.proposal-summary-card .proposal-head {
+    border-bottom: 0;
+}
+
+.proposal-groups {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.proposal-group {
+    overflow: hidden;
+    border: 1px solid var(--kesra-line);
+    border-radius: 0.85rem;
+    background: #fff;
+    box-shadow: 0 10px 26px -24px rgba(16, 42, 67, 0.4);
+}
+
+.proposal-group-summary {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 1rem 1.15rem;
+    cursor: pointer;
+    list-style: none;
+    transition: background 0.15s ease;
+}
+
+.proposal-group-summary::-webkit-details-marker {
+    display: none;
+}
+
+.proposal-group-summary:hover {
+    background: #f8fbfd;
+}
+
+.proposal-group-summary:focus-visible {
+    outline: 3px solid rgba(20, 108, 148, 0.35);
+    outline-offset: -3px;
+}
+
+.proposal-group-icon {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.65rem;
+    background: #eef2f6;
+    color: #486581;
+    font-size: 1.1rem;
+}
+
+.proposal-group.is-baru .proposal-group-icon {
+    background: #e8f1fb;
+    color: #1f5fa8;
+}
+
+.proposal-group.is-realisasi .proposal-group-icon {
+    background: #e8f6ee;
+    color: #217a4b;
+}
+
+.proposal-group.is-mendatang .proposal-group-icon {
+    background: #fdf4e3;
+    color: #a66a10;
+}
+
+.proposal-group-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+    min-width: 0;
+}
+
+.proposal-group-title {
+    color: var(--kesra-navy);
+    font-size: 0.98rem;
+    font-weight: 700;
+}
+
+.proposal-group-desc {
+    color: #829ab1;
+    font-size: 0.74rem;
+    line-height: 1.45;
+}
+
+.proposal-group-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin-left: auto;
+    white-space: nowrap;
+}
+
+.proposal-group-count {
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    background: #eef4f9;
+    color: #486581;
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+.proposal-group-amount {
+    color: #334e68;
+    font-size: 0.76rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.proposal-group-chevron {
+    color: #829ab1;
+    font-size: 0.85rem;
+    transition: transform 0.2s ease;
+}
+
+.proposal-group[open] .proposal-group-chevron {
+    transform: rotate(180deg);
+}
+
+.proposal-group-body {
+    border-top: 1px solid var(--kesra-line);
+}
+
+.proposal-year + .proposal-year {
+    border-top: 1px solid #edf2f7;
+}
+
+.proposal-year-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 1.15rem;
+    border-bottom: 1px solid #edf2f7;
+    background: #fbfdff;
+}
+
+.proposal-year-head h3 {
+    margin: 0;
+    color: var(--kesra-navy);
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.proposal-year-head span {
+    color: #829ab1;
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.proposal-empty-card {
+    margin-top: 1rem;
+}
+
 .proposal-empty {
     padding: 2rem 1rem !important;
     text-align: center;
@@ -941,6 +1100,28 @@
         padding-inline: 1rem;
     }
 
+    .proposal-group-summary {
+        flex-wrap: wrap;
+        align-items: flex-start;
+        padding-inline: 1rem;
+    }
+
+    .proposal-group-meta {
+        width: 100%;
+        margin-left: 3.35rem;
+    }
+
+    .proposal-group-chevron {
+        margin-left: auto;
+    }
+
+    .proposal-year-head {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 0.15rem;
+        padding-inline: 1rem;
+    }
+
     .proposal-search {
         max-width: none;
         flex-wrap: wrap;
@@ -1023,6 +1204,11 @@
     }
 
     .search-submit {
+        transition: none;
+    }
+
+    .proposal-group-summary,
+    .proposal-group-chevron {
         transition: none;
     }
 }

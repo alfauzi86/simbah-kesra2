@@ -95,7 +95,7 @@ class ProposalTest extends TestCase
         $this->actingAs($this->createAdmin())
             ->get('/proposal')
             ->assertOk()
-            ->assertSee('Daftar Proposal Masuk')
+            ->assertSee('Proposal Baru')
             ->assertSee('Nama Lembaga')
             ->assertSee('No. SKT/IJOP')
             ->assertSee('Alamat')
@@ -115,9 +115,23 @@ class ProposalTest extends TestCase
         $this->actingAs($this->createAdmin())
             ->get('/proposal')
             ->assertOk()
-            ->assertSee('12 proposal')
-            ->assertSee('Total RAB Rp 1.320.000.000')
+            ->assertSee('26 proposal')
+            ->assertSee('Total RAB Rp 2.790.000.000')
             ->assertSee('Data proposal ditampilkan dari database');
+    }
+
+    public function test_proposals_are_grouped_into_new_realization_and_upcoming_sections(): void
+    {
+        $this->actingAs($this->createAdmin())
+            ->get('/proposal')
+            ->assertOk()
+            ->assertSeeInOrder(['Proposal Baru', 'Realisasi 2021', 'Rencana 2027'])
+            ->assertSee('SKT-014/KESRA/2026')
+            ->assertSee('IJOP-001/2021')
+            ->assertSee('SKT-040/KESRA/2027')
+            ->assertSee('Tahun 2026')
+            ->assertSee('Tahun 2021')
+            ->assertSee('Tahun 2028');
     }
 
     public function test_progress_is_rendered_as_badge_and_accessible_bar(): void
@@ -331,8 +345,8 @@ class ProposalTest extends TestCase
             ->assertOk()
             ->assertSee('value="masjid"', false)
             ->assertSee('Hasil pencarian')
-            ->assertSee('1 dari 12 proposal')
-            ->assertSee('Total RAB hasil Rp 95.000.000')
+            ->assertSee('5 dari 26 proposal')
+            ->assertSee('Total RAB hasil Rp 450.000.000')
             ->assertSee('Masjid Al-Hikmah')
             ->assertDontSee('Musholla Nurul Huda')
             ->assertSee('Reset');
@@ -344,7 +358,7 @@ class ProposalTest extends TestCase
             ->get('/proposal?q=ABDUL+NGASEM')
             ->assertOk()
             ->assertSee('Masjid Al-Hikmah')
-            ->assertSee('1 dari 12 proposal')
+            ->assertSee('1 dari 26 proposal')
             ->assertDontSee('Panti Asuhan Muhammadiyah');
     }
 
@@ -356,13 +370,13 @@ class ProposalTest extends TestCase
             ->get('/proposal?q=IJOP-015')
             ->assertOk()
             ->assertSee('Panti Asuhan Muhammadiyah')
-            ->assertSee('1 dari 12 proposal')
+            ->assertSee('1 dari 26 proposal')
             ->assertDontSee('Masjid Al-Hikmah');
 
         $this->actingAs($admin)
             ->get('/proposal?q=survey+lokasi')
             ->assertOk()
-            ->assertSee('3 dari 12 proposal');
+            ->assertSee('3 dari 26 proposal');
     }
 
     public function test_search_without_matches_shows_empty_state(): void
@@ -370,7 +384,7 @@ class ProposalTest extends TestCase
         $this->actingAs($this->createAdmin())
             ->get('/proposal?q=zzz-tidak-ada')
             ->assertOk()
-            ->assertSee('0 dari 12 proposal')
+            ->assertSee('0 dari 26 proposal')
             ->assertSee('Tidak ada proposal yang cocok dengan pencarian')
             ->assertSee('Reset pencarian')
             ->assertDontSee('Masjid Al-Hikmah');
@@ -381,8 +395,8 @@ class ProposalTest extends TestCase
         $this->actingAs($this->createAdmin())
             ->get('/proposal?q=%20%20')
             ->assertOk()
-            ->assertSee('12 proposal')
-            ->assertSee('Total RAB Rp 1.320.000.000')
+            ->assertSee('26 proposal')
+            ->assertSee('Total RAB Rp 2.790.000.000')
             ->assertDontSee('Hasil pencarian');
     }
 }

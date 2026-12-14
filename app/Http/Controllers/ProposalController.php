@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreProposalRequest;
 use App\Models\Proposal;
 use App\Services\WilayahKediriService;
+use App\Support\ProposalKelompok;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -29,12 +30,21 @@ class ProposalController extends Controller
             ->orderBy('nama_lembaga')
             ->get();
 
+        $kelompok = new ProposalKelompok;
+        $grup = $kelompok->bagi($daftarProposal);
+
         return view('proposal.index', [
-            'daftarProposal' => $daftarProposal,
+            'grup' => $grup,
+            'realisasiPerTahun' => $kelompok->perTahun($grup['realisasi']),
+            'mendatangPerTahun' => $kelompok->perTahun($grup['mendatang'], false),
             'totalProposal' => Proposal::query()->count(),
             'totalRab' => (int) Proposal::query()->sum('nilai_rab'),
+            'jumlahHasil' => $daftarProposal->count(),
             'totalRabHasil' => (int) $daftarProposal->sum('nilai_rab'),
             'kataKunci' => $kataKunci,
+            'tahunAwal' => $kelompok->tahunAwal(),
+            'tahunBerjalan' => $kelompok->tahunBerjalan(),
+            'tahunMendatang' => $kelompok->tahunMendatang(),
             'tanggal' => now()->locale('id')->translatedFormat('d F Y'),
         ]);
     }
