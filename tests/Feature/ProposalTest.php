@@ -134,6 +134,23 @@ class ProposalTest extends TestCase
             ->assertSee('proposal-table', false);
     }
 
+    public function test_categories_are_rendered_as_tabs_instead_of_accordions(): void
+    {
+        $response = $this->actingAs($this->createAdmin())
+            ->get('/proposal');
+
+        $response->assertOk()
+            ->assertSee('role="tablist"', false)
+            ->assertSee('id="tab-masuk"', false)
+            ->assertSee('id="tab-progres"', false)
+            ->assertSee('id="tab-mendatang"', false)
+            ->assertSee('id="tab-realisasi"', false)
+            ->assertSeeInOrder(['id="tab-masuk"', 'aria-selected="true"'], false)
+            ->assertDontSee('<details', false);
+
+        $this->assertSame(4, preg_match_all('/role="tab"(?=\s)/', $response->getContent()));
+    }
+
     public function test_proposals_are_grouped_into_incoming_current_upcoming_and_realization_sections(): void
     {
         $this->actingAs($this->createAdmin())
@@ -161,8 +178,12 @@ class ProposalTest extends TestCase
             ->assertOk()
             ->assertSee('id="proposal-masuk"', false)
             ->assertSee('id="proposal-mendatang"', false)
+            ->assertSee('id="tab-masuk"', false)
+            ->assertSee('id="tab-mendatang"', false)
             ->assertDontSee('id="proposal-progres"', false)
-            ->assertDontSee('id="proposal-realisasi"', false);
+            ->assertDontSee('id="proposal-realisasi"', false)
+            ->assertDontSee('id="tab-progres"', false)
+            ->assertDontSee('id="tab-realisasi"', false);
     }
 
     public function test_progress_is_rendered_as_badge_and_accessible_bar(): void

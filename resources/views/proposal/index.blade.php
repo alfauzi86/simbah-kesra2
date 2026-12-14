@@ -35,6 +35,7 @@
         $tampilkanProgres = ! $cariAktif || $grup['progres']->isNotEmpty();
         $tampilkanMendatang = ! $cariAktif || $grup['mendatang']->isNotEmpty();
         $tampilkanRealisasi = ! $cariAktif || $grup['realisasi']->isNotEmpty();
+        $tabAwal = $tampilkanMasuk ? 'masuk' : ($tampilkanProgres ? 'progres' : ($tampilkanMendatang ? 'mendatang' : 'realisasi'));
     @endphp
 
     <div class="page-shell">
@@ -152,74 +153,116 @@
                     </div>
                 </section>
             @else
-                <div class="proposal-groups">
+                <div class="proposal-tabs" role="tablist" aria-label="Kategori proposal">
                     @if ($tampilkanMasuk)
-                        <details class="proposal-group is-masuk" id="proposal-masuk" open>
-                            <summary class="proposal-group-summary">
-                                <span class="proposal-group-icon" aria-hidden="true">
+                        <button type="button" class="proposal-tab is-masuk @if ($tabAwal === 'masuk') is-active @endif"
+                                id="tab-masuk" role="tab" aria-selected="{{ $tabAwal === 'masuk' ? 'true' : 'false' }}"
+                                aria-controls="proposal-masuk" tabindex="{{ $tabAwal === 'masuk' ? '0' : '-1' }}">
+                            <i class="bi bi-inbox" aria-hidden="true"></i>
+                            <span class="proposal-tab-label">{{ $infoKelompok['masuk']['judul'] }}</span>
+                            <span class="proposal-tab-count">{{ $jumlahGrup($grup['masuk']) }}</span>
+                        </button>
+                    @endif
+
+                    @if ($tampilkanProgres)
+                        <button type="button" class="proposal-tab is-progres @if ($tabAwal === 'progres') is-active @endif"
+                                id="tab-progres" role="tab" aria-selected="{{ $tabAwal === 'progres' ? 'true' : 'false' }}"
+                                aria-controls="proposal-progres" tabindex="{{ $tabAwal === 'progres' ? '0' : '-1' }}">
+                            <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+                            <span class="proposal-tab-label">{{ $infoKelompok['progres']['judul'] }}</span>
+                            <span class="proposal-tab-count">{{ $jumlahGrup($grup['progres']) }}</span>
+                        </button>
+                    @endif
+
+                    @if ($tampilkanMendatang)
+                        <button type="button" class="proposal-tab is-mendatang @if ($tabAwal === 'mendatang') is-active @endif"
+                                id="tab-mendatang" role="tab" aria-selected="{{ $tabAwal === 'mendatang' ? 'true' : 'false' }}"
+                                aria-controls="proposal-mendatang" tabindex="{{ $tabAwal === 'mendatang' ? '0' : '-1' }}">
+                            <i class="bi bi-calendar-plus" aria-hidden="true"></i>
+                            <span class="proposal-tab-label">Rencana {{ $tahunMendatang[0] }}&ndash;{{ $tahunMendatang[1] }}</span>
+                            <span class="proposal-tab-count">{{ $jumlahGrup($grup['mendatang']) }}</span>
+                        </button>
+                    @endif
+
+                    @if ($tampilkanRealisasi)
+                        <button type="button" class="proposal-tab is-realisasi @if ($tabAwal === 'realisasi') is-active @endif"
+                                id="tab-realisasi" role="tab" aria-selected="{{ $tabAwal === 'realisasi' ? 'true' : 'false' }}"
+                                aria-controls="proposal-realisasi" tabindex="{{ $tabAwal === 'realisasi' ? '0' : '-1' }}">
+                            <i class="bi bi-clipboard-check" aria-hidden="true"></i>
+                            <span class="proposal-tab-label">Realisasi {{ $tahunAwal }}&ndash;{{ $tahunAkhirRealisasi }}</span>
+                            <span class="proposal-tab-count">{{ $jumlahGrup($grup['realisasi']) }}</span>
+                        </button>
+                    @endif
+                </div>
+
+                <div class="proposal-tab-panels">
+                    @if ($tampilkanMasuk)
+                        <section class="proposal-panel is-masuk" id="proposal-masuk" role="tabpanel"
+                                 aria-labelledby="tab-masuk" tabindex="0" @if ($tabAwal !== 'masuk') hidden @endif>
+                            <header class="proposal-panel-head">
+                                <span class="proposal-panel-icon" aria-hidden="true">
                                     <i class="bi bi-inbox"></i>
                                 </span>
-                                <span class="proposal-group-copy">
-                                    <span class="proposal-group-title">{{ $infoKelompok['masuk']['judul'] }}</span>
-                                    <span class="proposal-group-desc">{{ $infoKelompok['masuk']['deskripsi'] }}</span>
-                                </span>
-                                <span class="proposal-group-meta">
-                                    <span class="proposal-group-count">{{ $jumlahGrup($grup['masuk']) }} proposal</span>
-                                    <span class="proposal-group-amount">{{ $rupiah($totalRabGrup($grup['masuk'])) }}</span>
-                                    <i class="bi bi-chevron-down proposal-group-chevron" aria-hidden="true"></i>
-                                </span>
-                            </summary>
-                            <div class="proposal-group-body">
+                                <div class="proposal-panel-copy">
+                                    <h2 class="proposal-panel-title">{{ $infoKelompok['masuk']['judul'] }}</h2>
+                                    <p class="proposal-panel-desc">{{ $infoKelompok['masuk']['deskripsi'] }}</p>
+                                </div>
+                                <div class="proposal-panel-meta">
+                                    <span class="proposal-panel-count">{{ $jumlahGrup($grup['masuk']) }} proposal</span>
+                                    <span class="proposal-panel-amount">{{ $rupiah($totalRabGrup($grup['masuk'])) }}</span>
+                                </div>
+                            </header>
+                            <div class="proposal-panel-body">
                                 @include('proposal.partials.daftar', [
                                     'daftarProposal' => $grup['masuk'],
                                     'pesanKosong' => 'Belum ada proposal masuk yang menunggu tindak lanjut.',
                                 ])
                             </div>
-                        </details>
+                        </section>
                     @endif
 
                     @if ($tampilkanProgres)
-                        <details class="proposal-group is-progres" id="proposal-progres" open>
-                            <summary class="proposal-group-summary">
-                                <span class="proposal-group-icon" aria-hidden="true">
+                        <section class="proposal-panel is-progres" id="proposal-progres" role="tabpanel"
+                                 aria-labelledby="tab-progres" tabindex="0" @if ($tabAwal !== 'progres') hidden @endif>
+                            <header class="proposal-panel-head">
+                                <span class="proposal-panel-icon" aria-hidden="true">
                                     <i class="bi bi-hourglass-split"></i>
                                 </span>
-                                <span class="proposal-group-copy">
-                                    <span class="proposal-group-title">{{ $infoKelompok['progres']['judul'] }}</span>
-                                    <span class="proposal-group-desc">{{ $infoKelompok['progres']['deskripsi'] }}</span>
-                                </span>
-                                <span class="proposal-group-meta">
-                                    <span class="proposal-group-count">{{ $jumlahGrup($grup['progres']) }} proposal</span>
-                                    <span class="proposal-group-amount">{{ $rupiah($totalRabGrup($grup['progres'])) }}</span>
-                                    <i class="bi bi-chevron-down proposal-group-chevron" aria-hidden="true"></i>
-                                </span>
-                            </summary>
-                            <div class="proposal-group-body">
+                                <div class="proposal-panel-copy">
+                                    <h2 class="proposal-panel-title">{{ $infoKelompok['progres']['judul'] }}</h2>
+                                    <p class="proposal-panel-desc">{{ $infoKelompok['progres']['deskripsi'] }}</p>
+                                </div>
+                                <div class="proposal-panel-meta">
+                                    <span class="proposal-panel-count">{{ $jumlahGrup($grup['progres']) }} proposal</span>
+                                    <span class="proposal-panel-amount">{{ $rupiah($totalRabGrup($grup['progres'])) }}</span>
+                                </div>
+                            </header>
+                            <div class="proposal-panel-body">
                                 @include('proposal.partials.daftar', [
                                     'daftarProposal' => $grup['progres'],
                                     'pesanKosong' => 'Belum ada proposal tahun ini yang sedang diproses.',
                                 ])
                             </div>
-                        </details>
+                        </section>
                     @endif
 
                     @if ($tampilkanMendatang)
-                        <details class="proposal-group is-mendatang" id="proposal-mendatang" @if ($cariAktif) open @endif>
-                            <summary class="proposal-group-summary">
-                                <span class="proposal-group-icon" aria-hidden="true">
+                        <section class="proposal-panel is-mendatang" id="proposal-mendatang" role="tabpanel"
+                                 aria-labelledby="tab-mendatang" tabindex="0" @if ($tabAwal !== 'mendatang') hidden @endif>
+                            <header class="proposal-panel-head">
+                                <span class="proposal-panel-icon" aria-hidden="true">
                                     <i class="bi bi-calendar-plus"></i>
                                 </span>
-                                <span class="proposal-group-copy">
-                                    <span class="proposal-group-title">Rencana {{ $tahunMendatang[0] }}&ndash;{{ $tahunMendatang[1] }}</span>
-                                    <span class="proposal-group-desc">{{ $infoKelompok['mendatang']['deskripsi'] }}</span>
-                                </span>
-                                <span class="proposal-group-meta">
-                                    <span class="proposal-group-count">{{ $jumlahGrup($grup['mendatang']) }} proposal</span>
-                                    <span class="proposal-group-amount">{{ $rupiah($totalRabGrup($grup['mendatang'])) }}</span>
-                                    <i class="bi bi-chevron-down proposal-group-chevron" aria-hidden="true"></i>
-                                </span>
-                            </summary>
-                            <div class="proposal-group-body">
+                                <div class="proposal-panel-copy">
+                                    <h2 class="proposal-panel-title">Rencana {{ $tahunMendatang[0] }}&ndash;{{ $tahunMendatang[1] }}</h2>
+                                    <p class="proposal-panel-desc">{{ $infoKelompok['mendatang']['deskripsi'] }}</p>
+                                </div>
+                                <div class="proposal-panel-meta">
+                                    <span class="proposal-panel-count">{{ $jumlahGrup($grup['mendatang']) }} proposal</span>
+                                    <span class="proposal-panel-amount">{{ $rupiah($totalRabGrup($grup['mendatang'])) }}</span>
+                                </div>
+                            </header>
+                            <div class="proposal-panel-body">
                                 @forelse ($mendatangPerTahun as $tahun => $daftarTahun)
                                     <section class="proposal-year" aria-labelledby="tahun-mendatang-{{ $tahun }}">
                                         <header class="proposal-year-head">
@@ -246,26 +289,26 @@
                                     </div>
                                 @endforelse
                             </div>
-                        </details>
+                        </section>
                     @endif
 
                     @if ($tampilkanRealisasi)
-                        <details class="proposal-group is-realisasi" id="proposal-realisasi" @if ($cariAktif) open @endif>
-                            <summary class="proposal-group-summary">
-                                <span class="proposal-group-icon" aria-hidden="true">
+                        <section class="proposal-panel is-realisasi" id="proposal-realisasi" role="tabpanel"
+                                 aria-labelledby="tab-realisasi" tabindex="0" @if ($tabAwal !== 'realisasi') hidden @endif>
+                            <header class="proposal-panel-head">
+                                <span class="proposal-panel-icon" aria-hidden="true">
                                     <i class="bi bi-clipboard-check"></i>
                                 </span>
-                                <span class="proposal-group-copy">
-                                    <span class="proposal-group-title">Realisasi {{ $tahunAwal }}&ndash;{{ $tahunAkhirRealisasi }}</span>
-                                    <span class="proposal-group-desc">{{ $infoKelompok['realisasi']['deskripsi'] }}</span>
-                                </span>
-                                <span class="proposal-group-meta">
-                                    <span class="proposal-group-count">{{ $jumlahGrup($grup['realisasi']) }} proposal</span>
-                                    <span class="proposal-group-amount">{{ $rupiah($totalRabGrup($grup['realisasi'])) }}</span>
-                                    <i class="bi bi-chevron-down proposal-group-chevron" aria-hidden="true"></i>
-                                </span>
-                            </summary>
-                            <div class="proposal-group-body">
+                                <div class="proposal-panel-copy">
+                                    <h2 class="proposal-panel-title">Realisasi {{ $tahunAwal }}&ndash;{{ $tahunAkhirRealisasi }}</h2>
+                                    <p class="proposal-panel-desc">{{ $infoKelompok['realisasi']['deskripsi'] }}</p>
+                                </div>
+                                <div class="proposal-panel-meta">
+                                    <span class="proposal-panel-count">{{ $jumlahGrup($grup['realisasi']) }} proposal</span>
+                                    <span class="proposal-panel-amount">{{ $rupiah($totalRabGrup($grup['realisasi'])) }}</span>
+                                </div>
+                            </header>
+                            <div class="proposal-panel-body">
                                 @forelse ($realisasiPerTahun as $tahun => $daftarTahun)
                                     <section class="proposal-year" aria-labelledby="tahun-realisasi-{{ $tahun }}">
                                         <header class="proposal-year-head">
@@ -292,7 +335,7 @@
                                     </div>
                                 @endforelse
                             </div>
-                        </details>
+                        </section>
                     @endif
                 </div>
             @endif
@@ -303,4 +346,61 @@
             </p>
         </div>
     </div>
+
+    @push('scripts')
+        <script>
+            (function () {
+                const tablist = document.querySelector('.proposal-tabs');
+                if (!tablist) {
+                    return;
+                }
+
+                const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+
+                const activate = function (tab, focus) {
+                    tabs.forEach(function (item) {
+                        const selected = item === tab;
+                        item.classList.toggle('is-active', selected);
+                        item.setAttribute('aria-selected', selected ? 'true' : 'false');
+                        item.setAttribute('tabindex', selected ? '0' : '-1');
+
+                        const panel = document.getElementById(item.getAttribute('aria-controls'));
+                        if (panel) {
+                            panel.hidden = !selected;
+                        }
+                    });
+
+                    if (focus) {
+                        tab.focus();
+                    }
+                };
+
+                tabs.forEach(function (tab) {
+                    tab.addEventListener('click', function () {
+                        activate(tab, false);
+                    });
+
+                    tab.addEventListener('keydown', function (event) {
+                        const index = tabs.indexOf(tab);
+                        let next = null;
+
+                        if (event.key === 'ArrowRight') {
+                            next = tabs[(index + 1) % tabs.length];
+                        } else if (event.key === 'ArrowLeft') {
+                            next = tabs[(index - 1 + tabs.length) % tabs.length];
+                        } else if (event.key === 'Home') {
+                            next = tabs[0];
+                        } else if (event.key === 'End') {
+                            next = tabs[tabs.length - 1];
+                        }
+
+                        if (next) {
+                            event.preventDefault();
+                            activate(next, true);
+                        }
+                    });
+                });
+            })();
+        </script>
+    @endpush
 @endsection
