@@ -69,11 +69,28 @@ class ProposalKelompokTest extends TestCase
         $this->assertSame([2024, 2025, 2026], $kelompok->perTahun($daftar, false)->keys()->all());
     }
 
-    private function proposal(string $tanggalProposal, string $progres): Proposal
+    public function test_realization_percentage_is_weighted_by_approved_budget(): void
+    {
+        $kelompok = new ProposalKelompok(2026);
+
+        $daftar = collect([
+            $this->proposal('2026-01-10', 'Verifikasi', 100_000_000),
+            $this->proposal('2026-02-10', 'Disetujui', 300_000_000),
+        ]);
+
+        $this->assertSame(88, $kelompok->persentaseRealisasi($daftar));
+        $this->assertSame(0, $kelompok->persentaseRealisasi(collect()));
+        $this->assertSame(0, $kelompok->persentaseRealisasi(collect([
+            $this->proposal('2026-03-10', 'Disetujui', 0),
+        ])));
+    }
+
+    private function proposal(string $tanggalProposal, string $progres, int $nilaiRab = 0): Proposal
     {
         $proposal = new Proposal;
         $proposal->tanggal_proposal = $tanggalProposal;
         $proposal->progres = $progres;
+        $proposal->nilai_rab = $nilaiRab;
 
         return $proposal;
     }

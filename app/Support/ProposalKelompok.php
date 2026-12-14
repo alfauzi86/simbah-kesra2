@@ -150,4 +150,27 @@ class ProposalKelompok
 
         return $menurun ? $perTahun->sortKeysDesc() : $perTahun->sortKeys();
     }
+
+    /**
+     * Persentase realisasi berbobot RAB dari sekumpulan proposal.
+     *
+     * Nilai realisasi dihitung dari RAB dikali persentase progres tiap proposal,
+     * lalu dibagi total RAB yang disetujui (pagu).
+     *
+     * @param  Collection<int, Proposal>  $proposals
+     */
+    public function persentaseRealisasi(Collection $proposals): int
+    {
+        $pagu = (int) $proposals->sum('nilai_rab');
+
+        if ($pagu <= 0) {
+            return 0;
+        }
+
+        $realisasi = (float) $proposals->sum(
+            fn (Proposal $proposal): float => $proposal->nilai_rab * $proposal->persen / 100,
+        );
+
+        return (int) max(0, min(100, (int) round($realisasi / $pagu * 100)));
+    }
 }

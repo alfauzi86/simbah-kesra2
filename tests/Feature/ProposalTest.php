@@ -120,18 +120,26 @@ class ProposalTest extends TestCase
             ->assertSee('Data proposal ditampilkan dari database');
     }
 
-    public function test_proposal_page_shows_summary_stat_cards(): void
+    public function test_proposal_page_shows_three_summary_stat_cards(): void
     {
-        $this->actingAs($this->createAdmin())
-            ->get('/proposal')
-            ->assertOk()
+        $response = $this->actingAs($this->createAdmin())
+            ->get('/proposal');
+
+        $response->assertOk()
             ->assertSee('proposal-stats', false)
             ->assertSee('Proposal Masuk')
             ->assertSee('Progres Tahun Ini')
             ->assertSee('Rencana 2 Tahun Mendatang')
+            ->assertSee('Tahun 2026')
             ->assertSee('Realisasi 2021')
+            ->assertSee('78%')
+            ->assertSee('Rp 1.220.000.000')
+            ->assertSee('Rp 150.000.000')
+            ->assertSee('Rp 450.000.000')
             ->assertSee('proposal-item', false)
             ->assertSee('proposal-table', false);
+
+        $this->assertSame(3, preg_match_all('/<article class="proposal-stat /', $response->getContent()));
     }
 
     public function test_categories_are_rendered_as_tabs_instead_of_accordions(): void

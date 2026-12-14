@@ -67,7 +67,7 @@
                     <span class="proposal-stat-icon" aria-hidden="true">
                         <i class="bi bi-inbox"></i>
                     </span>
-                    <div>
+                    <div class="proposal-stat-body">
                         <p class="proposal-stat-label">Proposal Masuk</p>
                         <p class="proposal-stat-value">{{ $jumlahGrup($grup['masuk']) }}<span>proposal</span></p>
                         <p class="proposal-stat-detail" title="{{ $rupiah($totalRabGrup($grup['masuk'])) }}">RAB {{ $ringkas($totalRabGrup($grup['masuk'])) }}</p>
@@ -78,12 +78,27 @@
                     <span class="proposal-stat-icon" aria-hidden="true">
                         <i class="bi bi-hourglass-split"></i>
                     </span>
-                    <div>
-                        <p class="proposal-stat-label">Progres Tahun Ini</p>
+                    <div class="proposal-stat-body">
+                        <div class="proposal-stat-head">
+                            <p class="proposal-stat-label">Progres Tahun Ini</p>
+                            <span class="proposal-stat-tahun">Tahun {{ $tahunBerjalan }}</span>
+                        </div>
                         <p class="proposal-stat-value">{{ $jumlahGrup($grup['progres']) }}<span>proposal</span></p>
                         <p class="proposal-stat-detail" title="{{ $rupiah($totalRabGrup($grup['progres'])) }}">
-                            Tahun {{ $tahunBerjalan }} &middot; RAB {{ $ringkas($totalRabGrup($grup['progres'])) }}
+                            RAB {{ $rupiah($totalRabGrup($grup['progres'])) }}
                         </p>
+
+                        <div class="proposal-stat-meter">
+                            <div class="proposal-stat-meter-head">
+                                <span>Realisasi</span>
+                                <strong>{{ $persentaseRealisasi }}%</strong>
+                            </div>
+                            <div class="progress-track" role="progressbar"
+                                 aria-label="Persentase realisasi tahun {{ $tahunBerjalan }}"
+                                 aria-valuenow="{{ $persentaseRealisasi }}" aria-valuemin="0" aria-valuemax="100">
+                                <span class="progress-fill is-warning" style="width: {{ $persentaseRealisasi }}%"></span>
+                            </div>
+                        </div>
                     </div>
                 </article>
 
@@ -91,23 +106,23 @@
                     <span class="proposal-stat-icon" aria-hidden="true">
                         <i class="bi bi-calendar-plus"></i>
                     </span>
-                    <div>
+                    <div class="proposal-stat-body">
                         <p class="proposal-stat-label">Rencana 2 Tahun Mendatang</p>
                         <p class="proposal-stat-value">{{ $jumlahGrup($grup['mendatang']) }}<span>proposal</span></p>
-                        <p class="proposal-stat-detail" title="{{ $rupiah($totalRabGrup($grup['mendatang'])) }}">
-                            {{ $tahunMendatang[0] }}&ndash;{{ $tahunMendatang[1] }} &middot; RAB {{ $ringkas($totalRabGrup($grup['mendatang'])) }}
-                        </p>
-                    </div>
-                </article>
 
-                <article class="proposal-stat is-realisasi">
-                    <span class="proposal-stat-icon" aria-hidden="true">
-                        <i class="bi bi-clipboard-check"></i>
-                    </span>
-                    <div>
-                        <p class="proposal-stat-label">Realisasi {{ $tahunAwal }}&ndash;{{ $tahunAkhirRealisasi }}</p>
-                        <p class="proposal-stat-value">{{ $jumlahGrup($grup['realisasi']) }}<span>proposal</span></p>
-                        <p class="proposal-stat-detail" title="{{ $rupiah($totalRabGrup($grup['realisasi'])) }}">RAB {{ $ringkas($totalRabGrup($grup['realisasi'])) }}</p>
+                        <ul class="proposal-stat-years">
+                            @forelse ($mendatangPerTahun as $tahun => $daftarTahun)
+                                <li class="proposal-stat-year">
+                                    <span class="proposal-stat-year-label">{{ $tahun }}</span>
+                                    <span class="proposal-stat-year-count">{{ $jumlahGrup($daftarTahun) }} proposal</span>
+                                    <span class="proposal-stat-year-amount" title="{{ $rupiah($totalRabGrup($daftarTahun)) }}">
+                                        {{ $rupiah($totalRabGrup($daftarTahun)) }}
+                                    </span>
+                                </li>
+                            @empty
+                                <li class="proposal-stat-year is-empty">Belum ada rencana proposal.</li>
+                            @endforelse
+                        </ul>
                     </div>
                 </article>
             </section>

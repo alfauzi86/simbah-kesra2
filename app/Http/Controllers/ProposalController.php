@@ -46,6 +46,7 @@ class ProposalController extends Controller
             'tahunBerjalan' => $kelompok->tahunBerjalan(),
             'tahunAkhirRealisasi' => $kelompok->tahunAkhirRealisasi(),
             'tahunMendatang' => $kelompok->tahunMendatang(),
+            'persentaseRealisasi' => $kelompok->persentaseRealisasi($grup['progres']),
             'tanggal' => now()->locale('id')->translatedFormat('d F Y'),
         ]);
     }

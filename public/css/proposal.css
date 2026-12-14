@@ -91,7 +91,7 @@
 
 .proposal-stats {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.85rem;
     margin: 1.25rem 0 1rem;
 }
@@ -132,11 +132,6 @@
 .proposal-stat.is-mendatang {
     --stat-accent: #6b4fbb;
     --stat-soft: #f1edfb;
-}
-
-.proposal-stat.is-realisasi {
-    --stat-accent: #217a4b;
-    --stat-soft: #e8f6ee;
 }
 
 .proposal-stat-icon {
@@ -186,6 +181,106 @@
     color: #829ab1;
     font-size: 0.72rem;
     font-variant-numeric: tabular-nums;
+}
+
+.proposal-stat-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.proposal-stat-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.proposal-stat-head .proposal-stat-label {
+    margin-bottom: 0.2rem;
+}
+
+.proposal-stat-tahun {
+    flex: 0 0 auto;
+    padding: 0.18rem 0.45rem;
+    border-radius: 999px;
+    background: #fdf4e3;
+    color: #a66a10;
+    font-size: 0.62rem;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.proposal-stat-meter {
+    margin-top: 0.5rem;
+}
+
+.proposal-stat-meter-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    color: #627d98;
+    font-size: 0.68rem;
+    font-weight: 600;
+}
+
+.proposal-stat-meter-head strong {
+    color: #a66a10;
+    font-size: 0.78rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.proposal-stat-meter .progress-track {
+    margin-top: 0.35rem;
+}
+
+.proposal-stat-years {
+    display: grid;
+    gap: 0.3rem;
+    margin: 0.55rem 0 0;
+    padding: 0.5rem 0 0;
+    border-top: 1px dashed #e7eef5;
+    list-style: none;
+}
+
+.proposal-stat-year {
+    display: flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+.proposal-stat-year-label {
+    flex: 0 0 auto;
+    padding: 0.1rem 0.4rem;
+    border-radius: 999px;
+    background: #f1edfb;
+    color: #6b4fbb;
+    font-size: 0.62rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.proposal-stat-year-count {
+    color: #829ab1;
+    font-size: 0.68rem;
+    white-space: nowrap;
+}
+
+.proposal-stat-year-amount {
+    margin-left: auto;
+    color: #334e68;
+    font-size: 0.74rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.proposal-stat-year.is-empty {
+    color: #829ab1;
+    font-size: 0.72rem;
 }
 
 /* Toolbar daftar ------------------------------------------ */
@@ -1350,6 +1445,10 @@
     .proposal-stats {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+
+    .proposal-stat.is-mendatang {
+        grid-column: 1 / -1;
+    }
 }
 
 @media (max-width: 991.98px) {
@@ -1458,6 +1557,10 @@
 @media (max-width: 575.98px) {
     .proposal-stats {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .proposal-stat.is-mendatang {
+        grid-column: auto;
     }
 
     .proposal-year-head {
