@@ -38,7 +38,7 @@ class HibahPlaceholder
     ];
 
     /**
-     * Usulan calon penerima untuk dua tahun mendatang.
+     * Usulan calon penerima (placeholder modul proposal).
      *
      * @var array<int, array{nama: string, jenis: string, kategori: string, kecamatan: string, dana: int}>
      */
@@ -71,14 +71,6 @@ class HibahPlaceholder
         return range(self::TAHUN_AWAL, $this->tahunBerjalan());
     }
 
-    /**
-     * @return array<int, int>
-     */
-    public function tahunCalon(): array
-    {
-        return [$this->tahunBerjalan() + 1, $this->tahunBerjalan() + 2];
-    }
-
     public function penyaluran(?int $tahun = null): Collection
     {
         $data = $this->penyaluran ??= $this->buildPenyaluran();
@@ -95,14 +87,6 @@ class HibahPlaceholder
         return $tahun === null
             ? $data
             : $data->where('tahun', $tahun)->values();
-    }
-
-    public function calonPerTahun(): Collection
-    {
-        return $this->calon()
-            ->groupBy('tahun')
-            ->sortKeys()
-            ->map(fn (Collection $items) => $items->values());
     }
 
     public function totalPenerima(): int
@@ -133,14 +117,29 @@ class HibahPlaceholder
     }
 
     /**
-     * @return array<string, int>
+     * Dua tahun anggaran yang sedang direncanakan.
+     *
+     * @return array<int, int>
      */
-    public function komposisiKategori(): array
+    public function tahunRencana(): array
     {
-        return $this->penyaluran()
-            ->groupBy('kategori')
-            ->map(fn (Collection $items) => $items->count())
-            ->sortDesc()
+        return [$this->tahunBerjalan() + 1, $this->tahunBerjalan() + 2];
+    }
+
+    /**
+     * Jumlah proposal dan total RAB per tahun rencana.
+     *
+     * @return array<int, array{proposal: int, rab: int}>
+     */
+    public function rencanaDuaTahun(): array
+    {
+        return $this->calon()
+            ->groupBy('tahun')
+            ->sortKeys()
+            ->map(fn (Collection $items) => [
+                'proposal' => $items->count(),
+                'rab' => (int) $items->sum('dana'),
+            ])
             ->all();
     }
 
@@ -149,9 +148,68 @@ class HibahPlaceholder
         return $this->calon()->count();
     }
 
-    public function totalDanaCalon(int $tahun): int
+    /**
+     * Ringkasan realisasi pencairan pada satu tahun anggaran.
+     *
+     * @return array{totalDana: int, totalKegiatan: int, tersalurkan: array{kegiatan: int, lembaga: int, dana: int, persen: int}, proses: array{kegiatan: int, lembaga: int, dana: int, persen: int}}
+     */
+    public function progresPenyaluran(int $tahun): array
     {
-        return (int) $this->calon($tahun)->sum('dana');
+        $data = $this->penyaluran($tahun);
+        $totalDana = (int) $data->sum('dana');
+
+        $ringkas = function (string $status) use ($data, $totalDana): array {
+            $items = $data->where('status', $status);
+            $dana = (int) $items->sum('dana');
+
+            return [
+                'kegiatan' => $items->count(),
+                'lembaga' => $items->unique('nama')->count(),
+                'dana' => $dana,
+                'persen' => $totalDana > 0 ? (int) round($dana / $totalDana * 100) : 0,
+            ];
+        };
+
+        return [
+            'totalDana' => $totalDana,
+            'totalKegiatan' => $data->count(),
+            'tersalurkan' => $ringkas('Tersalurkan'),
+            'proses' => $ringkas('Proses Pencairan'),
+        ];
+    }
+
+    /**
+     * Jumlah lembaga dan nominal per jenis lembaga.
+     *
+     * @return array<string, array{jumlah: int, dana: int}>
+     */
+    public function komposisiJenis(int $tahun): array
+    {
+        return $this->penyaluran($tahun)
+            ->groupBy('jenis')
+            ->map(fn (Collection $items) => [
+                'jumlah' => $items->count(),
+                'dana' => (int) $items->sum('dana'),
+            ])
+            ->sortByDesc('dana')
+            ->all();
+    }
+
+    /**
+     * Jumlah lembaga dan nominal per kecamatan.
+     *
+     * @return array<string, array{jumlah: int, dana: int}>
+     */
+    public function sebaranKecamatan(int $tahun): array
+    {
+        return $this->penyaluran($tahun)
+            ->groupBy('kecamatan')
+            ->map(fn (Collection $items) => [
+                'jumlah' => $items->count(),
+                'dana' => (int) $items->sum('dana'),
+            ])
+            ->sortByDesc('dana')
+            ->all();
     }
 
     private function buildPenyaluran(): Collection
@@ -182,9 +240,9 @@ class HibahPlaceholder
     private function buildCalon(): Collection
     {
         $rows = collect();
-        $tahunCalon = $this->tahunCalon();
+        $tahunRencana = $this->tahunRencana();
 
-        foreach ($tahunCalon as $urutan => $tahun) {
+        foreach ($tahunRencana as $urutan => $tahun) {
             $faktor = 1 + ($urutan * 0.08);
 
             foreach (self::CALON as $index => $lembaga) {
@@ -197,7 +255,9 @@ class HibahPlaceholder
             }
         }
 
-        return $rows->sortBy('tahun')->values();
+        return $rows
+            ->sortBy([['tahun', 'asc'], ['nama', 'asc']])
+            ->values();
     }
 
     private function bulatkanNominal(float $nominal): int
