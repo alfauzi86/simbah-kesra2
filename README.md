@@ -82,10 +82,12 @@ Lambang pemerintah daerah tersebut berstatus domain publik menurut UU No. 28 Tah
 
 Setelah login, dasbor menampilkan:
 
-- ringkasan penerima terdaftar, jumlah penyaluran, total dana, dan calon penerima;
-- grafik tren dana hibah 2021 sampai tahun berjalan serta komposisi kategori (Chart.js);
-- tabel penerima per tahun melalui dropdown 2021–2026 (`?tahun=2024`, default tahun berjalan) dengan pencarian instan;
-- daftar calon penerima dua tahun mendatang beserta status usulan dan pencarian per tahun.
+- ringkasan penerima terdaftar, jumlah penyaluran, total dana, dan calon penerima (total usulan dua tahun rencana);
+- grafik tren dana hibah 2021 sampai tahun berjalan (Chart.js);
+- rencana dua tahun ke depan: jumlah proposal dan total RAB per tahun dalam diagram donat;
+- progres penyaluran dana per tahun: nominal tersalurkan vs proses pencairan;
+- komposisi dana per jenis lembaga (diagram donat) dan sebaran alokasi per kecamatan;
+- filter tahun anggaran 2021–2026 di header (`?tahun=2024`, default tahun berjalan) yang berlaku untuk panel analitik.
 
 Data pada dasbor masih berupa **placeholder/ilustrasi** dari `app/Support/HibahPlaceholder.php`. Setelah fitur pengelolaan hibah tersedia, ganti pemanggilan di `DashboardController` dengan query database; struktur baris dibuat menyerupai entitas final agar tampilan tidak perlu diubah.
 

@@ -25,13 +25,7 @@
             default => 'is-neutral',
         };
 
-        $iconKategori = fn (string $kategori): string => match ($kategori) {
-            'Keagamaan & Sosial' => 'bi-heart',
-            'Sosial Kemanusiaan' => 'bi-bandaid',
-            'Kepemudaan' => 'bi-people',
-            'Keolahragaan' => 'bi-trophy',
-            default => 'bi-building',
-        };
+        $maksDanaKecamatan = max(1, ...array_values(array_map(fn (array $item): int => $item['dana'], $sebaranKecamatan)));
     @endphp
 
     <div class="dashboard">
@@ -49,6 +43,18 @@
                         <i class="bi bi-calendar3" aria-hidden="true"></i>
                         Data per {{ $tanggal }}
                     </span>
+                    <form method="GET" action="{{ route('dashboard') }}" class="header-filter">
+                        <label class="filter-label" for="tahun">Tahun anggaran</label>
+                        <span class="year-control">
+                            <i class="bi bi-funnel" aria-hidden="true"></i>
+                            <select id="tahun" name="tahun" class="form-select year-select" data-auto-submit>
+                                @foreach ($tahunTersedia as $tahunOpsi)
+                                    <option value="{{ $tahunOpsi }}" @selected($tahunOpsi === $tahun)>{{ $tahunOpsi }}</option>
+                                @endforeach
+                            </select>
+                        </span>
+                        <button type="submit" class="year-submit">Tampilkan</button>
+                    </form>
                 </div>
             </header>
 
@@ -92,7 +98,7 @@
                         <div>
                             <p class="stat-label">Calon Penerima</p>
                             <p class="stat-value">{{ number_format($totalCalon, 0, ',', '.') }}<span class="stat-unit">Usulan</span></p>
-                            <p class="stat-detail">Perencanaan {{ $tahunCalon[0] }} &amp; {{ $tahunCalon[1] }}</p>
+                            <p class="stat-detail">Rencana {{ $tahunRencana[0] }} &amp; {{ $tahunRencana[1] }}</p>
                         </div>
                     </article>
                 </div>
@@ -117,172 +123,108 @@
                     <section class="panel-card h-100">
                         <div class="panel-head">
                             <div>
-                                <h2>Komposisi Kategori</h2>
-                                <p>Jumlah penyaluran menurut kategori penerima.</p>
+                                <h2>Rencana 2 Tahun ke Depan</h2>
+                                <p>Proposal dan RAB tahun {{ $tahunRencana[0] }} &amp; {{ $tahunRencana[1] }}.</p>
                             </div>
                         </div>
                         <div class="chart-body">
-                            <canvas id="chartKategori" role="img" aria-label="Grafik donat komposisi penyaluran per kategori"></canvas>
+                            <canvas id="chartRencana" role="img" aria-label="Grafik donat RAB rencana dua tahun ke depan"></canvas>
                         </div>
                     </section>
                 </div>
             </div>
 
-            <section class="panel-card recipients-card mt-3" id="daftar-penerima">
-                <div class="panel-head recipients-head">
-                    <div>
-                        <h2>Daftar Penerima Hibah</h2>
-                        <p>
-                            Tahun {{ $tahun }} &middot;
-                            {{ number_format($penerima->count(), 0, ',', '.') }} penerima &middot;
-                            {{ $rupiah($totalDanaTahun) }}
-                        </p>
-                    </div>
-                    <div class="recipients-tools">
-                        <form method="GET" action="{{ route('dashboard').'#daftar-penerima' }}" class="year-filter">
-                            <label class="visually-hidden" for="tahun">Tahun anggaran</label>
-                            <span class="year-control">
-                                <i class="bi bi-calendar3" aria-hidden="true"></i>
-                                <select id="tahun" name="tahun" class="form-select year-select" data-auto-submit>
-                                    @foreach ($tahunTersedia as $tahunOpsi)
-                                        <option value="{{ $tahunOpsi }}" @selected($tahunOpsi === $tahun)>{{ $tahunOpsi }}</option>
-                                    @endforeach
-                                </select>
-                            </span>
-                            <button type="submit" class="year-submit">Tampilkan</button>
-                        </form>
-
-                        <div class="recipient-search">
-                            <div class="search-field">
-                                <i class="bi bi-search" aria-hidden="true"></i>
-                                <label class="visually-hidden" for="pencarianPenerima">Cari penerima hibah</label>
-                                <input type="search" id="pencarianPenerima" class="search-input"
-                                       placeholder="Cari nama, jenis, atau kecamatan&hellip;"
-                                       autocomplete="off" aria-controls="tabel-penerima"
-                                       data-search-target="tabel-penerima"
-                                       data-count-target="jumlah-penerima" data-count-label="penerima">
+            <div class="row g-3 mt-1">
+                <div class="col-12 col-lg-6 col-xl-4">
+                    <section class="panel-card h-100">
+                        <div class="panel-head">
+                            <div>
+                                <h2>Progres Penyaluran</h2>
+                                <p>Realisasi pencairan dana hibah tahun {{ $tahun }}.</p>
                             </div>
-                            <span class="search-count" id="jumlah-penerima" aria-live="polite">
-                                {{ $penerima->count() }} penerima
-                            </span>
                         </div>
-                    </div>
+                        <div class="panel-body">
+                            <div class="progress-summary">
+                                <span class="progress-value">{{ $progres['tersalurkan']['persen'] }}%</span>
+                                <span class="progress-caption">
+                                    {{ $ringkas($progres['tersalurkan']['dana']) }} dari {{ $ringkas($progres['totalDana']) }}
+                                </span>
+                            </div>
+                            <div class="progress-track" role="progressbar"
+                                 aria-label="Persentase dana tersalurkan tahun {{ $tahun }}"
+                                 aria-valuenow="{{ $progres['tersalurkan']['persen'] }}" aria-valuemin="0" aria-valuemax="100">
+                                <span class="progress-fill" style="width: {{ $progres['tersalurkan']['persen'] }}%"></span>
+                            </div>
+                            <ul class="status-list">
+                                <li>
+                                    <span class="status-badge is-success">Tersalurkan</span>
+                                    <span class="status-meta">
+                                        {{ $progres['tersalurkan']['kegiatan'] }} kegiatan &middot;
+                                        {{ $progres['tersalurkan']['lembaga'] }} lembaga
+                                    </span>
+                                    <span class="amount">{{ $rupiah($progres['tersalurkan']['dana']) }}</span>
+                                </li>
+                                <li>
+                                    <span class="status-badge is-warning">Proses Pencairan</span>
+                                    <span class="status-meta">
+                                        {{ $progres['proses']['kegiatan'] }} kegiatan &middot;
+                                        {{ $progres['proses']['lembaga'] }} lembaga
+                                    </span>
+                                    <span class="amount">{{ $rupiah($progres['proses']['dana']) }}</span>
+                                </li>
+                            </ul>
+                            <p class="panel-note">
+                                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                                {{ number_format($progres['totalKegiatan'], 0, ',', '.') }} kegiatan penyaluran tercatat pada tahun {{ $tahun }}.
+                            </p>
+                        </div>
+                    </section>
                 </div>
 
-                <div class="table-responsive">
-                    <table class="table hibah-table align-middle mb-0" id="tabel-penerima">
-                        <caption class="visually-hidden">Daftar penerima hibah tahun {{ $tahun }}</caption>
-                        <thead>
-                            <tr>
-                                <th scope="col" class="col-no">No</th>
-                                <th scope="col">Penerima</th>
-                                <th scope="col">Jenis</th>
-                                <th scope="col">Kategori</th>
-                                <th scope="col" class="text-end">Nominal</th>
-                                <th scope="col" class="text-end">Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse ($penerima as $index => $item)
-                                <tr data-search="{{ $item['nama'].' '.$item['jenis'].' '.$item['kategori'].' '.$item['kecamatan'].' '.$item['status'] }}">
-                                    <td class="col-no text-muted">{{ $index + 1 }}</td>
-                                    <td>
-                                        <span class="recipient-name">{{ $item['nama'] }}</span>
-                                        <span class="recipient-loc">{{ $item['kecamatan'] }}</span>
-                                    </td>
-                                    <td>{{ $item['jenis'] }}</td>
-                                    <td><span class="category-pill">{{ $item['kategori'] }}</span></td>
-                                    <td class="text-end amount">{{ $rupiah($item['dana']) }}</td>
-                                    <td class="text-end">
-                                        <span class="status-badge {{ $statusClass($item['status']) }}">{{ $item['status'] }}</span>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="6">
-                                        <div class="empty-state">
-                                            <i class="bi bi-inbox" aria-hidden="true"></i>
-                                            Belum ada data penerima untuk tahun ini.
+                <div class="col-12 col-lg-6 col-xl-4">
+                    <section class="panel-card h-100">
+                        <div class="panel-head">
+                            <div>
+                                <h2>Komposisi Jenis Lembaga</h2>
+                                <p>Porsi alokasi dana menurut jenis lembaga tahun {{ $tahun }}.</p>
+                            </div>
+                        </div>
+                        <div class="chart-body">
+                            <canvas id="chartJenis" role="img" aria-label="Grafik donat porsi alokasi dana per jenis lembaga"></canvas>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="col-12 col-xl-4">
+                    <section class="panel-card h-100">
+                        <div class="panel-head">
+                            <div>
+                                <h2>Sebaran per Kecamatan</h2>
+                                <p>Alokasi dana menurut kecamatan penerima tahun {{ $tahun }}.</p>
+                            </div>
+                        </div>
+                        <div class="panel-body">
+                            <ul class="bar-list">
+                                @forelse ($sebaranKecamatan as $kecamatan => $item)
+                                    <li class="bar-row is-compact">
+                                        <div class="bar-main">
+                                            <div class="bar-label">
+                                                <span class="bar-name">{{ $kecamatan }}</span>
+                                                <span class="bar-value">{{ $item['jumlah'] }} lembaga &middot; {{ $ringkas($item['dana']) }}</span>
+                                            </div>
+                                            <div class="bar-track">
+                                                <span class="bar-fill is-gold" style="width: {{ (int) round($item['dana'] / $maksDanaKecamatan * 100) }}%"></span>
+                                            </div>
                                         </div>
-                                    </td>
-                                </tr>
-                            @endforelse
-                            <tr data-search-empty hidden>
-                                <td colspan="6">
-                                    <div class="empty-state">
-                                        <i class="bi bi-search" aria-hidden="true"></i>
-                                        Tidak ada penerima yang cocok dengan pencarian.
-                                    </div>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            <section class="candidates">
-                <div class="section-head">
-                    <div>
-                        <p class="dashboard-eyebrow">Perencanaan</p>
-                        <h2>Calon Penerima Hibah {{ $tahunCalon[0] }}&ndash;{{ $tahunCalon[1] }}</h2>
-                    </div>
-                    <span class="meta-chip">
-                        <i class="bi bi-hourglass-split" aria-hidden="true"></i>
-                        Tahap usulan &amp; verifikasi
-                    </span>
-                </div>
-
-                <div class="row g-3">
-                    @foreach ($calonPerTahun as $tahunUsulan => $daftarCalon)
-                        <div class="col-12 col-lg-6">
-                            <article class="panel-card candidate-card h-100">
-                                <div class="candidate-head">
-                                    <h3>Tahun {{ $tahunUsulan }}</h3>
-                                    <span>
-                                        {{ $daftarCalon->count() }} calon &middot;
-                                        {{ $rupiah($totalDanaCalon[$tahunUsulan]) }}
-                                    </span>
-                                </div>
-                                <div class="candidate-toolbar">
-                                    <div class="search-field">
-                                        <i class="bi bi-search" aria-hidden="true"></i>
-                                        <label class="visually-hidden" for="pencarianCalon{{ $tahunUsulan }}">Cari calon penerima {{ $tahunUsulan }}</label>
-                                        <input type="search" id="pencarianCalon{{ $tahunUsulan }}" class="search-input"
-                                               placeholder="Cari calon {{ $tahunUsulan }}&hellip;"
-                                               autocomplete="off" aria-controls="calon-{{ $tahunUsulan }}"
-                                               data-search-target="calon-{{ $tahunUsulan }}"
-                                               data-count-target="jumlah-calon-{{ $tahunUsulan }}" data-count-label="calon">
-                                    </div>
-                                    <span class="search-count" id="jumlah-calon-{{ $tahunUsulan }}" aria-live="polite">
-                                        {{ $daftarCalon->count() }} calon
-                                    </span>
-                                </div>
-                                <ul class="candidate-list" id="calon-{{ $tahunUsulan }}">
-                                    @foreach ($daftarCalon as $calon)
-                                        <li data-search="{{ $calon['nama'].' '.$calon['jenis'].' '.$calon['kategori'].' '.$calon['kecamatan'].' '.$calon['status'] }}">
-                                            <span class="candidate-mark" aria-hidden="true">
-                                                <i class="bi {{ $iconKategori($calon['kategori']) }}"></i>
-                                            </span>
-                                            <div class="candidate-info">
-                                                <span class="name">{{ $calon['nama'] }}</span>
-                                                <span class="meta">{{ $calon['jenis'] }} &middot; {{ $calon['kecamatan'] }}</span>
-                                            </div>
-                                            <div class="candidate-side">
-                                                <span class="amount">{{ $rupiah($calon['dana']) }}</span>
-                                                <span class="status-badge {{ $statusClass($calon['status']) }}">{{ $calon['status'] }}</span>
-                                            </div>
-                                        </li>
-                                    @endforeach
-                                    <li class="candidate-empty" data-search-empty hidden>
-                                        <i class="bi bi-search" aria-hidden="true"></i>
-                                        Tidak ada calon yang cocok dengan pencarian.
                                     </li>
-                                </ul>
-                            </article>
+                                @empty
+                                    <li class="bar-empty">Belum ada data kecamatan untuk tahun ini.</li>
+                                @endforelse
+                            </ul>
                         </div>
-                    @endforeach
+                    </section>
                 </div>
-            </section>
+            </div>
 
             <p class="data-note">
                 <i class="bi bi-info-circle" aria-hidden="true"></i>
@@ -301,9 +243,10 @@
         (function () {
             const dataElement = document.getElementById('hibah-chart-data');
             const trendCanvas = document.getElementById('chartTren');
-            const categoryCanvas = document.getElementById('chartKategori');
+            const rencanaCanvas = document.getElementById('chartRencana');
+            const jenisCanvas = document.getElementById('chartJenis');
 
-            if (!dataElement || !trendCanvas || !categoryCanvas) {
+            if (!dataElement || !trendCanvas || !rencanaCanvas || !jenisCanvas) {
                 return;
             }
 
@@ -385,13 +328,29 @@
                 },
             });
 
-            new Chart(categoryCanvas, {
+            const totalRab = chartData.rencana.reduce(function (jumlah, item) {
+                return jumlah + item.rab;
+            }, 0);
+
+            const ringkasRupiah = function (nilai) {
+                if (nilai >= 1_000_000_000) {
+                    return 'Rp ' + (nilai / 1_000_000_000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' M';
+                }
+
+                return 'Rp ' + (nilai / 1_000_000).toLocaleString('id-ID', { maximumFractionDigits: 0 }) + ' jt';
+            };
+
+            new Chart(rencanaCanvas, {
                 type: 'doughnut',
                 data: {
-                    labels: chartData.kategoriLabels,
+                    labels: chartData.rencana.map(function (item) {
+                        return String(item.tahun);
+                    }),
                     datasets: [{
-                        data: chartData.kategoriData,
-                        backgroundColor: ['#0b3b60', '#146c94', '#c9a227', '#2c7a7b', '#7b8fa3', '#a65d2e'],
+                        data: chartData.rencana.map(function (item) {
+                            return item.rab;
+                        }),
+                        backgroundColor: ['#0b3b60', '#c9a227'],
                         borderColor: '#ffffff',
                         borderWidth: 2,
                         hoverOffset: 6,
@@ -409,14 +368,84 @@
                                 pointStyle: 'rectRounded',
                                 boxWidth: 8,
                                 boxHeight: 8,
-                                padding: 14,
+                                padding: 12,
+                                font: { size: 11 },
+                                generateLabels: function (chart) {
+                                    return chart.data.labels.map(function (label, index) {
+                                        const item = chartData.rencana[index];
+
+                                        return {
+                                            text: label + ' · ' + item.proposal + ' proposal · ' + ringkasRupiah(item.rab),
+                                            fillStyle: chart.data.datasets[0].backgroundColor[index],
+                                            strokeStyle: chart.data.datasets[0].backgroundColor[index],
+                                            lineWidth: 0,
+                                            pointStyle: 'rectRounded',
+                                            hidden: false,
+                                            index: index,
+                                        };
+                                    });
+                                },
+                            },
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    const item = chartData.rencana[context.dataIndex];
+                                    const persen = totalRab > 0
+                                        ? (item.rab / totalRab * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 })
+                                        : '0';
+
+                                    return ' Tahun ' + item.tahun + ': ' + rupiah.format(item.rab)
+                                        + ' (' + persen + '%) · ' + item.proposal + ' proposal';
+                                },
+                            },
+                        },
+                    },
+                },
+            });
+
+            new Chart(jenisCanvas, {
+                type: 'doughnut',
+                data: {
+                    labels: chartData.jenisLabels,
+                    datasets: [{
+                        data: chartData.jenisData,
+                        backgroundColor: [
+                            '#0b3b60', '#146c94', '#2c7a7b', '#3f8f8a', '#c9a227',
+                            '#d8b545', '#7b8fa3', '#a65d2e', '#5d7fa3',
+                        ],
+                        borderColor: '#ffffff',
+                        borderWidth: 2,
+                        hoverOffset: 6,
+                    }],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '62%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                pointStyle: 'rectRounded',
+                                boxWidth: 8,
+                                boxHeight: 8,
+                                padding: 12,
                                 font: { size: 11 },
                             },
                         },
                         tooltip: {
                             callbacks: {
                                 label: function (context) {
-                                    return ' ' + context.label + ': ' + context.parsed + ' penyaluran';
+                                    const total = context.dataset.data.reduce(function (jumlah, nilai) {
+                                        return jumlah + nilai;
+                                    }, 0);
+                                    const persen = total > 0
+                                        ? (context.parsed / total * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 })
+                                        : '0';
+
+                                    return ' ' + context.label + ': ' + rupiah.format(context.parsed) + ' (' + persen + '%)';
                                 },
                             },
                         },
@@ -427,62 +456,12 @@
     </script>
     <script>
         (function () {
-            const normalize = function (value) {
-                return value.toLocaleLowerCase('id-ID').replace(/\s+/g, ' ').trim();
-            };
-
             document.querySelectorAll('select[data-auto-submit]').forEach(function (select) {
                 select.addEventListener('change', function () {
                     if (select.form) {
                         select.form.requestSubmit();
                     }
                 });
-            });
-
-            document.querySelectorAll('input[data-search-target]').forEach(function (input) {
-                const target = document.getElementById(input.dataset.searchTarget);
-
-                if (!target) {
-                    return;
-                }
-
-                const items = Array.from(target.querySelectorAll('[data-search]'));
-                const empty = target.querySelector('[data-search-empty]');
-                const count = input.dataset.countTarget
-                    ? document.getElementById(input.dataset.countTarget)
-                    : null;
-                const label = input.dataset.countLabel || 'data';
-
-                const update = function () {
-                    const terms = normalize(input.value).split(' ').filter(Boolean);
-                    let matches = 0;
-
-                    items.forEach(function (item) {
-                        const haystack = normalize(item.dataset.search || item.textContent);
-                        const visible = terms.every(function (term) {
-                            return haystack.includes(term);
-                        });
-
-                        item.hidden = !visible;
-
-                        if (visible) {
-                            matches += 1;
-                        }
-                    });
-
-                    if (empty) {
-                        empty.hidden = matches !== 0;
-                    }
-
-                    if (count) {
-                        count.textContent = matches === items.length
-                            ? matches + ' ' + label
-                            : matches + ' dari ' + items.length + ' ' + label;
-                    }
-                };
-
-                input.addEventListener('input', update);
-                update();
             });
         })();
     </script>

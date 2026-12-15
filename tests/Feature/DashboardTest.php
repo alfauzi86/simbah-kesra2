@@ -24,7 +24,7 @@ class DashboardTest extends TestCase
         $this->get('/dashboard')->assertRedirect('/login');
     }
 
-    public function test_dashboard_shows_summary_and_recipients(): void
+    public function test_dashboard_shows_summary_and_panels(): void
     {
         $this->actingAs($this->createAdmin())
             ->get('/dashboard')
@@ -32,9 +32,16 @@ class DashboardTest extends TestCase
             ->assertSee('Dasbor Hibah')
             ->assertSee('Penerima Terdaftar')
             ->assertSee('Total Dana Hibah')
-            ->assertSee('Masjid Al-Hikmah')
-            ->assertSee('BAZNAS Kab. Kediri')
-            ->assertSee('KONI Kab. Kediri');
+            ->assertSee('Calon Penerima')
+            ->assertSee('Progres Penyaluran')
+            ->assertSee('Rencana 2 Tahun ke Depan')
+            ->assertSee('Komposisi Jenis Lembaga')
+            ->assertSee('Sebaran per Kecamatan')
+            ->assertSee('id="chartRencana"', false)
+            ->assertSee('"rencana"', false)
+            ->assertSee('id="chartJenis"', false)
+            ->assertSee('"jenisLabels"', false)
+            ->assertSee('"jenisData"', false);
     }
 
     public function test_year_filter_shows_only_the_selected_year(): void
@@ -42,8 +49,11 @@ class DashboardTest extends TestCase
         $this->actingAs($this->createAdmin())
             ->get('/dashboard?tahun=2024')
             ->assertOk()
-            ->assertSee('Tahun 2024')
-            ->assertDontSee('Proses Pencairan');
+            ->assertSee('<option value="2024" selected', false)
+            ->assertSee('tahun 2024')
+            // Seluruh penyaluran 2024 berstatus tersalurkan.
+            ->assertSee('100%')
+            ->assertSee('0 kegiatan');
     }
 
     public function test_current_year_shows_recipients_in_progress(): void
@@ -51,8 +61,9 @@ class DashboardTest extends TestCase
         $this->actingAs($this->createAdmin())
             ->get('/dashboard?tahun='.now()->year)
             ->assertOk()
-            ->assertSee('Tahun '.now()->year)
-            ->assertSee('Proses Pencairan');
+            ->assertSee('tahun '.now()->year)
+            ->assertSee('Proses Pencairan')
+            ->assertDontSee('0 kegiatan');
     }
 
     public function test_invalid_year_falls_back_to_current_year(): void
@@ -60,20 +71,20 @@ class DashboardTest extends TestCase
         $this->actingAs($this->createAdmin())
             ->get('/dashboard?tahun=1999')
             ->assertOk()
-            ->assertSee('Tahun '.now()->year)
-            ->assertDontSee('Tahun 1999');
+            ->assertSee('tahun '.now()->year)
+            ->assertDontSee('tahun 1999');
     }
 
-    public function test_next_two_years_are_listed_as_candidates(): void
+    public function test_recipient_table_and_candidates_section_are_removed(): void
     {
         $this->actingAs($this->createAdmin())
             ->get('/dashboard')
             ->assertOk()
-            ->assertSee('Calon Penerima Hibah '.(now()->year + 1))
-            ->assertSee('Tahun '.(now()->year + 2))
-            ->assertSee('Diusulkan')
-            ->assertSee('Verifikasi')
-            ->assertSee('Disetujui');
+            ->assertDontSee('Daftar Penerima Hibah')
+            ->assertDontSee('id="tabel-penerima"', false)
+            ->assertDontSee('id="pencarianPenerima"', false)
+            ->assertDontSee('Calon Penerima Hibah '.(now()->year + 1))
+            ->assertDontSee('Tahap usulan');
     }
 
     public function test_dashboard_uses_rupiah_format_and_placeholder_note(): void
@@ -116,22 +127,36 @@ class DashboardTest extends TestCase
         );
     }
 
-    public function test_search_fields_are_available_for_recipients_and_candidates(): void
+    public function test_progress_panel_renders_status_and_progress_bar(): void
     {
-        $tahunCalon = now()->year + 1;
-
         $this->actingAs($this->createAdmin())
             ->get('/dashboard')
             ->assertOk()
-            ->assertSee('id="pencarianPenerima"', false)
-            ->assertSee('data-search-target="tabel-penerima"', false)
-            ->assertSee('id="pencarianCalon'.$tahunCalon.'"', false)
-            ->assertSee('id="pencarianCalon'.($tahunCalon + 1).'"', false)
-            ->assertSee('data-search-target="calon-'.$tahunCalon.'"', false)
-            ->assertSee('data-search-target="calon-'.($tahunCalon + 1).'"', false)
-            ->assertSee('aria-controls="tabel-penerima"', false)
-            ->assertSee('aria-live="polite"', false)
-            ->assertSee('data-search="Masjid Al-Hikmah', false)
-            ->assertSee('data-search-empty', false);
+            ->assertSee('role="progressbar"', false)
+            ->assertSee('Tersalurkan')
+            ->assertSee('Proses Pencairan')
+            ->assertSee('kegiatan');
+    }
+
+    public function test_analysis_panels_expose_grouped_data(): void
+    {
+        $this->actingAs($this->createAdmin())
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Masjid')
+            ->assertSee('Organisasi')
+            ->assertSee('Kota Kediri')
+            ->assertSee('Lembaga')
+            ->assertSee('"proposal"', false)
+            ->assertSee('"rab"', false);
+    }
+
+    public function test_candidate_card_shows_two_year_plan_total(): void
+    {
+        $this->actingAs($this->createAdmin())
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('18<span class="stat-unit">Usulan</span>', false)
+            ->assertSee('Rencana '.(now()->year + 1).' &amp; '.(now()->year + 2), false);
     }
 }

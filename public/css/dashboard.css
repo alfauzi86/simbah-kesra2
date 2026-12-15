@@ -51,7 +51,11 @@
 }
 
 .dashboard-meta {
+    display: flex;
     flex: 0 0 auto;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
 }
 
 .meta-chip {
@@ -71,6 +75,79 @@
 
 .meta-chip i {
     color: var(--kesra-blue);
+}
+
+/* Filter tahun -------------------------------------------- */
+
+.header-filter {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.filter-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #829ab1;
+    white-space: nowrap;
+}
+
+.year-control {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.year-control > i {
+    position: absolute;
+    left: 0.7rem;
+    color: var(--kesra-blue);
+    font-size: 0.85rem;
+    pointer-events: none;
+}
+
+.year-select {
+    width: auto;
+    min-width: 5.75rem;
+    height: 2.4rem;
+    padding: 0.35rem 2.1rem 0.35rem 2rem;
+    border-color: var(--kesra-line);
+    border-radius: 0.55rem;
+    background-color: #fff;
+    color: var(--kesra-navy);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.year-select:focus {
+    border-color: #146c94;
+    box-shadow: 0 0 0 0.2rem rgba(20, 108, 148, 0.15);
+}
+
+.year-submit {
+    height: 2.4rem;
+    padding: 0.35rem 0.8rem;
+    border: 1px solid var(--kesra-line);
+    border-radius: 0.55rem;
+    background: #f7fafc;
+    color: #486581;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.year-submit:hover,
+.year-submit:focus-visible {
+    border-color: #c9d9e8;
+    background: #eef4f9;
+    color: var(--kesra-navy);
+}
+
+.year-submit:focus-visible {
+    outline: 2px solid rgba(20, 108, 148, 0.45);
+    outline-offset: 2px;
 }
 
 /* Kartu ringkasan ---------------------------------------- */
@@ -181,6 +258,10 @@
     color: #829ab1;
 }
 
+.panel-body {
+    padding: 0.35rem 1.25rem 1.25rem;
+}
+
 .chart-body {
     position: relative;
     height: 300px;
@@ -197,204 +278,158 @@
     text-align: center;
 }
 
-/* Tabel penerima ------------------------------------------ */
+/* Progres penyaluran -------------------------------------- */
 
-.recipients-card {
+.progress-summary {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.55rem;
+}
+
+.progress-value {
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    color: var(--kesra-navy);
+    font-variant-numeric: tabular-nums;
+}
+
+.progress-caption {
+    font-size: 0.74rem;
+    color: #829ab1;
+    font-variant-numeric: tabular-nums;
+}
+
+.progress-track {
+    height: 0.55rem;
+    border-radius: 999px;
+    background: #e6eef6;
     overflow: hidden;
-    scroll-margin-top: 1.25rem;
 }
 
-.recipients-head {
+.progress-fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #146c94, #0b3b60);
+}
+
+.status-list {
+    display: grid;
+    gap: 0.55rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.status-list li {
+    display: flex;
     align-items: center;
-    padding: 1.15rem 1.25rem;
-    border-bottom: 1px solid var(--kesra-line);
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    font-size: 0.78rem;
 }
 
-.recipients-head h2 {
-    font-size: 1.05rem;
+.status-meta {
+    color: #829ab1;
+    font-size: 0.73rem;
+    font-variant-numeric: tabular-nums;
 }
 
-.recipients-tools {
+.status-list .amount {
+    margin-left: auto;
+    font-size: 0.78rem;
+}
+
+.panel-note {
+    display: flex;
+    gap: 0.4rem;
+    margin: 0.9rem 0 0;
+    padding-top: 0.8rem;
+    border-top: 1px dashed var(--kesra-line);
+    color: #829ab1;
+    font-size: 0.72rem;
+    line-height: 1.45;
+}
+
+.panel-note i {
+    margin-top: 0.1rem;
+    color: var(--kesra-blue);
+}
+
+/* Daftar bar (jenis & kecamatan) -------------------------- */
+
+.bar-list {
+    display: grid;
+    gap: 0.72rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.bar-row {
     display: flex;
     align-items: center;
     gap: 0.65rem;
-    flex-wrap: wrap;
 }
 
-.year-filter {
+.bar-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.bar-label {
     display: flex;
-    align-items: center;
-    gap: 0.45rem;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-bottom: 0.28rem;
 }
 
-.year-control {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-.year-control > i {
-    position: absolute;
-    left: 0.7rem;
-    color: var(--kesra-blue);
-    font-size: 0.85rem;
-    pointer-events: none;
-}
-
-.year-select {
-    width: auto;
-    min-width: 7.25rem;
-    height: 2.45rem;
-    padding: 0.35rem 2.1rem 0.35rem 2rem;
-    border-color: var(--kesra-line);
-    border-radius: 0.55rem;
-    background-color: #fff;
-    color: var(--kesra-navy);
-    font-size: 0.8rem;
+.bar-name {
+    overflow: hidden;
+    font-size: 0.79rem;
     font-weight: 600;
-    cursor: pointer;
-}
-
-.year-select:focus {
-    border-color: #146c94;
-    box-shadow: 0 0 0 0.2rem rgba(20, 108, 148, 0.15);
-}
-
-.year-submit {
-    height: 2.45rem;
-    padding: 0.35rem 0.8rem;
-    border: 1px solid var(--kesra-line);
-    border-radius: 0.55rem;
-    background: #f7fafc;
-    color: #486581;
-    font-size: 0.78rem;
-    font-weight: 600;
-}
-
-.year-submit:hover,
-.year-submit:focus-visible {
-    border-color: #c9d9e8;
-    background: #eef4f9;
-    color: var(--kesra-navy);
-}
-
-.year-submit:focus-visible {
-    outline: 2px solid rgba(20, 108, 148, 0.45);
-    outline-offset: 2px;
-}
-
-.recipient-search {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    flex-wrap: wrap;
-}
-
-.search-field {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-.search-field > i {
-    position: absolute;
-    left: 0.75rem;
-    color: #829ab1;
-    font-size: 0.9rem;
-    pointer-events: none;
-}
-
-.search-input {
-    width: 16.5rem;
-    height: 2.45rem;
-    padding: 0.35rem 0.85rem 0.35rem 2.25rem;
-    border: 1px solid var(--kesra-line);
-    border-radius: 0.55rem;
-    background: #fff;
     color: var(--kesra-ink);
-    font-size: 0.8rem;
-}
-
-.search-input::placeholder {
-    color: #9fb3c8;
-}
-
-.search-input:focus {
-    border-color: #146c94;
-    outline: 0;
-    box-shadow: 0 0 0 0.2rem rgba(20, 108, 148, 0.15);
-}
-
-.search-count {
-    color: #829ab1;
-    font-size: 0.72rem;
-    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.dashboard [hidden] {
-    display: none !important;
-}
-
-.hibah-table {
-    min-width: 720px;
-    font-size: 0.85rem;
-}
-
-.hibah-table thead th {
-    padding: 0.7rem 1.25rem;
-    border-bottom: 1px solid var(--kesra-line);
-    background: #f7fafc;
-    color: var(--kesra-muted);
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    white-space: nowrap;
-}
-
-.hibah-table tbody td {
-    padding: 0.78rem 1.25rem;
-    border-bottom: 1px solid #edf2f7;
-    color: #334e68;
-    vertical-align: middle;
-}
-
-.hibah-table tbody tr:last-child td {
-    border-bottom: 0;
-}
-
-.hibah-table tbody tr:hover {
-    background: #fafcfe;
-}
-
-.hibah-table .col-no {
-    width: 3rem;
-    font-variant-numeric: tabular-nums;
-}
-
-.recipient-name {
-    display: block;
-    font-weight: 600;
-    color: var(--kesra-ink);
-}
-
-.recipient-loc {
-    display: block;
-    margin-top: 0.14rem;
-    font-size: 0.74rem;
-    color: #829ab1;
-}
-
-.category-pill {
-    display: inline-block;
-    padding: 0.24rem 0.55rem;
-    border-radius: 0.4rem;
-    background: #eef4f9;
-    color: #3e6b8a;
+.bar-value {
+    flex: 0 0 auto;
     font-size: 0.71rem;
-    font-weight: 600;
+    color: #829ab1;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
+}
+
+.bar-track {
+    height: 0.4rem;
+    border-radius: 999px;
+    background: #edf2f7;
+    overflow: hidden;
+}
+
+.bar-fill {
+    display: block;
+    min-width: 2px;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #146c94, #0b3b60);
+}
+
+.bar-fill.is-gold {
+    background: linear-gradient(90deg, #d8b545, #a88213);
+}
+
+.bar-empty {
+    padding: 0.8rem 0;
+    color: #829ab1;
+    font-size: 0.78rem;
 }
 
 .amount {
@@ -403,6 +438,8 @@
     color: #334e68;
     white-space: nowrap;
 }
+
+/* Badge status -------------------------------------------- */
 
 .status-badge {
     display: inline-flex;
@@ -441,167 +478,6 @@
 .status-badge.is-neutral {
     background: #eef2f6;
     color: #5b7186;
-}
-
-.empty-state {
-    padding: 2.25rem 1rem;
-    text-align: center;
-    color: #829ab1;
-}
-
-.empty-state i {
-    display: block;
-    margin-bottom: 0.5rem;
-    font-size: 1.7rem;
-}
-
-/* Calon penerima ------------------------------------------ */
-
-.candidates {
-    margin-top: 2rem;
-}
-
-.section-head {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
-    margin-bottom: 0.9rem;
-}
-
-.section-head h2 {
-    margin: 0;
-    font-size: 1.12rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    color: var(--kesra-navy);
-}
-
-.candidate-card {
-    overflow: hidden;
-}
-
-.candidate-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.95rem 1.25rem;
-    border-bottom: 1px solid var(--kesra-line);
-    background: #f7fafc;
-}
-
-.candidate-head h3 {
-    margin: 0;
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: var(--kesra-navy);
-}
-
-.candidate-head span {
-    font-size: 0.74rem;
-    color: #829ab1;
-    white-space: nowrap;
-}
-
-.candidate-toolbar {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    flex-wrap: wrap;
-    padding: 0.7rem 1.25rem;
-    border-bottom: 1px solid #edf2f7;
-}
-
-.candidate-toolbar .search-field {
-    flex: 1;
-    min-width: 9rem;
-}
-
-.candidate-toolbar .search-input {
-    width: 100%;
-}
-
-.candidate-toolbar .search-count {
-    flex: 0 0 auto;
-}
-
-.candidate-empty {
-    justify-content: center;
-    padding: 1.4rem 1rem;
-    color: #829ab1;
-    font-size: 0.8rem;
-}
-
-.candidate-empty i {
-    font-size: 1rem;
-}
-
-.candidate-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.candidate-list li {
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
-    padding: 0.8rem 1.25rem;
-    border-bottom: 1px solid #edf2f7;
-}
-
-.candidate-list li:last-child {
-    border-bottom: 0;
-}
-
-.candidate-mark {
-    display: grid;
-    flex: 0 0 auto;
-    place-items: center;
-    width: 2.15rem;
-    height: 2.15rem;
-    border-radius: 0.6rem;
-    background: #eef4f9;
-    color: var(--kesra-blue);
-    font-size: 0.95rem;
-}
-
-.candidate-info {
-    flex: 1;
-    min-width: 0;
-}
-
-.candidate-info .name {
-    display: block;
-    overflow: hidden;
-    font-size: 0.84rem;
-    font-weight: 600;
-    color: var(--kesra-ink);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.candidate-info .meta {
-    display: block;
-    margin-top: 0.1rem;
-    font-size: 0.72rem;
-    color: #829ab1;
-}
-
-.candidate-side {
-    flex: 0 0 auto;
-    text-align: right;
-}
-
-.candidate-side .amount {
-    display: block;
-    font-size: 0.79rem;
-}
-
-.candidate-side .status-badge {
-    margin-top: 0.32rem;
 }
 
 /* Catatan ------------------------------------------------- */
@@ -644,23 +520,15 @@
         gap: 0.9rem;
     }
 
-    .stat-value {
-        font-size: 1.4rem;
-    }
-
-    .chart-body {
-        height: 250px;
-    }
-
-    .recipients-tools {
+    .dashboard-meta {
         width: 100%;
     }
 
-    .year-filter {
-        flex: 1 1 100%;
+    .header-filter {
+        width: 100%;
     }
 
-    .year-control {
+    .header-filter .year-control {
         flex: 1;
     }
 
@@ -668,22 +536,12 @@
         width: 100%;
     }
 
-    .recipient-search {
-        flex: 1 1 100%;
+    .stat-value {
+        font-size: 1.4rem;
     }
 
-    .recipient-search .search-field {
-        flex: 1;
-    }
-
-    .recipient-search .search-input {
-        width: 100%;
-    }
-
-    .candidate-head {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 0.25rem;
+    .chart-body {
+        height: 250px;
     }
 }
 
@@ -694,38 +552,6 @@
 
     .stat-value {
         white-space: normal;
-    }
-
-    .recipient-search {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .recipient-search .search-count {
-        text-align: right;
-    }
-
-    .hibah-table thead th,
-    .hibah-table tbody td {
-        padding: 0.65rem 0.85rem;
-    }
-
-    .candidate-list li {
-        flex-wrap: wrap;
-        padding: 0.75rem 1rem;
-    }
-
-    .candidate-side {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        width: 100%;
-        margin-left: 2.95rem;
-        text-align: left;
-    }
-
-    .candidate-side .status-badge {
-        margin-top: 0;
     }
 }
 

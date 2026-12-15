@@ -22,29 +22,36 @@ class DashboardController extends Controller
         }
 
         $danaPerTahun = $hibah->danaPerTahun();
-        $komposisi = $hibah->komposisiKategori();
+        $komposisiJenis = $hibah->komposisiJenis($tahun);
+        $rencana = $hibah->rencanaDuaTahun();
 
         return view('dashboard', [
             'tahunAwal' => HibahPlaceholder::TAHUN_AWAL,
             'tahunBerjalan' => $tahunBerjalan,
             'tahunTersedia' => $tahunTersedia,
             'tahun' => $tahun,
-            'tahunCalon' => $hibah->tahunCalon(),
+            'tahunRencana' => $hibah->tahunRencana(),
             'tanggal' => now()->locale('id')->translatedFormat('d F Y'),
-            'penerima' => $hibah->penyaluran($tahun),
-            'totalDanaTahun' => $hibah->totalDana($tahun),
             'totalPenerima' => $hibah->totalPenerima(),
             'totalPenyaluran' => $hibah->totalPenyaluran(),
             'totalDana' => $hibah->totalDana(),
+            // TODO: ganti dengan hitungan proposal saat modul proposal tersedia.
             'totalCalon' => $hibah->totalCalon(),
-            'calonPerTahun' => $hibah->calonPerTahun(),
-            'totalDanaCalon' => collect($hibah->tahunCalon())
-                ->mapWithKeys(fn (int $tahunUsulan) => [$tahunUsulan => $hibah->totalDanaCalon($tahunUsulan)]),
+            'progres' => $hibah->progresPenyaluran($tahun),
+            'sebaranKecamatan' => $hibah->sebaranKecamatan($tahun),
             'chart' => [
                 'tahun' => array_map('strval', array_keys($danaPerTahun)),
                 'dana' => array_values($danaPerTahun),
-                'kategoriLabels' => array_keys($komposisi),
-                'kategoriData' => array_values($komposisi),
+                'jenisLabels' => array_keys($komposisiJenis),
+                'jenisData' => array_values(array_map(fn (array $item): int => $item['dana'], $komposisiJenis)),
+                'rencana' => collect($rencana)
+                    ->map(fn (array $item, int $tahunRencana) => [
+                        'tahun' => $tahunRencana,
+                        'proposal' => $item['proposal'],
+                        'rab' => $item['rab'],
+                    ])
+                    ->values()
+                    ->all(),
             ],
         ]);
     }
