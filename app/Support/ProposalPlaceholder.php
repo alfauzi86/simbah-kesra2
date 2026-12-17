@@ -244,8 +244,8 @@ class ProposalPlaceholder
             'jenis' => 'Yayasan',
             'nomor_proposal' => 'PRP-011/KESRA/2026',
             'nomor_skt_ijop' => 'IJOP-012/2024',
-            'tanggal_proposal' => '2026-02-17',
-            'tanggal_masuk' => '2026-02-19',
+            'tanggal_proposal' => '2026-12-08',
+            'tanggal_masuk' => '2026-12-10',
             'alamat' => 'Jl. Raya Kras No. 21',
             'desa' => 'Kras',
             'kecamatan' => 'Kras',
@@ -509,7 +509,7 @@ class ProposalPlaceholder
             'nomor_rekening' => 'Bank Jatim 0012 3456 7823',
             'nilai_rab' => 100000000,
             'peruntukan' => 'Renovasi ruang utama dan tempat wudu',
-            'progres' => 'Berkas Masuk',
+            'progres' => 'Verifikasi',
         ],
         [
             'id' => 24,
@@ -551,7 +551,7 @@ class ProposalPlaceholder
             'nomor_rekening' => 'Bank Jatim 0012 3456 7825',
             'nilai_rab' => 300000000,
             'peruntukan' => 'Pengadaan kendaraan operasional',
-            'progres' => 'Berkas Masuk',
+            'progres' => 'Survey Lokasi',
         ],
         [
             'id' => 26,

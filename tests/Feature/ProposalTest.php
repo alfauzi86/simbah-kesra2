@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Proposal;
 use App\Models\User;
+use App\Support\ProposalKelompok;
 use Database\Seeders\ProposalSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -181,17 +182,46 @@ class ProposalTest extends TestCase
 
     public function test_search_results_are_distributed_across_the_new_groups(): void
     {
-        $this->actingAs($this->createAdmin())
+        $admin = $this->createAdmin();
+
+        $this->actingAs($admin)
+            ->get('/proposal?q=renovasi')
+            ->assertOk()
+            ->assertSee('id="tab-masuk"', false)
+            ->assertSee('id="tab-progres"', false)
+            ->assertSee('id="tab-mendatang"', false)
+            ->assertSee('id="tab-realisasi"', false)
+            ->assertSee('id="proposal-masuk"', false)
+            ->assertSee('id="proposal-progres"', false)
+            ->assertSee('id="proposal-mendatang"', false)
+            ->assertSee('id="proposal-realisasi"', false);
+
+        $this->actingAs($admin)
             ->get('/proposal?q=berkas+masuk')
             ->assertOk()
             ->assertSee('id="proposal-masuk"', false)
-            ->assertSee('id="proposal-mendatang"', false)
             ->assertSee('id="tab-masuk"', false)
-            ->assertSee('id="tab-mendatang"', false)
             ->assertDontSee('id="proposal-progres"', false)
+            ->assertDontSee('id="proposal-mendatang"', false)
             ->assertDontSee('id="proposal-realisasi"', false)
             ->assertDontSee('id="tab-progres"', false)
+            ->assertDontSee('id="tab-mendatang"', false)
             ->assertDontSee('id="tab-realisasi"', false);
+    }
+
+    public function test_each_proposal_category_has_placeholder_data(): void
+    {
+        $kelompok = new ProposalKelompok(2026);
+        $grup = $kelompok->bagi(Proposal::query()->get());
+
+        $this->assertSame(2, $grup['masuk']->count());
+        $this->assertSame(10, $grup['progres']->count());
+        $this->assertSame(4, $grup['mendatang']->count());
+        $this->assertSame(10, $grup['realisasi']->count());
+
+        $this->assertTrue($grup['masuk']->every(fn (Proposal $proposal): bool => $proposal->progres === 'Berkas Masuk'));
+        $this->assertTrue($grup['mendatang']->every(fn (Proposal $proposal): bool => $proposal->progres !== 'Berkas Masuk'));
+        $this->assertTrue($grup['realisasi']->every(fn (Proposal $proposal): bool => $proposal->progres === 'Disetujui'));
     }
 
     public function test_progress_is_rendered_as_badge_and_accessible_bar(): void
@@ -436,7 +466,7 @@ class ProposalTest extends TestCase
         $this->actingAs($admin)
             ->get('/proposal?q=survey+lokasi')
             ->assertOk()
-            ->assertSee('3 dari 26 proposal');
+            ->assertSee('4 dari 26 proposal');
     }
 
     public function test_search_without_matches_shows_empty_state(): void
