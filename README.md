@@ -85,11 +85,11 @@ Setelah login, dasbor menampilkan:
 - ringkasan penerima terdaftar, jumlah penyaluran, total dana, dan calon penerima (total usulan dua tahun rencana);
 - grafik tren dana hibah 2021 sampai tahun berjalan (Chart.js);
 - rencana dua tahun ke depan: jumlah proposal dan total RAB per tahun dalam diagram donat;
-- progres penyaluran dana per tahun: nominal tersalurkan vs proses pencairan;
+- progres penyaluran dana per tahun: nominal tersalurkan (proposal berstatus Disetujui) vs proses pencairan;
 - komposisi dana per jenis lembaga (diagram donat) dan sebaran alokasi per kecamatan;
 - filter tahun anggaran 2021–2026 di header (`?tahun=2024`, default tahun berjalan) yang berlaku untuk panel analitik.
 
-Data pada dasbor masih berupa **placeholder/ilustrasi** dari `app/Support/HibahPlaceholder.php`. Setelah fitur pengelolaan hibah tersedia, ganti pemanggilan di `DashboardController` dengan query database; struktur baris dibuat menyerupai entitas final agar tampilan tidak perlu diubah.
+Data pada dasbor dihitung dari tabel `proposals` (halaman **Data Proposal**) melalui `app/Support/RingkasanProposal.php`. Proposal tahun 2021 sampai tahun berjalan dihitung sebagai penyaluran, sedangkan proposal dua tahun mendatang dihitung sebagai calon penerima.
 
 ## Data proposal
 
@@ -156,8 +156,9 @@ app/Models/Proposal.php
 app/Models/User.php
 app/Rules/NomorSktUnik.php
 app/Services/WilayahKediriService.php
-app/Support/HibahPlaceholder.php
+app/Support/ProposalKelompok.php
 app/Support/ProposalPlaceholder.php
+app/Support/RingkasanProposal.php
 database/migrations/2026_12_14_000000_create_proposals_table.php
 database/seeders/AdminSeeder.php
 database/seeders/ProposalSeeder.php
@@ -179,8 +180,9 @@ tests/Feature/DashboardTest.php
 tests/Feature/NavigationTest.php
 tests/Feature/ProposalTest.php
 tests/Feature/WilayahTest.php
-tests/Unit/HibahPlaceholderTest.php
+tests/Unit/ProposalKelompokTest.php
 tests/Unit/ProposalPlaceholderTest.php
+tests/Unit/RingkasanProposalTest.php
 ```
 
 ## Pengujian

@@ -25,7 +25,7 @@
             default => 'is-neutral',
         };
 
-        $maksDanaKecamatan = max(1, ...array_values(array_map(fn (array $item): int => $item['dana'], $sebaranKecamatan)));
+        $maksDanaKecamatan = max([1, ...array_values(array_map(fn (array $item): int => $item['dana'], $sebaranKecamatan))]);
     @endphp
 
     <div class="dashboard">
@@ -228,7 +228,7 @@
 
             <p class="data-note">
                 <i class="bi bi-info-circle" aria-hidden="true"></i>
-                <span>Data pada dasbor ini masih berupa placeholder (ilustrasi). Angka dan daftar penerima akan diperbarui melalui fitur pengelolaan hibah.</span>
+                <span>Data pada dasbor ini diambil dari data proposal pada halaman Data Proposal.</span>
             </p>
         </div>
     </div>
