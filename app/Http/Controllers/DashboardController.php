@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\HibahPlaceholder;
+use App\Models\Proposal;
+use App\Support\RingkasanProposal;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -11,34 +12,35 @@ class DashboardController extends Controller
     /**
      * Tampilkan dasbor rekapitulasi penerima hibah.
      */
-    public function index(Request $request, HibahPlaceholder $hibah): View
+    public function index(Request $request): View
     {
-        $tahunBerjalan = $hibah->tahunBerjalan();
-        $tahunTersedia = $hibah->tahunTersedia();
+        $ringkasan = new RingkasanProposal(Proposal::query()->get());
+
+        $tahunBerjalan = $ringkasan->tahunBerjalan();
+        $tahunTersedia = $ringkasan->tahunTersedia();
         $tahun = (int) $request->query('tahun', (string) $tahunBerjalan);
 
         if (! in_array($tahun, $tahunTersedia, true)) {
             $tahun = $tahunBerjalan;
         }
 
-        $danaPerTahun = $hibah->danaPerTahun();
-        $komposisiJenis = $hibah->komposisiJenis($tahun);
-        $rencana = $hibah->rencanaDuaTahun();
+        $danaPerTahun = $ringkasan->danaPerTahun();
+        $komposisiJenis = $ringkasan->komposisiJenis($tahun);
+        $rencana = $ringkasan->rencanaDuaTahun();
 
         return view('dashboard', [
-            'tahunAwal' => HibahPlaceholder::TAHUN_AWAL,
+            'tahunAwal' => RingkasanProposal::TAHUN_AWAL,
             'tahunBerjalan' => $tahunBerjalan,
             'tahunTersedia' => $tahunTersedia,
             'tahun' => $tahun,
-            'tahunRencana' => $hibah->tahunRencana(),
+            'tahunRencana' => $ringkasan->tahunRencana(),
             'tanggal' => now()->locale('id')->translatedFormat('d F Y'),
-            'totalPenerima' => $hibah->totalPenerima(),
-            'totalPenyaluran' => $hibah->totalPenyaluran(),
-            'totalDana' => $hibah->totalDana(),
-            // TODO: ganti dengan hitungan proposal saat modul proposal tersedia.
-            'totalCalon' => $hibah->totalCalon(),
-            'progres' => $hibah->progresPenyaluran($tahun),
-            'sebaranKecamatan' => $hibah->sebaranKecamatan($tahun),
+            'totalPenerima' => $ringkasan->totalPenerima(),
+            'totalPenyaluran' => $ringkasan->totalPenyaluran(),
+            'totalDana' => $ringkasan->totalDana(),
+            'totalCalon' => $ringkasan->totalCalon(),
+            'progres' => $ringkasan->progresPenyaluran($tahun),
+            'sebaranKecamatan' => $ringkasan->sebaranKecamatan($tahun),
             'chart' => [
                 'tahun' => array_map('strval', array_keys($danaPerTahun)),
                 'dana' => array_values($danaPerTahun),

@@ -3,12 +3,20 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Database\Seeders\ProposalSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class DashboardTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(ProposalSeeder::class);
+    }
 
     private function createAdmin(): User
     {
@@ -87,13 +95,25 @@ class DashboardTest extends TestCase
             ->assertDontSee('Tahap usulan');
     }
 
-    public function test_dashboard_uses_rupiah_format_and_placeholder_note(): void
+    public function test_dashboard_uses_rupiah_format_and_proposal_note(): void
     {
         $this->actingAs($this->createAdmin())
             ->get('/dashboard')
             ->assertOk()
             ->assertSee('Rp ')
-            ->assertSee('placeholder (ilustrasi)');
+            ->assertSee('diambil dari data proposal')
+            ->assertDontSee('placeholder (ilustrasi)');
+    }
+
+    public function test_dashboard_summary_and_chart_use_proposal_data(): void
+    {
+        $this->actingAs($this->createAdmin())
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('15<span class="stat-unit">Lembaga</span>', false)
+            ->assertSee('22<span class="stat-unit">Kegiatan</span>', false)
+            ->assertSee('Rp 2.190.000.000')
+            ->assertSee('4<span class="stat-unit">Usulan</span>', false);
     }
 
     public function test_year_filter_is_a_dropdown_defaulting_to_current_year(): void
@@ -145,7 +165,7 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertSee('Masjid')
             ->assertSee('Organisasi')
-            ->assertSee('Kota Kediri')
+            ->assertSee('Ngasem')
             ->assertSee('Lembaga')
             ->assertSee('"proposal"', false)
             ->assertSee('"rab"', false);
@@ -156,7 +176,7 @@ class DashboardTest extends TestCase
         $this->actingAs($this->createAdmin())
             ->get('/dashboard')
             ->assertOk()
-            ->assertSee('18<span class="stat-unit">Usulan</span>', false)
+            ->assertSee('4<span class="stat-unit">Usulan</span>', false)
             ->assertSee('Rencana '.(now()->year + 1).' &amp; '.(now()->year + 2), false);
     }
 }
