@@ -278,8 +278,24 @@
                                 </div>
                             </header>
                             <div class="proposal-panel-body">
+                                @if ($mendatangPerTahun->count() > 1)
+                                    <div class="proposal-year-filter" role="group" aria-label="Filter tahun rencana">
+                                        <button type="button" class="proposal-year-button is-active"
+                                                data-tahun-filter="semua" aria-pressed="true">
+                                            Semua Tahun
+                                        </button>
+                                        @foreach ($mendatangPerTahun as $tahun => $daftarTahun)
+                                            <button type="button" class="proposal-year-button"
+                                                    data-tahun-filter="{{ $tahun }}" aria-pressed="false"
+                                                    aria-controls="tahun-mendatang-{{ $tahun }}">
+                                                Tahun {{ $tahun }}
+                                            </button>
+                                        @endforeach
+                                    </div>
+                                @endif
                                 @forelse ($mendatangPerTahun as $tahun => $daftarTahun)
-                                    <section class="proposal-year" aria-labelledby="tahun-mendatang-{{ $tahun }}">
+                                    <section class="proposal-year" data-tahun-mendatang="{{ $tahun }}"
+                                             aria-labelledby="tahun-mendatang-{{ $tahun }}">
                                         <header class="proposal-year-head">
                                             <div class="proposal-year-main">
                                                 <h3 class="proposal-year-pill" id="tahun-mendatang-{{ $tahun }}">
@@ -413,6 +429,37 @@
                             event.preventDefault();
                             activate(next, true);
                         }
+                    });
+                });
+            })();
+            (function () {
+                const filter = document.querySelector('.proposal-year-filter');
+                if (!filter) {
+                    return;
+                }
+
+                const buttons = Array.from(filter.querySelectorAll('[data-tahun-filter]'));
+                const tahunSections = Array.from(document.querySelectorAll('[data-tahun-mendatang]'));
+
+                const activate = function (button) {
+                    const target = button.getAttribute('data-tahun-filter');
+
+                    buttons.forEach(function (item) {
+                        const active = item === button;
+                        item.classList.toggle('is-active', active);
+                        item.setAttribute('aria-pressed', active ? 'true' : 'false');
+                    });
+
+                    tahunSections.forEach(function (section) {
+                        const cocok = target === 'semua'
+                            || section.getAttribute('data-tahun-mendatang') === target;
+                        section.hidden = !cocok;
+                    });
+                };
+
+                buttons.forEach(function (button) {
+                    button.addEventListener('click', function () {
+                        activate(button);
                     });
                 });
             })();

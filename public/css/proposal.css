@@ -989,6 +989,55 @@
 
 /* Penanda tahun ------------------------------------------- */
 
+.proposal-year-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.75rem 1.15rem;
+    border-bottom: 1px solid #edf2f7;
+    background: #fbfdff;
+}
+
+.proposal-year-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.42rem 0.8rem;
+    border: 1px solid #d9d3f0;
+    border-radius: 999px;
+    background: #fff;
+    color: #5b5180;
+    font-size: 0.74rem;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.proposal-year-button:hover {
+    border-color: #c4b8e8;
+    background: #f1edfb;
+    color: #4f3a99;
+}
+
+.proposal-year-button:focus-visible {
+    outline: 2px solid rgba(107, 79, 187, 0.45);
+    outline-offset: 2px;
+}
+
+.proposal-year-button.is-active {
+    border-color: #6b4fbb;
+    background: #6b4fbb;
+    color: #fff;
+    box-shadow: 0 8px 16px -12px rgba(107, 79, 187, 0.8);
+}
+
+.proposal-year[hidden] {
+    display: none;
+}
+
 .proposal-year-main {
     display: flex;
     align-items: center;
@@ -1496,6 +1545,10 @@
         padding-inline: 1rem;
     }
 
+    .proposal-year-filter {
+        padding-inline: 1rem;
+    }
+
     .proposal-search {
         max-width: none;
         flex-wrap: wrap;
@@ -1621,6 +1674,7 @@
     }
 
     .proposal-tab,
+    .proposal-year-button,
     .proposal-item {
         transition: none;
     }

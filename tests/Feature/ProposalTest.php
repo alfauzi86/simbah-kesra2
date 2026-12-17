@@ -180,6 +180,28 @@ class ProposalTest extends TestCase
             ->assertSee('Tahun 2028');
     }
 
+    public function test_upcoming_proposals_have_year_filter_buttons(): void
+    {
+        $admin = $this->createAdmin();
+
+        $this->actingAs($admin)
+            ->get('/proposal')
+            ->assertOk()
+            ->assertSee('class="proposal-year-filter"', false)
+            ->assertSee('data-tahun-filter="semua"', false)
+            ->assertSee('data-tahun-filter="2027"', false)
+            ->assertSee('data-tahun-filter="2028"', false)
+            ->assertSee('data-tahun-mendatang="2027"', false)
+            ->assertSee('data-tahun-mendatang="2028"', false)
+            ->assertSee('aria-pressed="true"', false);
+
+        $this->actingAs($admin)
+            ->get('/proposal?q=masjid')
+            ->assertOk()
+            ->assertDontSee('class="proposal-year-filter"', false)
+            ->assertSee('data-tahun-mendatang="2027"', false);
+    }
+
     public function test_search_results_are_distributed_across_the_new_groups(): void
     {
         $admin = $this->createAdmin();
