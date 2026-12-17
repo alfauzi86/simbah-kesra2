@@ -21,8 +21,8 @@ class ProposalTest extends TestCase
 
         Http::fake([
             '*districts/3506.json' => Http::response([
-                ['id' => '3506010', 'regency_id' => '3506', 'name' => 'MOJO'],
                 ['id' => '3506201', 'regency_id' => '3506', 'name' => 'NGASEM'],
+                ['id' => '3506010', 'regency_id' => '3506', 'name' => 'MOJO'],
             ], 200),
             '*villages/*' => Http::response([
                 ['id' => '3506201001', 'district_id' => '3506201', 'name' => 'NGASEM'],
@@ -239,7 +239,10 @@ class ProposalTest extends TestCase
             ->assertSee('Penerima')
             ->assertSee('Nomor Rekening Bank Jatim')
             ->assertSee('Opsional')
-            ->assertSee('Ngasem')
+            ->assertSeeInOrder([
+                '<option value="Mojo"',
+                '<option value="Ngasem"',
+            ], false)
             ->assertSee('Simpan Proposal');
     }
 
