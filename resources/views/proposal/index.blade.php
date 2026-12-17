@@ -279,16 +279,20 @@
                             </header>
                             <div class="proposal-panel-body">
                                 @if ($mendatangPerTahun->count() > 1)
-                                    <div class="proposal-year-filter" role="group" aria-label="Filter tahun rencana">
+                                    <div class="proposal-year-filter" role="group" aria-label="Filter tahun rencana"
+                                         data-filter-key="mendatang">
                                         <button type="button" class="proposal-year-button is-active"
                                                 data-tahun-filter="semua" aria-pressed="true">
                                             Semua Tahun
+                                            <span class="proposal-year-button-count">{{ $jumlahGrup($grup['mendatang']) }}</span>
                                         </button>
                                         @foreach ($mendatangPerTahun as $tahun => $daftarTahun)
                                             <button type="button" class="proposal-year-button"
                                                     data-tahun-filter="{{ $tahun }}" aria-pressed="false"
-                                                    aria-controls="tahun-mendatang-{{ $tahun }}">
+                                                    aria-controls="tahun-mendatang-{{ $tahun }}"
+                                                    title="{{ $rupiah($totalRabGrup($daftarTahun)) }}">
                                                 Tahun {{ $tahun }}
+                                                <span class="proposal-year-button-count">{{ $jumlahGrup($daftarTahun) }}</span>
                                             </button>
                                         @endforeach
                                     </div>
@@ -340,11 +344,32 @@
                                 </div>
                             </header>
                             <div class="proposal-panel-body">
+                                @if ($realisasiPerTahun->count() > 1)
+                                    <div class="proposal-year-filter" role="group" aria-label="Filter tahun realisasi"
+                                         data-filter-key="realisasi">
+                                        <button type="button" class="proposal-year-button is-active"
+                                                data-tahun-filter="semua" aria-pressed="true">
+                                            Semua Tahun
+                                            <span class="proposal-year-button-count">{{ $jumlahGrup($grup['realisasi']) }}</span>
+                                        </button>
+                                        @foreach ($realisasiPerTahun as $tahun => $daftarTahun)
+                                            <button type="button" class="proposal-year-button"
+                                                    data-tahun-filter="{{ $tahun }}" aria-pressed="false"
+                                                    aria-controls="tahun-realisasi-{{ $tahun }}"
+                                                    title="{{ $rupiah($totalRabGrup($daftarTahun)) }}">
+                                                Tahun {{ $tahun }}
+                                                <span class="proposal-year-button-count">{{ $jumlahGrup($daftarTahun) }}</span>
+                                            </button>
+                                        @endforeach
+                                    </div>
+                                @endif
                                 @forelse ($realisasiPerTahun as $tahun => $daftarTahun)
-                                    <section class="proposal-year" aria-labelledby="tahun-realisasi-{{ $tahun }}">
+                                    <section class="proposal-year" id="tahun-realisasi-{{ $tahun }}"
+                                             data-tahun-realisasi="{{ $tahun }}"
+                                             aria-labelledby="judul-tahun-realisasi-{{ $tahun }}">
                                         <header class="proposal-year-head">
                                             <div class="proposal-year-main">
-                                                <h3 class="proposal-year-pill" id="tahun-realisasi-{{ $tahun }}">
+                                                <h3 class="proposal-year-pill" id="judul-tahun-realisasi-{{ $tahun }}">
                                                     <i class="bi bi-calendar3" aria-hidden="true"></i>
                                                     Tahun {{ $tahun }}
                                                 </h3>
@@ -433,33 +458,34 @@
                 });
             })();
             (function () {
-                const filter = document.querySelector('.proposal-year-filter');
-                if (!filter) {
-                    return;
-                }
+                const filters = Array.from(document.querySelectorAll('.proposal-year-filter[data-filter-key]'));
 
-                const buttons = Array.from(filter.querySelectorAll('[data-tahun-filter]'));
-                const tahunSections = Array.from(document.querySelectorAll('[data-tahun-mendatang]'));
+                filters.forEach(function (filter) {
+                    const key = filter.getAttribute('data-filter-key');
+                    const scope = filter.closest('[role="tabpanel"]') || document;
+                    const buttons = Array.from(filter.querySelectorAll('[data-tahun-filter]'));
+                    const tahunSections = Array.from(scope.querySelectorAll('[data-tahun-' + key + ']'));
 
-                const activate = function (button) {
-                    const target = button.getAttribute('data-tahun-filter');
+                    const activate = function (button) {
+                        const target = button.getAttribute('data-tahun-filter');
 
-                    buttons.forEach(function (item) {
-                        const active = item === button;
-                        item.classList.toggle('is-active', active);
-                        item.setAttribute('aria-pressed', active ? 'true' : 'false');
-                    });
+                        buttons.forEach(function (item) {
+                            const active = item === button;
+                            item.classList.toggle('is-active', active);
+                            item.setAttribute('aria-pressed', active ? 'true' : 'false');
+                        });
 
-                    tahunSections.forEach(function (section) {
-                        const cocok = target === 'semua'
-                            || section.getAttribute('data-tahun-mendatang') === target;
-                        section.hidden = !cocok;
-                    });
-                };
+                        tahunSections.forEach(function (section) {
+                            const cocok = target === 'semua'
+                                || section.getAttribute('data-tahun-' + key) === target;
+                            section.hidden = !cocok;
+                        });
+                    };
 
-                buttons.forEach(function (button) {
-                    button.addEventListener('click', function () {
-                        activate(button);
+                    buttons.forEach(function (button) {
+                        button.addEventListener('click', function () {
+                            activate(button);
+                        });
                     });
                 });
             })();

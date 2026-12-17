@@ -198,8 +198,34 @@ class ProposalTest extends TestCase
         $this->actingAs($admin)
             ->get('/proposal?q=masjid')
             ->assertOk()
-            ->assertDontSee('class="proposal-year-filter"', false)
+            ->assertDontSee('data-filter-key="mendatang"', false)
+            ->assertSee('data-filter-key="realisasi"', false)
             ->assertSee('data-tahun-mendatang="2027"', false);
+    }
+
+    public function test_realization_proposals_have_year_filter_buttons(): void
+    {
+        $admin = $this->createAdmin();
+
+        $this->actingAs($admin)
+            ->get('/proposal')
+            ->assertOk()
+            ->assertSee('data-filter-key="realisasi"', false)
+            ->assertSee('data-tahun-filter="semua"', false)
+            ->assertSee('data-tahun-filter="2021"', false)
+            ->assertSee('data-tahun-filter="2022"', false)
+            ->assertSee('data-tahun-filter="2023"', false)
+            ->assertSee('data-tahun-filter="2024"', false)
+            ->assertSee('data-tahun-filter="2025"', false)
+            ->assertSee('data-tahun-realisasi="2021"', false)
+            ->assertSee('data-tahun-realisasi="2025"', false)
+            ->assertSee('aria-pressed="true"', false);
+
+        $this->actingAs($admin)
+            ->get('/proposal?q=Masjid+Baitul+Muttaqin')
+            ->assertOk()
+            ->assertDontSee('data-filter-key="realisasi"', false)
+            ->assertSee('data-tahun-realisasi="2025"', false);
     }
 
     public function test_search_results_are_distributed_across_the_new_groups(): void

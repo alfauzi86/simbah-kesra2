@@ -990,6 +990,13 @@
 /* Penanda tahun ------------------------------------------- */
 
 .proposal-year-filter {
+    --filter-accent: #6b4fbb;
+    --filter-accent-hover: #4f3a99;
+    --filter-border: #d9d3f0;
+    --filter-border-hover: #c4b8e8;
+    --filter-soft: #f1edfb;
+    --filter-focus: rgba(107, 79, 187, 0.45);
+    --filter-shadow: rgba(107, 79, 187, 0.8);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -999,15 +1006,27 @@
     background: #fbfdff;
 }
 
+.proposal-panel.is-realisasi .proposal-year-filter {
+    --filter-accent: #217a4b;
+    --filter-accent-hover: #175e39;
+    --filter-border: #c7e3d2;
+    --filter-border-hover: #a9d6ba;
+    --filter-soft: #e8f6ee;
+    --filter-focus: rgba(33, 122, 75, 0.4);
+    --filter-shadow: rgba(33, 122, 75, 0.75);
+    background: #f7fcf9;
+}
+
 .proposal-year-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 0.35rem;
     padding: 0.42rem 0.8rem;
-    border: 1px solid #d9d3f0;
+    border: 1px solid var(--filter-border);
     border-radius: 999px;
     background: #fff;
-    color: #5b5180;
+    color: var(--filter-accent);
     font-size: 0.74rem;
     font-weight: 700;
     line-height: 1.2;
@@ -1017,21 +1036,42 @@
 }
 
 .proposal-year-button:hover {
-    border-color: #c4b8e8;
-    background: #f1edfb;
-    color: #4f3a99;
+    border-color: var(--filter-border-hover);
+    background: var(--filter-soft);
+    color: var(--filter-accent-hover);
 }
 
 .proposal-year-button:focus-visible {
-    outline: 2px solid rgba(107, 79, 187, 0.45);
+    outline: 2px solid var(--filter-focus);
     outline-offset: 2px;
 }
 
 .proposal-year-button.is-active {
-    border-color: #6b4fbb;
-    background: #6b4fbb;
+    border-color: var(--filter-accent);
+    background: var(--filter-accent);
     color: #fff;
-    box-shadow: 0 8px 16px -12px rgba(107, 79, 187, 0.8);
+    box-shadow: 0 8px 16px -12px var(--filter-shadow);
+}
+
+.proposal-year-button-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.2rem;
+    height: 1.2rem;
+    padding: 0 0.32rem;
+    border-radius: 999px;
+    background: var(--filter-soft);
+    color: var(--filter-accent);
+    font-size: 0.65rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.proposal-year-button.is-active .proposal-year-button-count {
+    background: rgba(255, 255, 255, 0.24);
+    color: #fff;
 }
 
 .proposal-year[hidden] {
@@ -1546,7 +1586,18 @@
     }
 
     .proposal-year-filter {
+        flex-wrap: nowrap;
         padding-inline: 1rem;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .proposal-year-filter::-webkit-scrollbar {
+        display: none;
+    }
+
+    .proposal-year-button {
+        flex: 0 0 auto;
     }
 
     .proposal-search {
