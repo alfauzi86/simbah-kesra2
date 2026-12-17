@@ -15,12 +15,12 @@ class ProposalKelompokTest extends TestCase
         $hasil = $kelompok->bagi(collect([
             $this->proposal('2026-11-20', 'Berkas Masuk'),
             $this->proposal('2024-07-01', 'Berkas Masuk'),
-            $this->proposal('2026-08-11', 'Verifikasi'),
-            $this->proposal('2025-09-12', 'Disetujui'),
-            $this->proposal('2021-03-01', 'Disetujui'),
-            $this->proposal('2020-12-01', 'Disetujui'),
+            $this->proposal('2026-08-11', 'Verifikasi Berkas'),
+            $this->proposal('2025-09-12', 'Realisasi'),
+            $this->proposal('2021-03-01', 'Realisasi'),
+            $this->proposal('2020-12-01', 'Realisasi'),
             $this->proposal('2027-02-17', 'Berkas Masuk'),
-            $this->proposal('2028-02-16', 'Verifikasi'),
+            $this->proposal('2028-02-16', 'Verifikasi Berkas'),
             $this->proposal('2029-01-10', 'Berkas Masuk'),
         ]));
 
@@ -60,9 +60,9 @@ class ProposalKelompokTest extends TestCase
         $kelompok = new ProposalKelompok(2026);
 
         $daftar = collect([
-            $this->proposal('2024-05-10', 'Disetujui'),
-            $this->proposal('2026-02-10', 'Disetujui'),
-            $this->proposal('2025-03-10', 'Disetujui'),
+            $this->proposal('2024-05-10', 'Realisasi'),
+            $this->proposal('2026-02-10', 'Realisasi'),
+            $this->proposal('2025-03-10', 'Realisasi'),
         ]);
 
         $this->assertSame([2026, 2025, 2024], $kelompok->perTahun($daftar)->keys()->all());
@@ -74,14 +74,14 @@ class ProposalKelompokTest extends TestCase
         $kelompok = new ProposalKelompok(2026);
 
         $daftar = collect([
-            $this->proposal('2026-01-10', 'Verifikasi', 100_000_000),
-            $this->proposal('2026-02-10', 'Disetujui', 300_000_000),
+            $this->proposal('2026-01-10', 'Verifikasi Berkas', 100_000_000),
+            $this->proposal('2026-02-10', 'Realisasi', 300_000_000),
         ]);
 
-        $this->assertSame(88, $kelompok->persentaseRealisasi($daftar));
+        $this->assertSame(81, $kelompok->persentaseRealisasi($daftar));
         $this->assertSame(0, $kelompok->persentaseRealisasi(collect()));
         $this->assertSame(0, $kelompok->persentaseRealisasi(collect([
-            $this->proposal('2026-03-10', 'Disetujui', 0),
+            $this->proposal('2026-03-10', 'Realisasi', 0),
         ])));
     }
 

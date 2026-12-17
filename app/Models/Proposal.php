@@ -36,10 +36,13 @@ class Proposal extends Model
      * @var array<string, int>
      */
     public const PROGRES = [
-        'Berkas Masuk' => 25,
-        'Verifikasi' => 50,
-        'Survey Lokasi' => 75,
-        'Disetujui' => 100,
+        'Berkas Masuk' => 10,
+        'Verifikasi Berkas' => 25,
+        'Survey Lokasi' => 40,
+        'Diusulkan' => 55,
+        'NPHD' => 70,
+        'SPP' => 85,
+        'Realisasi' => 100,
     ];
 
     /**
@@ -178,5 +181,18 @@ class Proposal extends Model
     public function getPersenAttribute(): int
     {
         return self::PROGRES[$this->progres] ?? 0;
+    }
+
+    /**
+     * Kelas warna badge untuk status progres proposal.
+     */
+    public static function kelasProgres(string $status): string
+    {
+        return match ($status) {
+            'Realisasi' => 'is-success',
+            'Survey Lokasi', 'SPP' => 'is-warning',
+            'Verifikasi Berkas', 'Diusulkan', 'NPHD' => 'is-info',
+            default => 'is-neutral',
+        };
     }
 }

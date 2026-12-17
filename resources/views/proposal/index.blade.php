@@ -18,12 +18,7 @@
             return 'Rp '.number_format($nominal / 1_000_000, 0, ',', '.').' jt';
         };
 
-        $statusClass = fn (string $status): string => match ($status) {
-            'Disetujui' => 'is-success',
-            'Survey Lokasi' => 'is-warning',
-            'Verifikasi' => 'is-info',
-            default => 'is-neutral',
-        };
+        $statusClass = fn (string $status): string => \App\Models\Proposal::kelasProgres($status);
 
         $jumlahGrup = fn ($daftar): string => number_format($daftar->count(), 0, ',', '.');
         $totalRabGrup = fn ($daftar): int => (int) $daftar->sum('nilai_rab');

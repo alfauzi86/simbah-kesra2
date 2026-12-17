@@ -164,7 +164,7 @@ class RingkasanProposal
     /**
      * Ringkasan progres proposal pada satu tahun anggaran.
      *
-     * Proposal berstatus Disetujui dianggap tersalurkan, sedangkan status
+     * Proposal berstatus Realisasi dianggap tersalurkan, sedangkan status
      * lainnya masih dalam proses pencairan.
      *
      * @return array{totalDana: int, totalKegiatan: int, tersalurkan: array{kegiatan: int, lembaga: int, dana: int, persen: int}, proses: array{kegiatan: int, lembaga: int, dana: int, persen: int}}
@@ -176,7 +176,7 @@ class RingkasanProposal
 
         $ringkas = function (bool $disetujui) use ($data, $totalDana): array {
             $items = $data->filter(
-                fn (Proposal $proposal): bool => ($proposal->progres === 'Disetujui') === $disetujui,
+                fn (Proposal $proposal): bool => ($proposal->progres === 'Realisasi') === $disetujui,
             );
             $dana = (int) $items->sum('nilai_rab');
 

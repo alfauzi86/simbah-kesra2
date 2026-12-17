@@ -10,12 +10,7 @@
     @php
         $rupiah = fn (int $nominal): string => 'Rp '.number_format($nominal, 0, ',', '.');
 
-        $statusClass = fn (string $status): string => match ($status) {
-            'Disetujui' => 'is-success',
-            'Survey Lokasi' => 'is-warning',
-            'Verifikasi' => 'is-info',
-            default => 'is-neutral',
-        };
+        $statusClass = fn (string $status): string => \App\Models\Proposal::kelasProgres($status);
 
         $tanggalPanjang = fn (string $tanggal): string => \Illuminate\Support\Carbon::parse($tanggal)
             ->locale('id')
@@ -75,7 +70,7 @@
                     </div>
                 </div>
                 <div class="detail-hero-status">
-                    <span class="detail-status-label">Progres verifikasi</span>
+                    <span class="detail-status-label">Progres proposal</span>
                     <span class="status-badge {{ $statusClassValue }}">{{ $status }}</span>
                     <span class="detail-hero-percent">{{ $proposal['persen'] }}%</span>
                 </div>
@@ -201,7 +196,7 @@
                                 <i class="bi bi-clipboard-check"></i>
                             </span>
                             <div>
-                                <h2 id="progres-title">Progres Verifikasi</h2>
+                                <h2 id="progres-title">Progres Proposal</h2>
                                 <p>Tahapan pemrosesan proposal saat ini.</p>
                             </div>
                         </header>

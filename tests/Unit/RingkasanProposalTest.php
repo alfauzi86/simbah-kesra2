@@ -101,14 +101,14 @@ class RingkasanProposalTest extends TestCase
     private function ringkasan(): RingkasanProposal
     {
         return new RingkasanProposal(collect([
-            $this->proposal($this->tahun - 1, 'Disetujui', 100_000_000, 'Masjid Al-Hikmah', 'Masjid', 'Ngasem'),
-            $this->proposal($this->tahun, 'Disetujui', 200_000_000, 'Masjid Al-Hikmah', 'Masjid', 'Ngasem'),
-            $this->proposal($this->tahun, 'Verifikasi', 100_000_000, 'PMI Kab. Kediri', 'Lembaga', 'Pare'),
+            $this->proposal($this->tahun - 1, 'Realisasi', 100_000_000, 'Masjid Al-Hikmah', 'Masjid', 'Ngasem'),
+            $this->proposal($this->tahun, 'Realisasi', 200_000_000, 'Masjid Al-Hikmah', 'Masjid', 'Ngasem'),
+            $this->proposal($this->tahun, 'Verifikasi Berkas', 100_000_000, 'PMI Kab. Kediri', 'Lembaga', 'Pare'),
             $this->proposal($this->tahun, 'Berkas Masuk', 100_000_000, 'PMI Kab. Kediri', 'Lembaga', 'Pare'),
-            $this->proposal($this->tahun + 1, 'Verifikasi', 150_000_000, 'BAZNAS Kab. Kediri', 'Lembaga', 'Kota'),
+            $this->proposal($this->tahun + 1, 'Verifikasi Berkas', 150_000_000, 'BAZNAS Kab. Kediri', 'Lembaga', 'Kota'),
             $this->proposal($this->tahun + 2, 'Survey Lokasi', 250_000_000, 'BAZNAS Kab. Kediri', 'Lembaga', 'Kota'),
-            $this->proposal(2020, 'Disetujui', 999_000_000, 'Luar Rentang', 'Lembaga', 'Kota'),
-            $this->proposal($this->tahun + 3, 'Disetujui', 999_000_000, 'Luar Rencana', 'Lembaga', 'Kota'),
+            $this->proposal(2020, 'Realisasi', 999_000_000, 'Luar Rentang', 'Lembaga', 'Kota'),
+            $this->proposal($this->tahun + 3, 'Realisasi', 999_000_000, 'Luar Rencana', 'Lembaga', 'Kota'),
         ]));
     }
 

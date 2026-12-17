@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Proposal;
 use Illuminate\Support\Collection;
 
 /**
@@ -17,12 +18,7 @@ class ProposalPlaceholder
      *
      * @var array<string, int>
      */
-    public const PROGRES = [
-        'Berkas Masuk' => 25,
-        'Verifikasi' => 50,
-        'Survey Lokasi' => 75,
-        'Disetujui' => 100,
-    ];
+    public const PROGRES = Proposal::PROGRES;
 
     /**
      * @var array<int, array{id: int, nama_lembaga: string, jenis: string, nomor_proposal: string, nomor_skt_ijop: string, tanggal_proposal: string, tanggal_masuk: string, alamat: string, desa: string, kecamatan: string, ketua: string, nomor_hp: string, rekom: string, nama_pengirim: string, nama_penerima: string, nomor_rekening: string, nilai_rab: int, peruntukan: string, progres: string}>
@@ -47,7 +43,7 @@ class ProposalPlaceholder
             'nomor_rekening' => 'Bank Jatim 0012 3456 7801',
             'nilai_rab' => 95000000,
             'peruntukan' => 'Renovasi ruang utama dan tempat wudu',
-            'progres' => 'Verifikasi',
+            'progres' => 'Verifikasi Berkas',
         ],
         [
             'id' => 2,
@@ -110,7 +106,7 @@ class ProposalPlaceholder
             'nomor_rekening' => 'Bank Jatim 0012 3456 7804',
             'nilai_rab' => 70000000,
             'peruntukan' => 'Renovasi aula serbaguna',
-            'progres' => 'Disetujui',
+            'progres' => 'NPHD',
         ],
         [
             'id' => 5,
@@ -131,7 +127,7 @@ class ProposalPlaceholder
             'nomor_rekening' => 'Bank Jatim 0012 3456 7805',
             'nilai_rab' => 65000000,
             'peruntukan' => 'Renovasi ruang ibadah',
-            'progres' => 'Verifikasi',
+            'progres' => 'Verifikasi Berkas',
         ],
         [
             'id' => 6,
@@ -152,7 +148,7 @@ class ProposalPlaceholder
             'nomor_rekening' => 'Bank Jatim 0012 3456 7806',
             'nilai_rab' => 300000000,
             'peruntukan' => 'Pengadaan kendaraan operasional',
-            'progres' => 'Disetujui',
+            'progres' => 'Diusulkan',
         ],
         [
             'id' => 7,
@@ -194,7 +190,7 @@ class ProposalPlaceholder
             'nomor_rekening' => 'Bank Jatim 0012 3456 7808',
             'nilai_rab' => 100000000,
             'peruntukan' => 'Pembinaan kegiatan kepramukaan',
-            'progres' => 'Disetujui',
+            'progres' => 'SPP',
         ],
         [
             'id' => 9,
@@ -215,7 +211,7 @@ class ProposalPlaceholder
             'nomor_rekening' => 'Bank Jatim 0012 3456 7809',
             'nilai_rab' => 225000000,
             'peruntukan' => 'Pengadaan alat olahraga prestasi',
-            'progres' => 'Verifikasi',
+            'progres' => 'Verifikasi Berkas',
         ],
         [
             'id' => 10,
@@ -278,7 +274,7 @@ class ProposalPlaceholder
             'nomor_rekening' => 'Bank Jatim 0012 3456 7812',
             'nilai_rab' => 50000000,
             'peruntukan' => 'Pengadaan tempat tidur dan perlengkapan',
-            'progres' => 'Disetujui',
+            'progres' => 'Realisasi',
         ],
         [
             'id' => 13,
@@ -299,7 +295,7 @@ class ProposalPlaceholder
             'nomor_rekening' => 'Bank Jatim 0012 3456 7813',
             'nilai_rab' => 85000000,
             'peruntukan' => 'Renovasi ruang utama dan tempat wudu',
-            'progres' => 'Disetujui',
+            'progres' => 'Realisasi',
         ],
         [
             'id' => 14,
@@ -320,7 +316,7 @@ class ProposalPlaceholder
             'nomor_rekening' => 'Bank Jatim 0012 3456 7814',
             'nilai_rab' => 40000000,
             'peruntukan' => 'Pembangunan tempat wudu dan pagar',
-            'progres' => 'Disetujui',
+            'progres' => 'Realisasi',
         ],
         [
             'id' => 15,
@@ -341,7 +337,7 @@ class ProposalPlaceholder
             'nomor_rekening' => 'Bank Jatim 0012 3456 7815',
             'nilai_rab' => 90000000,
             'peruntukan' => 'Pembangunan ruang kelas mengaji',
-            'progres' => 'Disetujui',
+            'progres' => 'Realisasi',
         ],
         [
             'id' => 16,
@@ -362,7 +358,7 @@ class ProposalPlaceholder
             'nomor_rekening' => 'Bank Jatim 0012 3456 7816',
             'nilai_rab' => 70000000,
             'peruntukan' => 'Renovasi aula serbaguna',
-            'progres' => 'Disetujui',
+            'progres' => 'Realisasi',
         ],
         [
             'id' => 17,
@@ -383,7 +379,7 @@ class ProposalPlaceholder
             'nomor_rekening' => 'Bank Jatim 0012 3456 7817',
             'nilai_rab' => 60000000,
             'peruntukan' => 'Renovasi ruang ibadah',
-            'progres' => 'Disetujui',
+            'progres' => 'Realisasi',
         ],
         [
             'id' => 18,
@@ -404,7 +400,7 @@ class ProposalPlaceholder
             'nomor_rekening' => 'Bank Jatim 0012 3456 7818',
             'nilai_rab' => 55000000,
             'peruntukan' => 'Renovasi asrama dan dapur',
-            'progres' => 'Disetujui',
+            'progres' => 'Realisasi',
         ],
         [
             'id' => 19,
@@ -425,7 +421,7 @@ class ProposalPlaceholder
             'nomor_rekening' => 'Bank Jatim 0012 3456 7819',
             'nilai_rab' => 140000000,
             'peruntukan' => 'Pengadaan peralatan kesehatan',
-            'progres' => 'Disetujui',
+            'progres' => 'Realisasi',
         ],
         [
             'id' => 20,
@@ -446,7 +442,7 @@ class ProposalPlaceholder
             'nomor_rekening' => 'Bank Jatim 0012 3456 7820',
             'nilai_rab' => 80000000,
             'peruntukan' => 'Renovasi ruang utama',
-            'progres' => 'Disetujui',
+            'progres' => 'Realisasi',
         ],
         [
             'id' => 21,
@@ -467,7 +463,7 @@ class ProposalPlaceholder
             'nomor_rekening' => 'Bank Jatim 0012 3456 7821',
             'nilai_rab' => 200000000,
             'peruntukan' => 'Pengadaan alat olahraga prestasi',
-            'progres' => 'Disetujui',
+            'progres' => 'Realisasi',
         ],
         [
             'id' => 22,
@@ -488,7 +484,7 @@ class ProposalPlaceholder
             'nomor_rekening' => 'Bank Jatim 0012 3456 7822',
             'nilai_rab' => 50000000,
             'peruntukan' => 'Pengadaan tempat tidur dan perlengkapan',
-            'progres' => 'Disetujui',
+            'progres' => 'Realisasi',
         ],
         [
             'id' => 23,
@@ -509,7 +505,7 @@ class ProposalPlaceholder
             'nomor_rekening' => 'Bank Jatim 0012 3456 7823',
             'nilai_rab' => 100000000,
             'peruntukan' => 'Renovasi ruang utama dan tempat wudu',
-            'progres' => 'Verifikasi',
+            'progres' => 'Verifikasi Berkas',
         ],
         [
             'id' => 24,
@@ -530,7 +526,7 @@ class ProposalPlaceholder
             'nomor_rekening' => 'Bank Jatim 0012 3456 7824',
             'nilai_rab' => 50000000,
             'peruntukan' => 'Pembangunan menara dan sound system',
-            'progres' => 'Verifikasi',
+            'progres' => 'Verifikasi Berkas',
         ],
         [
             'id' => 25,
@@ -572,7 +568,7 @@ class ProposalPlaceholder
             'nomor_rekening' => 'Bank Jatim 0012 3456 7826',
             'nilai_rab' => 150000000,
             'peruntukan' => 'Pengadaan peralatan kesehatan',
-            'progres' => 'Verifikasi',
+            'progres' => 'Verifikasi Berkas',
         ],
     ];
 

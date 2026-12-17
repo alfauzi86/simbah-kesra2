@@ -52,7 +52,7 @@ class ProposalPlaceholderTest extends TestCase
         $placeholder = new ProposalPlaceholder;
 
         $this->assertSame('Masjid Al-Hikmah', $placeholder->temukan(1)['nama_lembaga'] ?? null);
-        $this->assertSame(50, $placeholder->temukan(1)['persen'] ?? null);
+        $this->assertSame(25, $placeholder->temukan(1)['persen'] ?? null);
         $this->assertNull($placeholder->temukan(999));
     }
 
@@ -71,12 +71,12 @@ class ProposalPlaceholderTest extends TestCase
     {
         $persen = array_values(ProposalPlaceholder::PROGRES);
 
-        $this->assertSame([25, 50, 75, 100], $persen);
+        $this->assertSame([10, 25, 40, 55, 70, 85, 100], $persen);
     }
 
     public function test_search_is_case_insensitive_and_matches_partial_text(): void
     {
-        $hasil = (new ProposalPlaceholder)->cari('MASJID AL');
+        $hasil = (new ProposalPlaceholder)->cari('MASJID HIKMAH');
 
         $this->assertCount(3, $hasil);
         $this->assertSame('Masjid Al-Hikmah', $hasil->first()['nama_lembaga']);

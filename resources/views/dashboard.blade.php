@@ -18,13 +18,6 @@
             return 'Rp '.number_format($nominal / 1_000_000, 0, ',', '.').' jt';
         };
 
-        $statusClass = fn (string $status): string => match ($status) {
-            'Tersalurkan', 'Disetujui' => 'is-success',
-            'Proses Pencairan' => 'is-warning',
-            'Verifikasi' => 'is-info',
-            default => 'is-neutral',
-        };
-
         $maksDanaKecamatan = max([1, ...array_values(array_map(fn (array $item): int => $item['dana'], $sebaranKecamatan))]);
     @endphp
 

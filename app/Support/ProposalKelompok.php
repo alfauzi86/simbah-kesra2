@@ -30,7 +30,7 @@ class ProposalKelompok
         ],
         'progres' => [
             'judul' => 'Progres Tahun Ini',
-            'deskripsi' => 'Proposal tahun berjalan yang sedang diproses atau sudah disetujui.',
+            'deskripsi' => 'Proposal tahun berjalan yang sedang diproses hingga tahap realisasi.',
         ],
         'mendatang' => [
             'judul' => 'Rencana 2 Tahun Mendatang',

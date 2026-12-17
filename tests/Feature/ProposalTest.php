@@ -134,7 +134,7 @@ class ProposalTest extends TestCase
             ->assertSee('Rencana 2 Tahun Mendatang')
             ->assertSee('Tahun 2026')
             ->assertSee('Realisasi 2021')
-            ->assertSee('78%')
+            ->assertSee('47%')
             ->assertSee('Rp 1.220.000.000')
             ->assertSee('Rp 150.000.000')
             ->assertSee('Rp 450.000.000')
@@ -270,7 +270,7 @@ class ProposalTest extends TestCase
 
         $this->assertTrue($grup['masuk']->every(fn (Proposal $proposal): bool => $proposal->progres === 'Berkas Masuk'));
         $this->assertTrue($grup['mendatang']->every(fn (Proposal $proposal): bool => $proposal->progres !== 'Berkas Masuk'));
-        $this->assertTrue($grup['realisasi']->every(fn (Proposal $proposal): bool => $proposal->progres === 'Disetujui'));
+        $this->assertTrue($grup['realisasi']->every(fn (Proposal $proposal): bool => $proposal->progres === 'Realisasi'));
     }
 
     public function test_progress_is_rendered_as_badge_and_accessible_bar(): void
@@ -279,13 +279,19 @@ class ProposalTest extends TestCase
             ->get('/proposal')
             ->assertOk()
             ->assertSee('Berkas Masuk')
-            ->assertSee('Verifikasi')
+            ->assertSee('Verifikasi Berkas')
             ->assertSee('Survey Lokasi')
-            ->assertSee('Disetujui')
+            ->assertSee('Diusulkan')
+            ->assertSee('NPHD')
+            ->assertSee('SPP')
+            ->assertSee('Realisasi')
             ->assertSee('role="progressbar"', false)
+            ->assertSee('aria-valuenow="10"', false)
             ->assertSee('aria-valuenow="25"', false)
-            ->assertSee('aria-valuenow="50"', false)
-            ->assertSee('aria-valuenow="75"', false)
+            ->assertSee('aria-valuenow="40"', false)
+            ->assertSee('aria-valuenow="55"', false)
+            ->assertSee('aria-valuenow="70"', false)
+            ->assertSee('aria-valuenow="85"', false)
             ->assertSee('aria-valuenow="100"', false);
     }
 
@@ -322,7 +328,7 @@ class ProposalTest extends TestCase
             ->assertSee('Jenis Lembaga')
             ->assertSee('Lembaga &amp; Kontak', false)
             ->assertSee('Ringkasan Permohonan')
-            ->assertSee('Progres Verifikasi')
+            ->assertSee('Progres Proposal')
             ->assertSee('PRP-001/KESRA/2026')
             ->assertSee('18 November 2026')
             ->assertSee('20 November 2026')
@@ -346,10 +352,15 @@ class ProposalTest extends TestCase
             ->get(route('proposal.show', $this->proposal('SKT-014/KESRA/2026')))
             ->assertOk()
             ->assertSee('role="progressbar"', false)
-            ->assertSee('aria-valuenow="50"', false)
+            ->assertSee('aria-valuenow="25"', false)
             ->assertSee('aria-current="step"', false)
             ->assertSee('Berkas Masuk')
-            ->assertSee('Disetujui');
+            ->assertSee('Verifikasi Berkas')
+            ->assertSee('Survey Lokasi')
+            ->assertSee('Diusulkan')
+            ->assertSee('NPHD')
+            ->assertSee('SPP')
+            ->assertSee('Realisasi');
     }
 
     public function test_unknown_proposal_detail_returns_not_found(): void
