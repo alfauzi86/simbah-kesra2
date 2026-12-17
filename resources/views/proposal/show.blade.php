@@ -130,6 +130,10 @@
                         </header>
 
                         <dl class="detail-fields">
+                            <div class="detail-field is-wide">
+                                <dt><i class="bi bi-building" aria-hidden="true"></i> Jenis Lembaga</dt>
+                                <dd>{{ $proposal['jenis'] }}</dd>
+                            </div>
                             <div class="detail-field">
                                 <dt><i class="bi bi-person-badge" aria-hidden="true"></i> Ketua Lembaga</dt>
                                 <dd>{{ $proposal['ketua'] }}</dd>

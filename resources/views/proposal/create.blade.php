@@ -189,6 +189,26 @@
                         </div>
 
                         <div class="form-field">
+                            <label for="jenis" class="form-label">
+                                Jenis Lembaga <span class="required-mark" aria-hidden="true">*</span>
+                            </label>
+                            <select class="form-select @error('jenis') is-invalid @enderror"
+                                    id="jenis"
+                                    name="jenis"
+                                    required>
+                                <option value="">Pilih jenis lembaga&hellip;</option>
+                                @foreach ($jenisLembaga as $jenis)
+                                    <option value="{{ $jenis }}" @selected(old('jenis') === $jenis)>
+                                        {{ $jenis }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            @error('jenis')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-field">
                             <label for="ketua" class="form-label">
                                 Ketua Lembaga <span class="required-mark" aria-hidden="true">*</span>
                             </label>
@@ -226,7 +246,7 @@
                             @enderror
                         </div>
 
-                        <div class="form-field">
+                        <div class="form-field is-wide">
                             <label for="alamat" class="form-label">
                                 Alamat <span class="required-mark" aria-hidden="true">*</span>
                             </label>
