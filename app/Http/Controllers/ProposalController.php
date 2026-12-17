@@ -58,6 +58,7 @@ class ProposalController extends Controller
     {
         return view('proposal.create', [
             'kecamatan' => $wilayah->kecamatan(),
+            'jenisLembaga' => Proposal::JENIS_LEMBAGA,
             'tanggalHariIni' => now()->toDateString(),
             'tanggal' => now()->locale('id')->translatedFormat('d F Y'),
         ]);
@@ -73,7 +74,6 @@ class ProposalController extends Controller
         try {
             $proposal = Proposal::query()->create([
                 ...$data,
-                'jenis' => 'Lembaga',
                 'progres' => 'Berkas Masuk',
             ]);
         } catch (QueryException $exception) {

@@ -22,13 +22,26 @@ class WilayahKediriService
         $tersimpan = Cache::get($kunci);
 
         if (is_array($tersimpan)) {
-            return collect($tersimpan);
+            return $this->urutkanKecamatan(collect($tersimpan));
         }
 
         $daftar = $this->ambilKecamatan();
         Cache::put($kunci, $daftar->all(), now()->addSeconds((int) config('kesra.wilayah.cache_ttl', 86400)));
 
-        return $daftar;
+        return $this->urutkanKecamatan($daftar);
+    }
+
+    /**
+     * Urutkan daftar kecamatan menurut abjad nama.
+     *
+     * @param  Collection<int, array{kode: string, nama: string}>  $daftar
+     * @return Collection<int, array{kode: string, nama: string}>
+     */
+    private function urutkanKecamatan(Collection $daftar): Collection
+    {
+        return $daftar
+            ->sortBy('nama', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
     }
 
     /**

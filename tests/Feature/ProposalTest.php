@@ -22,8 +22,8 @@ class ProposalTest extends TestCase
 
         Http::fake([
             '*districts/3506.json' => Http::response([
-                ['id' => '3506010', 'regency_id' => '3506', 'name' => 'MOJO'],
                 ['id' => '3506201', 'regency_id' => '3506', 'name' => 'NGASEM'],
+                ['id' => '3506010', 'regency_id' => '3506', 'name' => 'MOJO'],
             ], 200),
             '*villages/*' => Http::response([
                 ['id' => '3506201001', 'district_id' => '3506201', 'name' => 'NGASEM'],
@@ -61,6 +61,7 @@ class ProposalTest extends TestCase
             'tanggal_masuk' => '2026-12-03',
             'rekomendasi' => 'Drs. H. Mulyono, M.M.',
             'nama_lembaga' => 'Masjid Al-Ikhlas',
+            'jenis' => 'Masjid',
             'ketua' => 'H. Ahmad Fauzi',
             'nomor_hp' => '081234567890',
             'alamat' => 'Jl. Raya Kediri No. 10',
@@ -318,6 +319,7 @@ class ProposalTest extends TestCase
             ->assertOk()
             ->assertSee('Masjid Al-Hikmah')
             ->assertSee('Identitas Proposal')
+            ->assertSee('Jenis Lembaga')
             ->assertSee('Lembaga &amp; Kontak', false)
             ->assertSee('Ringkasan Permohonan')
             ->assertSee('Progres Verifikasi')
@@ -369,6 +371,15 @@ class ProposalTest extends TestCase
             ->assertSee('Tanggal Masuk')
             ->assertSee('Rekomendasi')
             ->assertSee('Nama Lembaga')
+            ->assertSee('Jenis Lembaga')
+            ->assertSee('Badan/Lembaga')
+            ->assertSee('Masjid')
+            ->assertSee('Musholla')
+            ->assertSee('Gereja')
+            ->assertSee('Pura')
+            ->assertSee('Ponpes')
+            ->assertSee('LPQ')
+            ->assertSee('Vihara')
             ->assertSee('Ketua Lembaga')
             ->assertSee('Nomor HP')
             ->assertSee('Alamat')
@@ -380,7 +391,10 @@ class ProposalTest extends TestCase
             ->assertSee('Penerima')
             ->assertSee('Nomor Rekening Bank Jatim')
             ->assertSee('Opsional')
-            ->assertSee('Ngasem')
+            ->assertSeeInOrder([
+                '<option value="Mojo"',
+                '<option value="Ngasem"',
+            ], false)
             ->assertSee('Simpan Proposal');
     }
 
@@ -401,6 +415,7 @@ class ProposalTest extends TestCase
         $this->assertDatabaseHas('proposals', [
             'nomor_skt_ijop' => 'SKT-099/KESRA/2026',
             'nama_lembaga' => 'Masjid Al-Ikhlas',
+            'jenis' => 'Masjid',
             'nilai_rab' => 12500000,
             'nomor_hp' => null,
             'nomor_rekening_bank_jatim' => null,
@@ -456,6 +471,49 @@ class ProposalTest extends TestCase
             ->assertSessionHasErrors([
                 'nomor_skt_ijop' => 'Nomor SKT/IJOP wajib diisi.',
             ]);
+    }
+
+    public function test_jenis_lembaga_is_required_and_must_be_an_available_option(): void
+    {
+        $admin = $this->createAdmin();
+
+        $this->actingAs($admin)
+            ->from('/proposal/create')
+            ->post('/proposal', $this->validProposalData(['jenis' => '']))
+            ->assertSessionHasErrors([
+                'jenis' => 'Jenis lembaga wajib dipilih.',
+            ]);
+
+        $this->actingAs($admin)
+            ->from('/proposal/create')
+            ->post('/proposal', $this->validProposalData(['jenis' => 'Organisasi']))
+            ->assertSessionHasErrors([
+                'jenis' => 'Jenis lembaga yang dipilih tidak tersedia.',
+            ]);
+
+        $this->assertDatabaseMissing('proposals', [
+            'nomor_skt_ijop' => 'SKT-099/KESRA/2026',
+        ]);
+    }
+
+    public function test_stored_proposal_saves_selected_jenis_lembaga(): void
+    {
+        $admin = $this->createAdmin();
+
+        $this->actingAs($admin)
+            ->post('/proposal', $this->validProposalData(['jenis' => 'Ponpes']))
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('proposals', [
+            'nomor_skt_ijop' => 'SKT-099/KESRA/2026',
+            'jenis' => 'Ponpes',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('proposal.show', $this->proposal('SKT-099/KESRA/2026')))
+            ->assertOk()
+            ->assertSee('Jenis Lembaga')
+            ->assertSee('Ponpes');
     }
 
     public function test_nomor_skt_ijop_check_endpoint_returns_registered_institution(): void

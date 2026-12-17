@@ -43,6 +43,22 @@ class Proposal extends Model
     ];
 
     /**
+     * Pilihan jenis lembaga pemohon hibah.
+     *
+     * @var array<int, string>
+     */
+    public const JENIS_LEMBAGA = [
+        'Badan/Lembaga',
+        'Masjid',
+        'Musholla',
+        'Gereja',
+        'Pura',
+        'Ponpes',
+        'LPQ',
+        'Vihara',
+    ];
+
+    /**
      * Nomor SKT/IJOP dipakai sebagai primary key bertipe string.
      *
      * @var string
