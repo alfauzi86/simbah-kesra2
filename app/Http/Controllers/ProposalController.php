@@ -59,6 +59,8 @@ class ProposalController extends Controller
         return view('proposal.create', [
             'kecamatan' => $wilayah->kecamatan(),
             'jenisLembaga' => Proposal::JENIS_LEMBAGA,
+            'tahunAwal' => ProposalKelompok::TAHUN_AWAL,
+            'tahunBerjalan' => (int) now()->year,
             'tanggalHariIni' => now()->toDateString(),
             'tanggal' => now()->locale('id')->translatedFormat('d F Y'),
         ]);

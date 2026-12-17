@@ -1,0 +1,206 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Proposal;
+use App\Rules\NomorSktUnik;
+use App\Services\WilayahKediriService;
+use Illuminate\Validation\Rule;
+
+/**
+ * Aturan validasi dan normalisasi data proposal yang dipakai bersama oleh
+ * formulir input tunggal dan fitur input massal.
+ */
+class AturanProposal
+{
+    /**
+     * Label kolom untuk berkas impor dan tampilan pesan kesalahan.
+     *
+     * @var array<string, string>
+     */
+    public const LABEL_KOLOM = [
+        'nomor_skt_ijop' => 'Nomor SKT/IJOP',
+        'nomor_proposal' => 'Nomor Proposal',
+        'tanggal_proposal' => 'Tanggal Proposal',
+        'tanggal_masuk' => 'Tanggal Masuk',
+        'rekomendasi' => 'Rekomendasi',
+        'nama_lembaga' => 'Nama Lembaga',
+        'jenis' => 'Jenis Lembaga',
+        'ketua' => 'Ketua Lembaga',
+        'nomor_hp' => 'Nomor HP',
+        'alamat' => 'Alamat',
+        'kecamatan' => 'Kecamatan',
+        'desa' => 'Desa',
+        'nilai_rab' => 'Nilai RAB',
+        'peruntukan' => 'Peruntukan',
+        'pengirim' => 'Pengirim',
+        'penerima' => 'Penerima',
+        'nomor_rekening_bank_jatim' => 'Nomor Rekening Bank Jatim',
+    ];
+
+    /**
+     * Kolom teks yang perlu dirapikan sebelum divalidasi.
+     *
+     * @var array<int, string>
+     */
+    private const FIELD_TEKS = [
+        'nomor_proposal',
+        'rekomendasi',
+        'nama_lembaga',
+        'jenis',
+        'ketua',
+        'alamat',
+        'kecamatan',
+        'desa',
+        'peruntukan',
+        'pengirim',
+        'penerima',
+    ];
+
+    /**
+     * Rapikan nilai masukan sebelum divalidasi dan disimpan.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function normalisasi(array $data): array
+    {
+        $hasil = [];
+
+        foreach (self::FIELD_TEKS as $field) {
+            $nilai = $data[$field] ?? null;
+            $hasil[$field] = is_string($nilai) ? trim($nilai) : $nilai;
+        }
+
+        $hasil['nomor_skt_ijop'] = Proposal::normalisasiNomor((string) ($data['nomor_skt_ijop'] ?? ''));
+
+        $nilaiRab = preg_replace('/\D+/', '', (string) ($data['nilai_rab'] ?? ''));
+        $hasil['nilai_rab'] = $nilaiRab === '' ? null : (int) $nilaiRab;
+
+        $nomorHp = preg_replace('/\D+/', '', (string) ($data['nomor_hp'] ?? ''));
+
+        if (str_starts_with($nomorHp, '62')) {
+            $nomorHp = '0'.substr($nomorHp, 2);
+        } elseif (preg_match('/^8[0-9]{8,12}$/', $nomorHp) === 1) {
+            $nomorHp = '0'.$nomorHp;
+        }
+
+        $hasil['nomor_hp'] = $nomorHp === '' ? null : $nomorHp;
+
+        $nomorRekening = preg_replace('/\D+/', '', (string) ($data['nomor_rekening_bank_jatim'] ?? ''));
+        $hasil['nomor_rekening_bank_jatim'] = $nomorRekening === '' ? null : $nomorRekening;
+
+        return array_merge($data, $hasil);
+    }
+
+    /**
+     * Aturan validasi proposal.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function rules(): array
+    {
+        $daftarKecamatan = app(WilayahKediriService::class)
+            ->kecamatan()
+            ->pluck('nama')
+            ->all();
+
+        return [
+            'nomor_skt_ijop' => [
+                'required',
+                'string',
+                'max:100',
+                'regex:/^[A-Z0-9][A-Z0-9\s\/.\-]*$/',
+                new NomorSktUnik,
+            ],
+            'nomor_proposal' => ['required', 'string', 'max:100'],
+            'tanggal_proposal' => ['required', 'date'],
+            'tanggal_masuk' => ['required', 'date'],
+            'rekomendasi' => ['required', 'string', 'max:150'],
+            'nama_lembaga' => ['required', 'string', 'max:150'],
+            'jenis' => ['required', 'string', Rule::in(Proposal::JENIS_LEMBAGA)],
+            'ketua' => ['required', 'string', 'max:150'],
+            'nomor_hp' => ['nullable', 'string', 'max:20', 'regex:/^08[0-9]{8,13}$/'],
+            'alamat' => ['required', 'string', 'max:255'],
+            'kecamatan' => ['required', 'string', 'max:100', Rule::in($daftarKecamatan)],
+            'desa' => ['required', 'string', 'max:100'],
+            'nilai_rab' => ['required', 'integer', 'min:1', 'max:999999999999'],
+            'peruntukan' => ['required', 'string', 'max:255'],
+            'pengirim' => ['required', 'string', 'max:150'],
+            'penerima' => ['required', 'string', 'max:150'],
+            'nomor_rekening_bank_jatim' => ['nullable', 'string', 'max:50', 'regex:/^[0-9]{5,30}$/'],
+        ];
+    }
+
+    /**
+     * Pesan validasi dalam bahasa Indonesia.
+     *
+     * @return array<string, string>
+     */
+    public static function messages(): array
+    {
+        return [
+            'nomor_skt_ijop.required' => 'Nomor SKT/IJOP wajib diisi.',
+            'nomor_skt_ijop.max' => 'Nomor SKT/IJOP terlalu panjang.',
+            'nomor_skt_ijop.regex' => 'Nomor SKT/IJOP hanya boleh berisi huruf, angka, spasi, garis miring, titik, dan tanda hubung.',
+            'nomor_proposal.required' => 'Nomor proposal wajib diisi.',
+            'tanggal_proposal.required' => 'Tanggal proposal wajib diisi.',
+            'tanggal_proposal.date' => 'Tanggal proposal tidak valid.',
+            'tanggal_masuk.required' => 'Tanggal masuk wajib diisi.',
+            'tanggal_masuk.date' => 'Tanggal masuk tidak valid.',
+            'rekomendasi.required' => 'Nama pemberi rekomendasi wajib diisi.',
+            'nama_lembaga.required' => 'Nama lembaga wajib diisi.',
+            'jenis.required' => 'Jenis lembaga wajib dipilih.',
+            'jenis.in' => 'Jenis lembaga yang dipilih tidak tersedia.',
+            'ketua.required' => 'Nama ketua lembaga wajib diisi.',
+            'nomor_hp.regex' => 'Nomor HP harus berupa nomor Indonesia yang valid, contoh 0812 3456 7890.',
+            'alamat.required' => 'Alamat wajib diisi.',
+            'kecamatan.required' => 'Kecamatan wajib dipilih.',
+            'kecamatan.in' => 'Pilih kecamatan yang tersedia di Kabupaten Kediri.',
+            'desa.required' => 'Desa wajib diisi.',
+            'nilai_rab.required' => 'Nilai RAB wajib diisi.',
+            'nilai_rab.integer' => 'Nilai RAB harus berupa angka.',
+            'nilai_rab.min' => 'Nilai RAB harus lebih dari nol.',
+            'peruntukan.required' => 'Peruntukan wajib diisi.',
+            'pengirim.required' => 'Nama pengirim wajib diisi.',
+            'penerima.required' => 'Nama penerima wajib diisi.',
+            'nomor_rekening_bank_jatim.regex' => 'Nomor rekening Bank Jatim hanya boleh berisi angka.',
+        ];
+    }
+
+    /**
+     * Nama atribut yang ramah saat ditampilkan pada pesan kesalahan.
+     *
+     * @return array<string, string>
+     */
+    public static function attributes(): array
+    {
+        return [
+            'nomor_skt_ijop' => 'nomor SKT/IJOP',
+            'nomor_proposal' => 'nomor proposal',
+            'tanggal_proposal' => 'tanggal proposal',
+            'tanggal_masuk' => 'tanggal masuk',
+            'rekomendasi' => 'rekomendasi',
+            'nama_lembaga' => 'nama lembaga',
+            'jenis' => 'jenis lembaga',
+            'ketua' => 'ketua lembaga',
+            'nomor_hp' => 'nomor HP',
+            'alamat' => 'alamat',
+            'kecamatan' => 'kecamatan',
+            'desa' => 'desa',
+            'nilai_rab' => 'nilai RAB',
+            'peruntukan' => 'peruntukan',
+            'pengirim' => 'pengirim',
+            'penerima' => 'penerima',
+            'nomor_rekening_bank_jatim' => 'nomor rekening Bank Jatim',
+        ];
+    }
+
+    /**
+     * Label kolom berdasarkan nama field.
+     */
+    public static function label(string $field): string
+    {
+        return self::LABEL_KOLOM[$field] ?? $field;
+    }
+}

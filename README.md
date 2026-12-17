@@ -6,7 +6,7 @@ Aplikasi berbasis **Laravel 13**, **Bootstrap 5.3**, dan **MySQL** untuk pengelo
 
 ## Kebutuhan
 
-- PHP 8.3+ dengan ekstensi `pdo_mysql`, `openssl`, `mbstring`, `fileinfo`, `tokenizer`, `xml`, `ctype`
+- PHP 8.3+ dengan ekstensi `pdo_mysql`, `openssl`, `mbstring`, `fileinfo`, `tokenizer`, `xml`, `ctype`, `zip`
 - Composer 2
 - MySQL 8
 - Koneksi internet untuk memuat Bootstrap dan ikon dari CDN
@@ -132,6 +132,20 @@ Ketentuan penting:
 
 Daftar kecamatan Kabupaten Kediri diambil dari API wilayah Indonesia (`emsifa.com`, kode wilayah `3506`) dan disimpan dalam cache. Saat kecamatan dipilih, daftar desa dimuat melalui endpoint `/wilayah/desa/{kode}`. Field desa memakai kombinasi pilihan dan input bebas, sehingga admin tetap dapat mengetik nama desa di luar daftar API.
 
+### Input massal proposal
+
+Tombol **Input Massal** di header halaman Input Proposal membuka dialog untuk mengunggah banyak proposal sekaligus dari berkas **`.xlsx`** atau **`.csv`** (maksimal 5 MB dan 1.000 baris data).
+
+- **Tahun Proposal** wajib dipilih (2021 sampai tahun berjalan). Tahun terpilih menggantikan tahun pada `tanggal_proposal` dan `tanggal_masuk`, sedangkan bulan dan hari dipertahankan dari berkas, sehingga semua data masuk ke kelompok tahun yang dipilih.
+- Kolom berkas sama dengan formulir input tunggal. Header dapat berupa label kolom (misalnya `Nomor SKT/IJOP`) atau nama field database (`nomor_skt_ijop`), tidak peka huruf besar/kecil, dan urutan kolom bebas. CSV mendukung pemisah `,`, `;`, atau tab serta UTF-8 BOM.
+- Tanggal menerima format `YYYY-MM-DD`, `DD/MM/YYYY`, `DD-MM-YYYY`, atau serial tanggal Excel. `Nilai RAB` menerima angka maupun teks seperti `Rp 25.000.000`.
+- Tersedia tautan **Template XLSX** dan **Template CSV** (berisi baris header) pada dialog impor.
+- Normalisasi mengikuti formulir: nomor SKT/IJOP huruf besar, nomor HP `62…` menjadi `08…`, nomor rekening hanya angka, dan teks di-*trim*.
+- Validasi setiap baris memakai aturan yang sama dengan formulir input tunggal, termasuk keunikan `nomor_skt_ijop` terhadap database dan antar-baris di dalam berkas.
+- Impor bersifat **all-or-nothing**: bila ada satu kesalahan, tidak ada baris yang disimpan dan daftar kesalahan per baris/kolom ditampilkan pada dialog. Jika berhasil, seluruh proposal disimpan dengan progres **Berkas Masuk** dan pengguna diarahkan ke halaman Data Proposal dengan pesan jumlah proposal yang diimpor.
+
+Aturan bersama berada di `app/Support/AturanProposal.php`, pembacaan/penulisan berkas di `app/Services/ProposalImportService.php`, dan route `POST /proposal/import` serta `GET /proposal/import/template/{format}` dilindungi middleware `auth`.
+
 ### Pencarian proposal
 
 Kotak pencarian di atas daftar mengirim parameter `q` secara *server-side* (`/proposal?q=...`), sehingga hasil dapat di-refresh dan dibagikan lewat URL. Pencarian:
@@ -146,16 +160,21 @@ Logika pencarian berada pada scope `Proposal::cari()` dan dijalankan sebagai que
 ## Struktur utama
 
 ```
+app/Exceptions/ProposalImportException.php
 app/Http/Controllers/Auth/LoginController.php
 app/Http/Controllers/DashboardController.php
 app/Http/Controllers/ProposalController.php
+app/Http/Controllers/ProposalImportController.php
 app/Http/Controllers/WilayahController.php
 app/Http/Requests/Auth/LoginRequest.php
+app/Http/Requests/ImportProposalRequest.php
 app/Http/Requests/StoreProposalRequest.php
 app/Models/Proposal.php
 app/Models/User.php
 app/Rules/NomorSktUnik.php
+app/Services/ProposalImportService.php
 app/Services/WilayahKediriService.php
+app/Support/AturanProposal.php
 app/Support/ProposalKelompok.php
 app/Support/ProposalPlaceholder.php
 app/Support/RingkasanProposal.php
@@ -178,6 +197,7 @@ resources/views/proposal/show.blade.php
 tests/Feature/Auth/LoginTest.php
 tests/Feature/DashboardTest.php
 tests/Feature/NavigationTest.php
+tests/Feature/ProposalImportTest.php
 tests/Feature/ProposalTest.php
 tests/Feature/WilayahTest.php
 tests/Unit/ProposalKelompokTest.php

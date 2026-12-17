@@ -1,0 +1,445 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Proposal;
+use App\Models\User;
+use App\Support\AturanProposal;
+use Database\Seeders\ProposalSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx as XlsxWriter;
+use Tests\TestCase;
+
+class ProposalImportTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(ProposalSeeder::class);
+
+        Http::fake([
+            '*districts/3506.json' => Http::response([
+                ['id' => '3506201', 'regency_id' => '3506', 'name' => 'NGASEM'],
+                ['id' => '3506010', 'regency_id' => '3506', 'name' => 'MOJO'],
+            ], 200),
+            '*villages/*' => Http::response([
+                ['id' => '3506201001', 'district_id' => '3506201', 'name' => 'NGASEM'],
+            ], 200),
+        ]);
+    }
+
+    private function createAdmin(): User
+    {
+        return User::create([
+            'name' => 'Administrator',
+            'username' => 'admin@kesra',
+            'password' => 'hibah@kesra86',
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function dataValid(array $overrides = []): array
+    {
+        return [
+            'nomor_skt_ijop' => 'SKT-201/KESRA/2023',
+            'nomor_proposal' => 'PRP-201/KESRA/2023',
+            'tanggal_proposal' => '2024-02-15',
+            'tanggal_masuk' => '2024-02-20',
+            'rekomendasi' => 'Drs. H. Mulyono, M.M.',
+            'nama_lembaga' => 'Masjid Al-Ikhlas',
+            'jenis' => 'Masjid',
+            'ketua' => 'H. Ahmad Fauzi',
+            'nomor_hp' => '081234567890',
+            'alamat' => 'Jl. Raya Kediri No. 10',
+            'kecamatan' => 'Ngasem',
+            'desa' => 'Ngasem',
+            'nilai_rab' => 'Rp 25.000.000',
+            'peruntukan' => 'Renovasi ruang utama',
+            'pengirim' => 'Ahmad Fauzi',
+            'penerima' => 'Rina Kusumawardani',
+            'nomor_rekening_bank_jatim' => '001234567890',
+            ...$overrides,
+        ];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $daftar
+     */
+    private function csvFile(array $daftar, string $nama = 'proposal.csv', string $pemisah = ';'): UploadedFile
+    {
+        $fields = array_keys(AturanProposal::LABEL_KOLOM);
+        $lines = [array_values(AturanProposal::LABEL_KOLOM)];
+
+        foreach ($daftar as $row) {
+            $baris = [];
+
+            foreach ($fields as $field) {
+                $baris[] = $row[$field] ?? '';
+            }
+
+            $lines[] = $baris;
+        }
+
+        $content = "\xEF\xBB\xBF";
+
+        foreach ($lines as $line) {
+            $handle = fopen('php://temp', 'r+');
+            fputcsv($handle, $line, $pemisah, '"', '', "\r\n");
+            rewind($handle);
+            $content .= stream_get_contents($handle);
+            fclose($handle);
+        }
+
+        $path = tempnam(sys_get_temp_dir(), 'import-csv-');
+        file_put_contents($path, $content);
+
+        return new UploadedFile($path, $nama, 'text/csv', null, true);
+    }
+
+    /**
+     * @param  array<int, array<int, mixed>>  $baris
+     */
+    private function xlsxFile(array $baris, string $nama = 'proposal.xlsx'): UploadedFile
+    {
+        $spreadsheet = new Spreadsheet;
+        $spreadsheet->getActiveSheet()->fromArray($baris, null, 'A1');
+
+        $path = tempnam(sys_get_temp_dir(), 'import-xlsx-');
+        (new XlsxWriter($spreadsheet))->save($path);
+        $spreadsheet->disconnectWorksheets();
+
+        return new UploadedFile(
+            $path,
+            $nama,
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            null,
+            true,
+        );
+    }
+
+    public function test_create_page_shows_bulk_import_button_and_dialog(): void
+    {
+        $this->actingAs($this->createAdmin())
+            ->get('/proposal/create')
+            ->assertOk()
+            ->assertSee('Input Massal')
+            ->assertSee('id="importModal"', false)
+            ->assertSee('id="bukaImportMassal"', false)
+            ->assertSee(route('proposal.import'), false)
+            ->assertSee('name="tahun"', false)
+            ->assertSee('value="2021"', false)
+            ->assertSee('value="'.now()->year.'"', false)
+            ->assertSee('accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"', false)
+            ->assertSee(route('proposal.import.template', ['format' => 'xlsx']), false)
+            ->assertSee(route('proposal.import.template', ['format' => 'csv']), false);
+    }
+
+    public function test_import_templates_can_be_downloaded(): void
+    {
+        $admin = $this->createAdmin();
+
+        $csv = $this->actingAs($admin)->get(route('proposal.import.template', ['format' => 'csv']));
+        $csv->assertOk()
+            ->assertHeader('content-disposition', 'attachment; filename="template-import-proposal.csv"');
+        $this->assertStringContainsString('Nomor SKT/IJOP', $csv->getContent());
+        $this->assertStringContainsString('Nomor Rekening Bank Jatim', $csv->getContent());
+
+        $xlsx = $this->actingAs($admin)->get(route('proposal.import.template', ['format' => 'xlsx']));
+        $xlsx->assertOk()
+            ->assertHeader('content-disposition', 'attachment; filename="template-import-proposal.xlsx"');
+        $this->assertStringStartsWith('PK', $xlsx->getContent());
+
+        $path = tempnam(sys_get_temp_dir(), 'template-test-');
+        file_put_contents($path, $xlsx->getContent());
+
+        try {
+            $spreadsheet = IOFactory::load($path);
+            $sheet = $spreadsheet->getActiveSheet();
+            $this->assertSame('Nomor SKT/IJOP', $sheet->getCell('A1')->getValue());
+            $this->assertSame('Nomor Rekening Bank Jatim', $sheet->getCell('Q1')->getValue());
+            $spreadsheet->disconnectWorksheets();
+        } finally {
+            unlink($path);
+        }
+    }
+
+    public function test_csv_import_stores_proposals_for_selected_year_and_normalizes_values(): void
+    {
+        $admin = $this->createAdmin();
+        $sebelum = Proposal::query()->count();
+
+        $berkas = $this->csvFile([
+            $this->dataValid([
+                'nomor_skt_ijop' => 'skt-201/kesra/2023',
+                'nomor_proposal' => 'PRP-201/KESRA/2023',
+                'jenis' => 'Ponpes',
+                'nomor_hp' => '+62 812-3456-7890',
+                'nilai_rab' => 'Rp 25.000.000',
+                'nomor_rekening_bank_jatim' => '0012 3456 7890',
+            ]),
+            $this->dataValid([
+                'nomor_skt_ijop' => 'SKT-202/KESRA/2023',
+                'nomor_proposal' => 'PRP-202/KESRA/2023',
+                'nama_lembaga' => 'Musholla Nurul Huda',
+                'jenis' => 'Musholla',
+                'nomor_hp' => '',
+                'nilai_rab' => '15.000.000',
+                'nomor_rekening_bank_jatim' => '',
+            ]),
+        ]);
+
+        $this->actingAs($admin)
+            ->post('/proposal/import', [
+                'tahun' => 2023,
+                'file' => $berkas,
+            ])
+            ->assertRedirect(route('proposal.index'))
+            ->assertSessionHas('status', 'Berhasil mengimpor 2 proposal untuk tahun 2023.');
+
+        $this->assertDatabaseCount('proposals', $sebelum + 2);
+        $this->assertDatabaseHas('proposals', [
+            'nomor_skt_ijop' => 'SKT-201/KESRA/2023',
+            'tanggal_proposal' => '2023-02-15 00:00:00',
+            'tanggal_masuk' => '2023-02-20 00:00:00',
+            'nama_lembaga' => 'Masjid Al-Ikhlas',
+            'jenis' => 'Ponpes',
+            'nomor_hp' => '081234567890',
+            'nilai_rab' => 25000000,
+            'nomor_rekening_bank_jatim' => '001234567890',
+            'progres' => 'Berkas Masuk',
+        ]);
+        $this->assertDatabaseHas('proposals', [
+            'nomor_skt_ijop' => 'SKT-202/KESRA/2023',
+            'tanggal_proposal' => '2023-02-15 00:00:00',
+            'nilai_rab' => 15000000,
+            'nomor_hp' => null,
+            'nomor_rekening_bank_jatim' => null,
+            'progres' => 'Berkas Masuk',
+        ]);
+        $this->assertNotNull(Proposal::query()->where('nomor_skt_ijop', 'SKT-201/KESRA/2023')->value('slug'));
+    }
+
+    public function test_xlsx_import_stores_proposal_with_excel_date_and_numeric_rab(): void
+    {
+        $admin = $this->createAdmin();
+        $fields = array_keys(AturanProposal::LABEL_KOLOM);
+        $data = $this->dataValid([
+            'nomor_skt_ijop' => 'SKT-301/KESRA/2024',
+            'nomor_proposal' => 'PRP-301/KESRA/2024',
+            'nama_lembaga' => 'Pondok Pesantren Al-Falah',
+            'jenis' => 'Ponpes',
+            'tanggal_proposal' => ExcelDate::PHPToExcel(new \DateTime('2025-05-10')),
+            'tanggal_masuk' => '20/05/2025',
+            'nilai_rab' => 150000000,
+        ]);
+
+        $baris = [array_values(AturanProposal::LABEL_KOLOM)];
+
+        foreach ($fields as $field) {
+            $baris[1][] = $data[$field];
+        }
+
+        $this->actingAs($admin)
+            ->post('/proposal/import', [
+                'tahun' => 2024,
+                'file' => $this->xlsxFile($baris),
+            ])
+            ->assertRedirect(route('proposal.index'))
+            ->assertSessionHas('status', 'Berhasil mengimpor 1 proposal untuk tahun 2024.');
+
+        $this->assertDatabaseHas('proposals', [
+            'nomor_skt_ijop' => 'SKT-301/KESRA/2024',
+            'tanggal_proposal' => '2024-05-10 00:00:00',
+            'tanggal_masuk' => '2024-05-20 00:00:00',
+            'nilai_rab' => 150000000,
+            'jenis' => 'Ponpes',
+            'progres' => 'Berkas Masuk',
+        ]);
+    }
+
+    public function test_import_rejects_year_outside_allowed_range_and_invalid_file_extension(): void
+    {
+        $admin = $this->createAdmin();
+        $berkas = $this->csvFile([$this->dataValid()]);
+
+        $this->actingAs($admin)
+            ->from('/proposal/create')
+            ->post('/proposal/import', [
+                'tahun' => 2020,
+                'file' => $berkas,
+            ])
+            ->assertRedirect('/proposal/create')
+            ->assertSessionHasErrors('tahun');
+
+        $this->assertDatabaseMissing('proposals', [
+            'nomor_skt_ijop' => 'SKT-201/KESRA/2023',
+        ]);
+
+        $path = tempnam(sys_get_temp_dir(), 'import-txt-');
+        file_put_contents($path, 'bukan berkas impor');
+        $fileTxt = new UploadedFile($path, 'proposal.txt', 'text/plain', null, true);
+
+        $this->actingAs($admin)
+            ->from('/proposal/create')
+            ->post('/proposal/import', [
+                'tahun' => now()->year,
+                'file' => $fileTxt,
+            ])
+            ->assertRedirect('/proposal/create')
+            ->assertSessionHasErrors('file');
+
+        $this->assertDatabaseMissing('proposals', [
+            'nomor_skt_ijop' => 'SKT-201/KESRA/2023',
+        ]);
+    }
+
+    public function test_import_validates_all_rows_and_saves_nothing_when_any_row_is_invalid(): void
+    {
+        $admin = $this->createAdmin();
+
+        $berkas = $this->csvFile([
+            $this->dataValid([
+                'nomor_skt_ijop' => 'SKT-401/KESRA/2023',
+                'nomor_proposal' => 'PRP-401/KESRA/2023',
+            ]),
+            $this->dataValid([
+                'nomor_skt_ijop' => 'SKT-402/KESRA/2023',
+                'nomor_proposal' => 'PRP-402/KESRA/2023',
+                'nama_lembaga' => '',
+                'jenis' => 'Organisasi',
+                'kecamatan' => 'Tidak Ada',
+            ]),
+        ]);
+
+        $response = $this->actingAs($admin)
+            ->from('/proposal/create')
+            ->post('/proposal/import', [
+                'tahun' => 2023,
+                'file' => $berkas,
+            ]);
+
+        $response->assertRedirect('/proposal/create')
+            ->assertSessionHas('import_errors');
+
+        $errors = session('import_errors');
+        $gabungan = implode("\n", $errors);
+
+        $this->assertStringContainsString('Baris 3 (Nama Lembaga): Nama lembaga wajib diisi.', $gabungan);
+        $this->assertStringContainsString('Jenis lembaga yang dipilih tidak tersedia.', $gabungan);
+        $this->assertStringContainsString('Pilih kecamatan yang tersedia di Kabupaten Kediri.', $gabungan);
+        $this->assertDatabaseMissing('proposals', ['nomor_skt_ijop' => 'SKT-401/KESRA/2023']);
+        $this->assertDatabaseMissing('proposals', ['nomor_skt_ijop' => 'SKT-402/KESRA/2023']);
+    }
+
+    public function test_import_rejects_duplicate_skt_within_file_or_database(): void
+    {
+        $admin = $this->createAdmin();
+
+        $berkas = $this->csvFile([
+            $this->dataValid([
+                'nomor_skt_ijop' => 'skt-501/kesra/2023',
+                'nomor_proposal' => 'PRP-501/KESRA/2023',
+            ]),
+            $this->dataValid([
+                'nomor_skt_ijop' => 'SKT-501/KESRA/2023',
+                'nomor_proposal' => 'PRP-502/KESRA/2023',
+            ]),
+        ]);
+
+        $this->actingAs($admin)
+            ->from('/proposal/create')
+            ->post('/proposal/import', [
+                'tahun' => 2023,
+                'file' => $berkas,
+            ])
+            ->assertSessionHas('import_errors');
+
+        $this->assertStringContainsString(
+            'duplikat dengan baris 2 di dalam berkas',
+            implode("\n", session('import_errors')),
+        );
+        $this->assertDatabaseMissing('proposals', ['nomor_skt_ijop' => 'SKT-501/KESRA/2023']);
+
+        $berkasDb = $this->csvFile([
+            $this->dataValid([
+                'nomor_skt_ijop' => 'SKT-014/KESRA/2026',
+                'nomor_proposal' => 'PRP-503/KESRA/2023',
+            ]),
+        ]);
+
+        $this->actingAs($admin)
+            ->from('/proposal/create')
+            ->post('/proposal/import', [
+                'tahun' => 2023,
+                'file' => $berkasDb,
+            ])
+            ->assertSessionHas('import_errors');
+
+        $this->assertStringContainsString(
+            "Nomor SKT/IJOP sudah terdaftar dengan 'Masjid Al-Hikmah'.",
+            implode("\n", session('import_errors')),
+        );
+    }
+
+    public function test_import_rejects_file_with_missing_required_columns_or_no_data(): void
+    {
+        $admin = $this->createAdmin();
+
+        $lengkap = array_values(AturanProposal::LABEL_KOLOM);
+        $kolomSatu = array_search('Nomor SKT/IJOP', $lengkap, true);
+        $kolomDua = array_search('Nama Lembaga', $lengkap, true);
+
+        $path = tempnam(sys_get_temp_dir(), 'import-header-');
+        file_put_contents($path, "Nomor SKT/IJOP;Nama Lembaga\r\nSKT-601/KESRA/2023;Masjid Al-Falah\r\n");
+        $berkas = new UploadedFile($path, 'kolom-kurang.csv', 'text/csv', null, true);
+
+        $this->assertNotFalse($kolomSatu);
+        $this->assertNotFalse($kolomDua);
+
+        $this->actingAs($admin)
+            ->from('/proposal/create')
+            ->post('/proposal/import', [
+                'tahun' => 2023,
+                'file' => $berkas,
+            ])
+            ->assertSessionHas('import_errors');
+
+        $this->assertStringContainsString(
+            'Kolom wajib tidak ditemukan',
+            implode("\n", session('import_errors')),
+        );
+        $this->assertDatabaseMissing('proposals', ['nomor_skt_ijop' => 'SKT-601/KESRA/2023']);
+
+        $berkasKosong = $this->csvFile([]);
+
+        $this->actingAs($admin)
+            ->from('/proposal/create')
+            ->post('/proposal/import', [
+                'tahun' => 2023,
+                'file' => $berkasKosong,
+            ])
+            ->assertSessionHas('import_errors');
+
+        $this->assertStringContainsString(
+            'Berkas tidak memiliki baris data proposal',
+            implode("\n", session('import_errors')),
+        );
+    }
+
+    public function test_guest_cannot_import_or_download_template(): void
+    {
+        $this->post('/proposal/import', [])->assertRedirect('/login');
+        $this->get(route('proposal.import.template', ['format' => 'csv']))->assertRedirect('/login');
+    }
+}

@@ -11,6 +11,8 @@
     @php
         $nilaiRabLama = preg_replace('/\D/', '', (string) old('nilai_rab'));
         $nilaiRabTampil = $nilaiRabLama === '' ? '' : number_format((int) $nilaiRabLama, 0, ',', '.');
+        $importErrors = session('import_errors', []);
+        $importTerbuka = old('_form') === 'import' && ($errors->any() || $importErrors !== []);
     @endphp
 
     <div class="page-shell proposal-form-shell">
@@ -32,13 +34,147 @@
                         <span class="required-mark" aria-hidden="true">*</span> wajib diisi.
                     </p>
                 </div>
-                <a class="back-link" href="{{ route('proposal.index') }}">
-                    <i class="bi bi-arrow-left" aria-hidden="true"></i>
-                    Kembali ke Data Proposal
-                </a>
+                <div class="form-head-actions">
+                    <button type="button" class="btn-input-massal" id="bukaImportMassal"
+                            aria-haspopup="dialog" aria-controls="importModal">
+                        <i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i>
+                        Input Massal
+                    </button>
+                    <a class="back-link" href="{{ route('proposal.index') }}">
+                        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                        Kembali ke Data Proposal
+                    </a>
+                </div>
             </header>
 
-            @if ($errors->any())
+            <div class="import-modal" id="importModal" @if (! $importTerbuka) hidden @endif>
+                <div class="import-backdrop" data-tutup-import></div>
+                <div class="import-dialog" role="dialog" aria-modal="true"
+                     aria-labelledby="importTitle" aria-describedby="importDesc" tabindex="-1">
+                    <header class="import-head">
+                        <span class="import-head-icon" aria-hidden="true">
+                            <i class="bi bi-file-earmark-spreadsheet"></i>
+                        </span>
+                        <div>
+                            <h2 id="importTitle">Input Massal Proposal</h2>
+                            <p id="importDesc">Unggah berkas <strong>.xlsx</strong> atau <strong>.csv</strong> berisi banyak proposal sekaligus.</p>
+                        </div>
+                        <button type="button" class="import-close" data-tutup-import aria-label="Tutup dialog">
+                            <i class="bi bi-x-lg" aria-hidden="true"></i>
+                        </button>
+                    </header>
+
+                    <form class="import-form" id="formImportProposal" method="POST"
+                          action="{{ route('proposal.import') }}" enctype="multipart/form-data" novalidate>
+                        @csrf
+                        <input type="hidden" name="_form" value="import">
+
+                        @if ($importErrors !== [])
+                            <div class="form-alert is-error import-errors" role="alert">
+                                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                                <div>
+                                    <strong>Impor gagal. Perbaiki kesalahan berikut:</strong>
+                                    <ul>
+                                        @foreach ($importErrors as $importError)
+                                            <li>{{ $importError }}</li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            </div>
+                        @endif
+
+                        @if ($errors->any() && old('_form') === 'import')
+                            <div class="form-alert is-error import-errors" role="alert">
+                                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                                <div>
+                                    <strong>Periksa kembali data impor.</strong>
+                                    <ul>
+                                        @foreach ($errors->all() as $error)
+                                            <li>{{ $error }}</li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            </div>
+                        @endif
+
+                        <div class="import-field">
+                            <label for="import_tahun" class="form-label">
+                                Tahun Proposal <span class="required-mark" aria-hidden="true">*</span>
+                            </label>
+                            <select class="form-select @error('tahun') is-invalid @enderror"
+                                    id="import_tahun" name="tahun" required>
+                                @foreach (range($tahunBerjalan, $tahunAwal) as $tahunItem)
+                                    <option value="{{ $tahunItem }}" @selected((string) old('tahun', $tahunBerjalan) === (string) $tahunItem)>
+                                        Tahun {{ $tahunItem }}
+                                        @if ($tahunItem === $tahunBerjalan)
+                                            (tahun berjalan)
+                                        @endif
+                                    </option>
+                                @endforeach
+                            </select>
+                            <p class="form-help">
+                                Semua data dalam berkas akan disimpan ke tahun yang dipilih. Bulan dan tanggal
+                                dari kolom tanggal tetap dipertahankan, sedangkan tahunnya disesuaikan.
+                            </p>
+                            @error('tahun')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="import-field">
+                            <label for="import_file" class="form-label">
+                                Berkas Proposal <span class="required-mark" aria-hidden="true">*</span>
+                            </label>
+                            <label class="import-drop" for="import_file">
+                                <input type="file"
+                                       class="import-file-input @error('file') is-invalid @enderror"
+                                       id="import_file"
+                                       name="file"
+                                       accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+                                       required>
+                                <span class="import-drop-icon" aria-hidden="true">
+                                    <i class="bi bi-cloud-arrow-up"></i>
+                                </span>
+                                <span class="import-drop-copy">
+                                    <strong id="importFileName">Pilih berkas .xlsx atau .csv</strong>
+                                    <span>Klik untuk memilih berkas dari perangkat Anda.</span>
+                                </span>
+                            </label>
+                            <p class="form-help">Maksimal 5 MB dan 1.000 baris data. Baris pertama harus berisi nama kolom.</p>
+                            @error('file')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="import-template">
+                            <div>
+                                <strong>Belum punya berkas?</strong>
+                                <span>Gunakan template agar urutan kolom sesuai form.</span>
+                            </div>
+                            <div class="import-template-links">
+                                <a href="{{ route('proposal.import.template', ['format' => 'xlsx']) }}">
+                                    <i class="bi bi-file-earmark-excel" aria-hidden="true"></i>
+                                    Template XLSX
+                                </a>
+                                <a href="{{ route('proposal.import.template', ['format' => 'csv']) }}">
+                                    <i class="bi bi-filetype-csv" aria-hidden="true"></i>
+                                    Template CSV
+                                </a>
+                            </div>
+                        </div>
+
+                        <footer class="import-actions">
+                            <button type="button" class="btn-form-secondary" data-tutup-import>Batal</button>
+                            <button type="submit" class="btn-form-primary" id="tombolImporProposal">
+                                <i class="bi bi-upload" aria-hidden="true"></i>
+                                <span class="btn-label">Impor Sekarang</span>
+                            </button>
+                        </footer>
+                    </form>
+                </div>
+            </div>
+
+            @if ($errors->any() && old('_form') !== 'import')
                 <div class="form-alert is-error" role="alert">
                     <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
                     <div>
@@ -594,6 +730,76 @@
 
                     if (label) {
                         label.textContent = 'Menyimpan…';
+                    }
+                });
+            }
+        })();
+        (function () {
+            const modal = document.getElementById('importModal');
+            if (!modal) {
+                return;
+            }
+
+            const dialog = modal.querySelector('.import-dialog');
+            const tombolBuka = document.getElementById('bukaImportMassal');
+            const formImport = document.getElementById('formImportProposal');
+            const tombolImpor = document.getElementById('tombolImporProposal');
+            const inputFile = document.getElementById('import_file');
+            const namaFile = document.getElementById('importFileName');
+            let fokusSebelumnya = null;
+
+            const buka = function () {
+                fokusSebelumnya = document.activeElement;
+                modal.hidden = false;
+                document.body.classList.add('import-terbuka');
+
+                if (dialog) {
+                    dialog.focus();
+                }
+            };
+
+            const tutup = function () {
+                modal.hidden = true;
+                document.body.classList.remove('import-terbuka');
+
+                if (fokusSebelumnya && typeof fokusSebelumnya.focus === 'function') {
+                    fokusSebelumnya.focus();
+                }
+            };
+
+            if (tombolBuka) {
+                tombolBuka.addEventListener('click', buka);
+            }
+
+            modal.querySelectorAll('[data-tutup-import]').forEach(function (tombol) {
+                tombol.addEventListener('click', tutup);
+            });
+
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && !modal.hidden) {
+                    tutup();
+                }
+            });
+
+            if (inputFile) {
+                inputFile.addEventListener('change', function () {
+                    const berkas = inputFile.files && inputFile.files[0];
+
+                    if (namaFile) {
+                        namaFile.textContent = berkas
+                            ? berkas.name
+                            : 'Pilih berkas .xlsx atau .csv';
+                    }
+                });
+            }
+
+            if (formImport && tombolImpor) {
+                formImport.addEventListener('submit', function () {
+                    tombolImpor.disabled = true;
+                    const label = tombolImpor.querySelector('.btn-label');
+
+                    if (label) {
+                        label.textContent = 'Mengimpor…';
                     }
                 });
             }

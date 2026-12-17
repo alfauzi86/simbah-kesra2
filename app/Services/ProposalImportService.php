@@ -1,0 +1,453 @@
+<?php
+
+namespace App\Services;
+
+use App\Exceptions\ProposalImportException;
+use App\Models\Proposal;
+use App\Support\AturanProposal;
+use Carbon\Carbon;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use PhpOffice\PhpSpreadsheet\Reader\Csv as CsvReader;
+use PhpOffice\PhpSpreadsheet\Reader\Xlsx as XlsxReader;
+use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx as XlsxWriter;
+use Throwable;
+
+class ProposalImportService
+{
+    private const MAX_BARIS = 1000;
+
+    private const MAX_ERROR = 50;
+
+    /**
+     * Kolom wajib yang harus ada pada header berkas impor.
+     *
+     * @var array<int, string>
+     */
+    private const KOLOM_WAJIB = [
+        'nomor_skt_ijop',
+        'nomor_proposal',
+        'tanggal_proposal',
+        'tanggal_masuk',
+        'rekomendasi',
+        'nama_lembaga',
+        'jenis',
+        'ketua',
+        'alamat',
+        'kecamatan',
+        'desa',
+        'nilai_rab',
+        'peruntukan',
+        'pengirim',
+        'penerima',
+    ];
+
+    /**
+     * Alias header tambahan yang diterima selain label dan nama field baku.
+     *
+     * @var array<string, string>
+     */
+    private const ALIAS_HEADER = [
+        'nomorskt' => 'nomor_skt_ijop',
+        'sktijop' => 'nomor_skt_ijop',
+        'nama' => 'nama_lembaga',
+        'namalembaga' => 'nama_lembaga',
+        'jenislembaga' => 'jenis',
+        'jenis' => 'jenis',
+        'ketua' => 'ketua',
+        'ketualembaga' => 'ketua',
+        'nohp' => 'nomor_hp',
+        'nomorhp' => 'nomor_hp',
+        'rab' => 'nilai_rab',
+        'nilairab' => 'nilai_rab',
+        'nomorrekening' => 'nomor_rekening_bank_jatim',
+        'rekening' => 'nomor_rekening_bank_jatim',
+        'nomorrekeningbankjatim' => 'nomor_rekening_bank_jatim',
+    ];
+
+    /**
+     * Impor proposal dari berkas CSV/XLSX untuk tahun yang dipilih.
+     *
+     * Seluruh baris divalidasi terlebih dahulu; bila ada satu saja kesalahan,
+     * tidak ada proposal yang disimpan.
+     *
+     * @return array{jumlah: int, tahun: int}
+     */
+    public function impor(UploadedFile $berkas, int $tahun): array
+    {
+        $baris = $this->bacaBaris($berkas);
+        [$petaKolom, $headerIndex] = $this->petakanHeader($baris);
+
+        $aturan = AturanProposal::rules();
+        $pesan = AturanProposal::messages();
+        $atribut = AturanProposal::attributes();
+
+        $daftar = [];
+        $kesalahan = [];
+        $nomorTerpakai = [];
+        $jumlahBaris = 0;
+
+        foreach ($baris as $index => $row) {
+            if ($index <= $headerIndex || $this->barisKosong($row)) {
+                continue;
+            }
+
+            $jumlahBaris++;
+
+            if ($jumlahBaris > self::MAX_BARIS) {
+                throw new ProposalImportException([
+                    'Jumlah baris data melebihi batas maksimal '.number_format(self::MAX_BARIS, 0, ',', '.').' baris.',
+                ]);
+            }
+
+            $nomorBaris = $index + 1;
+            $mentah = [];
+
+            foreach ($petaKolom as $kolomIndex => $field) {
+                $mentah[$field] = $row[$kolomIndex] ?? null;
+            }
+
+            $mentah['tanggal_proposal'] = $this->normalisasiTanggal($mentah['tanggal_proposal'] ?? null, $tahun);
+            $mentah['tanggal_masuk'] = $this->normalisasiTanggal($mentah['tanggal_masuk'] ?? null, $tahun);
+
+            $data = AturanProposal::normalisasi($mentah);
+            $nomorSkt = (string) ($data['nomor_skt_ijop'] ?? '');
+
+            if ($nomorSkt !== '' && isset($nomorTerpakai[$nomorSkt])) {
+                $kesalahan[] = "Baris {$nomorBaris} (Nomor SKT/IJOP): Nomor SKT/IJOP duplikat dengan baris {$nomorTerpakai[$nomorSkt]} di dalam berkas.";
+            } else {
+                $validator = Validator::make($data, $aturan, $pesan, $atribut);
+
+                if ($validator->fails()) {
+                    foreach ($validator->errors()->messages() as $field => $messages) {
+                        foreach ($messages as $message) {
+                            $label = AturanProposal::label((string) $field);
+                            $kesalahan[] = "Baris {$nomorBaris} ({$label}): {$message}";
+                        }
+                    }
+                } else {
+                    $daftar[] = $data;
+                }
+            }
+
+            if ($nomorSkt !== '' && ! isset($nomorTerpakai[$nomorSkt])) {
+                $nomorTerpakai[$nomorSkt] = $nomorBaris;
+            }
+        }
+
+        if ($kesalahan !== []) {
+            $tampil = array_slice($kesalahan, 0, self::MAX_ERROR);
+
+            if (count($kesalahan) > self::MAX_ERROR) {
+                $sisa = count($kesalahan) - self::MAX_ERROR;
+                $tampil[] = "Dan {$sisa} kesalahan lainnya.";
+            }
+
+            throw new ProposalImportException($tampil);
+        }
+
+        if ($daftar === []) {
+            throw new ProposalImportException([
+                'Berkas tidak memiliki baris data proposal yang dapat diimpor.',
+            ]);
+        }
+
+        DB::transaction(function () use ($daftar): void {
+            foreach ($daftar as $data) {
+                Proposal::query()->create([
+                    ...$data,
+                    'progres' => 'Berkas Masuk',
+                ]);
+            }
+        });
+
+        return [
+            'jumlah' => count($daftar),
+            'tahun' => $tahun,
+        ];
+    }
+
+    /**
+     * Template CSV berisi baris header.
+     */
+    public function templateCsv(): string
+    {
+        $handle = fopen('php://temp', 'r+');
+
+        if ($handle === false) {
+            return '';
+        }
+
+        fwrite($handle, "\xEF\xBB\xBF");
+        fputcsv($handle, array_values(AturanProposal::LABEL_KOLOM), ';', '"', '', "\r\n");
+        rewind($handle);
+
+        $isi = stream_get_contents($handle);
+        fclose($handle);
+
+        return $isi === false ? '' : $isi;
+    }
+
+    /**
+     * Template XLSX berisi baris header yang sudah diformat.
+     */
+    public function templateXlsx(): string
+    {
+        $spreadsheet = new Spreadsheet;
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Proposal');
+
+        $kolom = array_values(AturanProposal::LABEL_KOLOM);
+        $sheet->fromArray($kolom, null, 'A1');
+
+        $terakhir = $sheet->getHighestColumn();
+        $gayaHeader = [
+            'font' => [
+                'bold' => true,
+                'color' => ['argb' => 'FFFFFFFF'],
+            ],
+            'fill' => [
+                'fillType' => Fill::FILL_SOLID,
+                'startColor' => ['argb' => 'FF146C94'],
+            ],
+            'alignment' => [
+                'horizontal' => Alignment::HORIZONTAL_CENTER,
+                'vertical' => Alignment::VERTICAL_CENTER,
+            ],
+        ];
+
+        $sheet->getStyle("A1:{$terakhir}1")->applyFromArray($gayaHeader);
+        $sheet->getRowDimension(1)->setRowHeight(24);
+
+        foreach (range('A', $terakhir) as $huruf) {
+            $sheet->getColumnDimension($huruf)->setAutoSize(true);
+        }
+
+        $sheet->freezePane('A2');
+
+        $path = tempnam(sys_get_temp_dir(), 'template-proposal-');
+
+        if ($path === false) {
+            return '';
+        }
+
+        try {
+            (new XlsxWriter($spreadsheet))->save($path);
+            $isi = file_get_contents($path);
+        } finally {
+            if (is_file($path)) {
+                unlink($path);
+            }
+
+            $spreadsheet->disconnectWorksheets();
+        }
+
+        return $isi === false ? '' : $isi;
+    }
+
+    /**
+     * Baca seluruh baris dari berkas CSV atau XLSX.
+     *
+     * @return array<int, array<int, mixed>>
+     */
+    private function bacaBaris(UploadedFile $berkas): array
+    {
+        $path = $berkas->getRealPath();
+        $ekstensi = strtolower($berkas->getClientOriginalExtension());
+
+        try {
+            if ($ekstensi === 'csv') {
+                $isi = (string) file_get_contents($path);
+                $isi = preg_replace('/^\xEF\xBB\xBF/', '', $isi) ?? $isi;
+                $barisPertama = strtok($isi, "\r\n") ?: '';
+
+                $reader = new CsvReader;
+                $reader->setDelimiter($this->deteksiPemisah($barisPertama));
+                $reader->setInputEncoding('UTF-8');
+                $reader->setReadDataOnly(true);
+            } else {
+                $reader = new XlsxReader;
+                $reader->setReadDataOnly(true);
+            }
+
+            $spreadsheet = $reader->load((string) $path);
+
+            try {
+                $baris = $spreadsheet->getActiveSheet()->toArray(null, true, false, false);
+            } finally {
+                $spreadsheet->disconnectWorksheets();
+            }
+        } catch (Throwable) {
+            throw new ProposalImportException([
+                'Berkas tidak dapat dibaca. Pastikan format file benar dan tidak rusak.',
+            ]);
+        }
+
+        return is_array($baris) ? array_values($baris) : [];
+    }
+
+    /**
+     * Tentukan indeks baris header dan peta kolom ke nama field.
+     *
+     * @param  array<int, array<int, mixed>>  $baris
+     * @return array{0: array<int, string>, 1: int}
+     */
+    private function petakanHeader(array $baris): array
+    {
+        $headerIndex = null;
+        $header = [];
+
+        foreach ($baris as $index => $row) {
+            if ($this->barisKosong($row)) {
+                continue;
+            }
+
+            $headerIndex = $index;
+            $header = $row;
+            break;
+        }
+
+        if ($headerIndex === null) {
+            throw new ProposalImportException([
+                'Berkas kosong dan tidak memiliki baris header.',
+            ]);
+        }
+
+        $alias = $this->aliasHeader();
+        $peta = [];
+
+        foreach ($header as $kolomIndex => $nilai) {
+            $kunci = $this->normalisasiHeader((string) $nilai);
+
+            if ($kunci === '' || ! isset($alias[$kunci])) {
+                continue;
+            }
+
+            $peta[$kolomIndex] = $alias[$kunci];
+        }
+
+        $tersedia = array_values($peta);
+        $hilang = [];
+
+        foreach (self::KOLOM_WAJIB as $field) {
+            if (! in_array($field, $tersedia, true)) {
+                $hilang[] = AturanProposal::label($field);
+            }
+        }
+
+        if ($hilang !== []) {
+            throw new ProposalImportException([
+                'Kolom wajib tidak ditemukan: '.implode(', ', $hilang).'.',
+            ]);
+        }
+
+        return [$peta, $headerIndex];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function aliasHeader(): array
+    {
+        $alias = [];
+
+        foreach (AturanProposal::LABEL_KOLOM as $field => $label) {
+            $alias[$this->normalisasiHeader($label)] = $field;
+            $alias[$this->normalisasiHeader($field)] = $field;
+        }
+
+        foreach (self::ALIAS_HEADER as $nama => $field) {
+            $alias[$this->normalisasiHeader($nama)] = $field;
+        }
+
+        return $alias;
+    }
+
+    private function normalisasiHeader(string $header): string
+    {
+        $header = str_replace(["\xEF\xBB\xBF", "\xFEFF"], '', $header);
+        $header = mb_strtolower(trim($header));
+
+        return preg_replace('/[^a-z0-9]+/', '', $header) ?? '';
+    }
+
+    private function deteksiPemisah(string $baris): string
+    {
+        $penghitung = [
+            ';' => substr_count($baris, ';'),
+            ',' => substr_count($baris, ','),
+            "\t" => substr_count($baris, "\t"),
+        ];
+
+        arsort($penghitung);
+
+        return (string) array_key_first($penghitung) ?: ',';
+    }
+
+    /**
+     * @param  array<int, mixed>  $row
+     */
+    private function barisKosong(array $row): bool
+    {
+        foreach ($row as $nilai) {
+            if ($nilai !== null && trim((string) $nilai) !== '') {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Ubah nilai tanggal (teks atau serial Excel) ke format Y-m-d dengan tahun
+     * sesuai pilihan pengguna, sambil mempertahankan bulan dan hari.
+     */
+    private function normalisasiTanggal(mixed $nilai, int $tahun): string
+    {
+        if ($nilai === null || trim((string) $nilai) === '') {
+            return '';
+        }
+
+        if (is_int($nilai) || is_float($nilai) || (is_string($nilai) && is_numeric($nilai) && (float) $nilai > 0 && (float) $nilai < 100000)) {
+            try {
+                $tanggal = Carbon::instance(ExcelDate::excelToDateTimeObject((float) $nilai));
+            } catch (Throwable) {
+                return 'tanggal-tidak-valid';
+            }
+
+            return $this->susunTanggal($tahun, $tanggal->month, $tanggal->day);
+        }
+
+        $teks = trim((string) $nilai);
+
+        foreach (['Y-m-d', 'Y/m/d', 'd/m/Y', 'd-m-Y', 'd.m.Y'] as $format) {
+            try {
+                $tanggal = Carbon::createFromFormat('!'.$format, $teks);
+            } catch (Throwable) {
+                continue;
+            }
+
+            $errors = Carbon::getLastErrors();
+
+            if ($tanggal !== false && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))) {
+                return $this->susunTanggal($tahun, $tanggal->month, $tanggal->day);
+            }
+        }
+
+        return 'tanggal-tidak-valid';
+    }
+
+    private function susunTanggal(int $tahun, int $bulan, int $hari): string
+    {
+        if (! checkdate($bulan, $hari, $tahun)) {
+            return 'tanggal-tidak-valid';
+        }
+
+        return sprintf('%04d-%02d-%02d', $tahun, $bulan, $hari);
+    }
+}

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProposalController;
+use App\Http\Controllers\ProposalImportController;
 use App\Http\Controllers\WilayahController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,6 +22,10 @@ Route::middleware('auth')->group(function () {
     Route::get('proposal', [ProposalController::class, 'index'])->name('proposal.index');
     Route::get('proposal/create', [ProposalController::class, 'create'])->name('proposal.create');
     Route::get('proposal/cek-skt', [ProposalController::class, 'cekSkt'])->name('proposal.cek-skt');
+    Route::post('proposal/import', [ProposalImportController::class, 'store'])->name('proposal.import');
+    Route::get('proposal/import/template/{format}', [ProposalImportController::class, 'template'])
+        ->whereIn('format', ['xlsx', 'csv'])
+        ->name('proposal.import.template');
     Route::post('proposal', [ProposalController::class, 'store'])->name('proposal.store');
     Route::get('proposal/{proposal}', [ProposalController::class, 'show'])
         ->where('proposal', '[a-z0-9\-]+')

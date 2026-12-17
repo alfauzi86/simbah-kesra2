@@ -62,6 +62,13 @@
                 </div>
             </header>
 
+            @if (session('status'))
+                <div class="proposal-flash" role="status">
+                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                    <span>{{ session('status') }}</span>
+                </div>
+            @endif
+
             <section class="proposal-stats" aria-label="Ringkasan Proposal">
                 <article class="proposal-stat is-masuk">
                     <span class="proposal-stat-icon" aria-hidden="true">
