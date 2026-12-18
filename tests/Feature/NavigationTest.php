@@ -44,9 +44,11 @@ class NavigationTest extends TestCase
             ->assertSee('Langsung ke konten')
             ->assertSee('Dasbor')
             ->assertSee('Data Proposal')
+            ->assertSee('Data Lembaga')
             ->assertSee('Input Proposal')
             ->assertSee('aria-label="Navigasi utama"', false)
             ->assertSee('href="'.route('proposal.index').'"', false)
+            ->assertSee('href="'.route('lembaga.index').'"', false)
             ->assertSee('href="'.route('proposal.create').'"', false)
             ->assertSee('id="main-content"', false);
     }
@@ -89,6 +91,22 @@ class NavigationTest extends TestCase
 
         $this->assertMatchesRegularExpression(
             '/class="nav-link app-nav-link is-active"\s+href="[^"]*\/proposal"\s+aria-current="page"/',
+            $navbar,
+        );
+        $this->assertSame(1, substr_count($navbar, 'aria-current="page"'));
+    }
+
+    public function test_lembaga_link_is_marked_as_active(): void
+    {
+        $navbar = $this->navbarHtml(
+            $this->actingAs($this->createAdmin())
+                ->get('/lembaga')
+                ->assertOk()
+                ->getContent(),
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/class="nav-link app-nav-link is-active"\s+href="[^"]*\/lembaga"\s+aria-current="page"/',
             $navbar,
         );
         $this->assertSame(1, substr_count($navbar, 'aria-current="page"'));

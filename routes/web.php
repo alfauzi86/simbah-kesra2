@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LembagaController;
 use App\Http\Controllers\ProposalController;
 use App\Http\Controllers\ProposalImportController;
 use App\Http\Controllers\WilayahController;
@@ -18,6 +19,11 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    Route::get('lembaga', [LembagaController::class, 'index'])->name('lembaga.index');
+    Route::get('lembaga/{lembaga}', [LembagaController::class, 'show'])
+        ->where('lembaga', '[a-z0-9\-]+')
+        ->name('lembaga.show');
 
     Route::get('proposal', [ProposalController::class, 'index'])->name('proposal.index');
     Route::get('proposal/create', [ProposalController::class, 'create'])->name('proposal.create');

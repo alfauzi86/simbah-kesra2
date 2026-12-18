@@ -2,7 +2,7 @@
 
 **Sistem Informasi dan Manajemen Hibah — Bagian Kesejahteraan Rakyat Kabupaten Kediri**
 
-Aplikasi berbasis **Laravel 13**, **Bootstrap 5.3**, dan **MySQL** untuk pengelolaan data hibah pada Bagian Kesejahteraan Rakyat Kabupaten Kediri. Saat ini tersedia autentikasi administrator, dasbor hibah, halaman data proposal, dan formulir input proposal yang tersimpan di database.
+Aplikasi berbasis **Laravel 13**, **Bootstrap 5.3**, dan **MySQL** untuk pengelolaan data hibah pada Bagian Kesejahteraan Rakyat Kabupaten Kediri. Saat ini tersedia autentikasi administrator, dasbor hibah, halaman data lembaga, halaman data proposal, dan formulir input proposal yang tersimpan di database.
 
 ## Kebutuhan
 
@@ -67,6 +67,7 @@ Navbar utama bersifat *sticky*, responsif, dan dapat diakses dengan keyboard:
 
 - **Dasbor** — dasbor hibah, halaman awal setelah login.
 - **Data Proposal** — daftar proposal hibah yang masuk beserta progres verifikasinya.
+- **Data Lembaga** — daftar lembaga pemohon hibah beserta jumlah proposalnya.
 - **Input Proposal** — formulir penambahan proposal hibah baru.
 
 Menu aktif ditandai dengan `aria-current="page"`, tersedia tombol hamburger pada layar kecil, serta *skip link* "Langsung ke konten" untuk pengguna keyboard.
@@ -92,6 +93,29 @@ Setelah login, dasbor menampilkan:
 - filter tahun anggaran 2021–2026 di header (`?tahun=2024`, default tahun berjalan) yang berlaku untuk panel analitik.
 
 Data pada dasbor dihitung dari tabel `proposals` yang terhubung ke `lembaga` (halaman **Data Proposal**) melalui `app/Support/RingkasanProposal.php`. Proposal tahun 2021 sampai tahun berjalan dihitung sebagai penyaluran, sedangkan proposal dua tahun mendatang dihitung sebagai calon penerima. Jumlah penerima terdaftar dihitung dari lembaga unik berdasarkan `nomor_skt_ijop`.
+
+## Data lembaga
+
+Halaman **Data Lembaga** (`/lembaga`) menampilkan lembaga pemohon hibah dari tabel `lembaga` dengan:
+
+- ringkasan total lembaga, total proposal, dan total RAB proposal;
+- tabel berisi nomor SKT/IJOP, nama lembaga, jenis, ketua, nomor HP, alamat (jalan, desa, kecamatan), nomor rekening Bank Jatim, dan jumlah proposal milik lembaga, dengan tombol **Detail** di bawah nama lembaga;
+- kartu bertumpuk pada layar kecil agar seluruh data tetap terbaca, lengkap dengan tombol **Detail Lembaga**;
+- pencarian *server-side* (`?q=...`) yang tidak peka huruf besar/kecil dan mendukung beberapa kata pada field lembaga (`nomor_skt_ijop`, `nama_lembaga`, `jenis`, `ketua`, `nomor_hp`, `alamat`, `desa`, `kecamatan`, `nomor_rekening_bank_jatim`) melalui scope `Lembaga::cari()`.
+
+Halaman ini hanya menampilkan data yang tersimpan; lembaga baru didaftarkan melalui formulir input proposal atau impor massal. Pengelolaan route berada di `app/Http/Controllers/LembagaController.php`.
+
+### Detail lembaga
+
+Halaman detail (`/lembaga/{slug}`) dapat dibuka melalui tombol **Detail** pada daftar lembaga. Karena `nomor_skt_ijop` dapat mengandung tanda `/`, setiap lembaga memiliki kolom `slug` unik yang dibuat otomatis dari nomor SKT/IJOP (migrasi `2026_12_18_010000_tambah_slug_pada_lembaga.php` mengisi slug untuk data yang sudah ada). Halaman detail menampilkan:
+
+- **hero** — nama lembaga, jenis, nomor SKT/IJOP, dan jumlah proposal;
+- **identitas lembaga** — seluruh field lembaga termasuk kontak, alamat, dan nomor rekening Bank Jatim;
+- **ringkasan proposal** — total nilai RAB, jumlah proposal, jumlah & nilai proposal berstatus Realisasi, jumlah proposal yang masih diproses, serta proposal terakhir masuk;
+- **riwayat proposal** — seluruh proposal milik lembaga diurutkan dari `tanggal_masuk` terbaru, berisi nomor proposal, tanggal proposal, tanggal masuk, peruntukan, nilai RAB, dan progres;
+- pada setiap baris/kartu riwayat terdapat tombol **Detail Proposal** di bawah nomor proposal yang membuka halaman detail proposal (`/proposal/{slug}`) melalui `route('proposal.show', $proposal)`.
+
+Slug lembaga yang tidak dikenal menghasilkan respons 404.
 
 ## Data proposal
 
@@ -168,6 +192,7 @@ Logika pencarian berada pada scope `Proposal::cari()` dan dijalankan sebagai que
 app/Exceptions/ProposalImportException.php
 app/Http/Controllers/Auth/LoginController.php
 app/Http/Controllers/DashboardController.php
+app/Http/Controllers/LembagaController.php
 app/Http/Controllers/ProposalController.php
 app/Http/Controllers/ProposalImportController.php
 app/Http/Controllers/WilayahController.php
@@ -186,10 +211,12 @@ app/Support/RingkasanProposal.php
 database/migrations/2026_12_14_000000_create_proposals_table.php
 database/migrations/2026_12_17_000000_perbarui_tahapan_progres_proposal.php
 database/migrations/2026_12_18_000000_pisahkan_lembaga_dari_proposal.php
+database/migrations/2026_12_18_010000_tambah_slug_pada_lembaga.php
 database/seeders/AdminSeeder.php
 database/seeders/ProposalSeeder.php
 public/css/simbah.css
 public/css/dashboard.css
+public/css/lembaga.css
 public/css/proposal.css
 public/css/proposal-form.css
 public/images/lambang-kabupaten-kediri.png
@@ -198,11 +225,14 @@ public/images/favicon-16x16.png
 resources/views/auth/login.blade.php
 resources/views/layouts/app.blade.php
 resources/views/dashboard.blade.php
+resources/views/lembaga/index.blade.php
+resources/views/lembaga/show.blade.php
 resources/views/proposal/create.blade.php
 resources/views/proposal/index.blade.php
 resources/views/proposal/show.blade.php
 tests/Feature/Auth/LoginTest.php
 tests/Feature/DashboardTest.php
+tests/Feature/LembagaTest.php
 tests/Feature/NavigationTest.php
 tests/Feature/ProposalImportTest.php
 tests/Feature/ProposalTest.php

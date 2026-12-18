@@ -1,0 +1,244 @@
+/* =========================================================
+   SIMBAH KESRA — Data Lembaga
+   ========================================================= */
+
+.lembaga-stat-amount {
+    font-size: 1.15rem;
+    line-height: 1.35;
+}
+
+.lembaga-table {
+    min-width: 1180px;
+}
+
+.lembaga-jenis {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background: #eef4f9;
+    color: #486581;
+    font-size: 0.7rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.lembaga-phone {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.lembaga-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.28rem 0.6rem;
+    border-radius: 999px;
+    background: #e8f1fb;
+    color: #1f5fa8;
+    font-size: 0.7rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Kartu bertumpuk untuk layar kecil ----------------------- */
+
+.lembaga-card-list {
+    margin-top: 0;
+}
+
+.lembaga-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lembaga-item {
+    padding: 1rem 1.1rem;
+    border-bottom: 1px solid #edf2f7;
+}
+
+.lembaga-item:last-child {
+    border-bottom: 0;
+}
+
+.lembaga-item-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    margin-bottom: 0.85rem;
+}
+
+.lembaga-item-head > div {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+.lembaga-item-head .lembaga-count {
+    margin-left: auto;
+}
+
+.lembaga-item-index {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 0.45rem;
+    background: #eef4f9;
+    color: var(--kesra-blue);
+    font-size: 0.72rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.lembaga-fields {
+    display: grid;
+    gap: 0.55rem;
+    margin: 0;
+}
+
+.lembaga-fields > div {
+    display: grid;
+    grid-template-columns: 6.6rem minmax(0, 1fr);
+    gap: 0.6rem;
+}
+
+.lembaga-fields dt {
+    margin: 0;
+    color: #829ab1;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    line-height: 1.5;
+    text-transform: uppercase;
+}
+
+.lembaga-fields dd {
+    margin: 0;
+    color: #334e68;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.lembaga-fields dd.doc-number {
+    white-space: normal;
+}
+
+/* Tombol detail & halaman detail --------------------------- */
+
+.lembaga-detail-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.38rem 0.62rem;
+    border: 1px solid #cfe0ef;
+    border-radius: 0.5rem;
+    background: #f5f9fd;
+    color: var(--kesra-blue);
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.lembaga-detail-btn i {
+    font-size: 1rem;
+    line-height: 1;
+}
+
+.lembaga-detail-btn:hover,
+.lembaga-detail-btn:focus-visible {
+    border-color: var(--kesra-blue);
+    background: var(--kesra-blue);
+    color: #fff;
+}
+
+.lembaga-detail-btn:focus-visible {
+    outline: 2px solid rgba(20, 108, 148, 0.45);
+    outline-offset: 2px;
+}
+
+.lembaga-name-action {
+    display: flex;
+    width: fit-content;
+    margin-top: 0.35rem;
+}
+
+.lembaga-card-action {
+    width: 100%;
+    justify-content: center;
+    margin-top: 0.8rem;
+}
+
+.lembaga-history-card {
+    margin-top: 1rem;
+}
+
+.lembaga-history-table {
+    min-width: 960px;
+}
+
+.lembaga-date {
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.lembaga-muted {
+    color: #829ab1;
+    font-size: 0.74rem;
+}
+
+.lembaga-history-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lembaga-history-item {
+    padding: 1rem 1.1rem;
+    border-bottom: 1px solid #edf2f7;
+}
+
+.lembaga-history-item:last-child {
+    border-bottom: 0;
+}
+
+.lembaga-history-item-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    margin-bottom: 0.85rem;
+}
+
+.lembaga-history-item-head > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+.lembaga-history-use {
+    color: #627d98;
+    font-size: 0.78rem;
+    line-height: 1.45;
+}
+
+@media (max-width: 767.98px) {
+    .lembaga-item,
+    .lembaga-history-item {
+        padding-inline: 1rem;
+    }
+
+    .lembaga-fields > div {
+        grid-template-columns: 5.8rem minmax(0, 1fr);
+    }
+}

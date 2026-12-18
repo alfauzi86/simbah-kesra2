@@ -56,6 +56,14 @@
                         </a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link app-nav-link {{ request()->routeIs('lembaga.index') ? 'is-active' : '' }}"
+                           href="{{ route('lembaga.index') }}"
+                           @if (request()->routeIs('lembaga.index')) aria-current="page" @endif>
+                            <i class="bi bi-buildings" aria-hidden="true"></i>
+                            <span>Data Lembaga</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link app-nav-link {{ request()->routeIs('proposal.create') ? 'is-active' : '' }}"
                            href="{{ route('proposal.create') }}"
                            @if (request()->routeIs('proposal.create')) aria-current="page" @endif>
