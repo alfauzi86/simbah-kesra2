@@ -13,6 +13,12 @@
         $nilaiRabTampil = $nilaiRabLama === '' ? '' : number_format((int) $nilaiRabLama, 0, ',', '.');
         $importErrors = session('import_errors', []);
         $importTerbuka = old('_form') === 'import' && ($errors->any() || $importErrors !== []);
+        $lembagaTerdaftar = $lembagaTerdaftar ?? null;
+        $lembagaTerkunci = $lembagaTerdaftar !== null;
+        $nilaiLembaga = fn (string $field) => old(
+            $field,
+            $lembagaTerdaftar?->getAttribute($field) ?? '',
+        );
     @endphp
 
     <div class="page-shell proposal-form-shell">
@@ -191,14 +197,14 @@
             <form class="proposal-form" id="formProposal" method="POST" action="{{ route('proposal.store') }}" novalidate>
                 @csrf
 
-                <section class="form-card" aria-labelledby="identitas-title">
+                <section class="form-card" aria-labelledby="lembaga-title">
                     <header class="form-card-head">
                         <span class="form-step" aria-hidden="true">1</span>
                         <div>
-                            <h2 id="identitas-title">Identitas Proposal</h2>
-                            <p>Nomor, tanggal, dan dasar rekomendasi proposal.</p>
+                            <h2 id="lembaga-title">Identitas Lembaga</h2>
+                            <p>Nomor SKT/IJOP menjadi identitas lembaga. Jika sudah terdaftar, data lembaga terkunci.</p>
                         </div>
-                        <span class="form-card-icon" aria-hidden="true"><i class="bi bi-file-earmark-text"></i></span>
+                        <span class="form-card-icon" aria-hidden="true"><i class="bi bi-buildings"></i></span>
                     </header>
 
                     <div class="form-grid">
@@ -218,14 +224,213 @@
                                    aria-describedby="nomor_skt_ijop_help nomor_skt_ijop_status"
                                    data-cek-url="{{ route('proposal.cek-skt') }}">
                             <p class="form-help" id="nomor_skt_ijop_help">
-                                Nomor ini menjadi identitas utama proposal dan tidak boleh sama dengan proposal lain.
+                                Nomor ini milik lembaga. Bila belum terdaftar, lembaga baru akan didaftarkan bersama proposal ini.
                             </p>
-                            <p class="form-warning" id="nomor_skt_ijop_status" role="status" hidden></p>
+                            <p class="form-warning" id="nomor_skt_ijop_status" role="status"
+                               @if (! $lembagaTerkunci) hidden @endif>
+                                @if ($lembagaTerkunci)
+                                    Lembaga sudah terdaftar. Data lembaga dikunci; lengkapi data proposal di bawah.
+                                @endif
+                            </p>
                             @error('nomor_skt_ijop')
                                 <div class="form-error">{{ $message }}</div>
                             @enderror
                         </div>
 
+                        <div class="form-field">
+                            <label for="nama_lembaga" class="form-label">
+                                Nama Lembaga <span class="required-mark" aria-hidden="true">*</span>
+                            </label>
+                            <input type="text"
+                                   class="form-control @error('nama_lembaga') is-invalid @enderror"
+                                   id="nama_lembaga"
+                                   name="nama_lembaga"
+                                   value="{{ $nilaiLembaga('nama_lembaga') }}"
+                                   placeholder="Contoh: Masjid Al-Hikmah"
+                                   maxlength="150"
+                                   autocomplete="organization"
+                                   data-field-lembaga
+                                   @disabled($lembagaTerkunci)
+                                   required>
+                            @error('nama_lembaga')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-field">
+                            <label for="jenis" class="form-label">
+                                Jenis Lembaga <span class="required-mark" aria-hidden="true">*</span>
+                            </label>
+                            <select class="form-select @error('jenis') is-invalid @enderror"
+                                    id="jenis"
+                                    name="jenis"
+                                    data-field-lembaga
+                                    @disabled($lembagaTerkunci)
+                                    required>
+                                <option value="">Pilih jenis lembaga&hellip;</option>
+                                @foreach ($jenisLembaga as $jenis)
+                                    <option value="{{ $jenis }}" @selected($nilaiLembaga('jenis') === $jenis)>
+                                        {{ $jenis }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            @error('jenis')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-field">
+                            <label for="ketua" class="form-label">
+                                Ketua Lembaga <span class="required-mark" aria-hidden="true">*</span>
+                            </label>
+                            <input type="text"
+                                   class="form-control @error('ketua') is-invalid @enderror"
+                                   id="ketua"
+                                   name="ketua"
+                                   value="{{ $nilaiLembaga('ketua') }}"
+                                   placeholder="Nama ketua lembaga"
+                                   maxlength="150"
+                                   autocomplete="name"
+                                   data-field-lembaga
+                                   @disabled($lembagaTerkunci)
+                                   required>
+                            @error('ketua')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-field">
+                            <label for="nomor_hp" class="form-label">
+                                Nomor HP <span class="field-badge">Opsional</span>
+                            </label>
+                            <input type="tel"
+                                   class="form-control @error('nomor_hp') is-invalid @enderror"
+                                   id="nomor_hp"
+                                   name="nomor_hp"
+                                   value="{{ $nilaiLembaga('nomor_hp') }}"
+                                   placeholder="Contoh: 0812 3456 7890"
+                                   maxlength="20"
+                                   inputmode="tel"
+                                   autocomplete="tel"
+                                   data-field-lembaga
+                                   @disabled($lembagaTerkunci)
+                                   aria-describedby="nomor_hp_help">
+                            <p class="form-help" id="nomor_hp_help">Boleh dikosongkan jika belum tersedia.</p>
+                            @error('nomor_hp')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-field is-wide">
+                            <label for="alamat" class="form-label">
+                                Alamat <span class="required-mark" aria-hidden="true">*</span>
+                            </label>
+                            <input type="text"
+                                   class="form-control @error('alamat') is-invalid @enderror"
+                                   id="alamat"
+                                   name="alamat"
+                                   value="{{ $nilaiLembaga('alamat') }}"
+                                   placeholder="Jalan, nomor, RT/RW"
+                                   maxlength="255"
+                                   autocomplete="street-address"
+                                   data-field-lembaga
+                                   @disabled($lembagaTerkunci)
+                                   required>
+                            @error('alamat')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-field">
+                            <label for="kecamatan" class="form-label">
+                                Kecamatan <span class="required-mark" aria-hidden="true">*</span>
+                            </label>
+                            <select class="form-select @error('kecamatan') is-invalid @enderror"
+                                    id="kecamatan"
+                                    name="kecamatan"
+                                    required
+                                    aria-describedby="kecamatan_help"
+                                    data-field-lembaga
+                                    data-desa-url-template="{{ route('wilayah.desa', ['kode' => '__KODE__']) }}"
+                                    @disabled($lembagaTerkunci)>
+                                <option value="">Pilih kecamatan&hellip;</option>
+                                @foreach ($kecamatan as $item)
+                                    <option value="{{ $item['nama'] }}"
+                                            data-kode="{{ $item['kode'] }}"
+                                            @selected($nilaiLembaga('kecamatan') === $item['nama'])>
+                                        {{ $item['nama'] }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <p class="form-help" id="kecamatan_help">Daftar kecamatan Kabupaten Kediri dimuat dari API wilayah.</p>
+                            @error('kecamatan')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-field">
+                            <label for="desa" class="form-label">
+                                Desa <span class="required-mark" aria-hidden="true">*</span>
+                            </label>
+                            <input type="text"
+                                   class="form-control @error('desa') is-invalid @enderror"
+                                   id="desa"
+                                   name="desa"
+                                   value="{{ $nilaiLembaga('desa') }}"
+                                   list="daftar-desa"
+                                   placeholder="Pilih atau ketik nama desa"
+                                   maxlength="100"
+                                   autocomplete="off"
+                                   data-field-lembaga
+                                   @disabled($lembagaTerkunci)
+                                   required
+                                   aria-describedby="desa_help">
+                            <datalist id="daftar-desa"></datalist>
+                            <p class="form-help" id="desa_help">Pilih dari daftar atau ketik sendiri jika desa tidak ditemukan.</p>
+                            <p class="form-warning" id="desa_status" role="status" hidden></p>
+                            @error('desa')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-field is-wide">
+                            <label for="nomor_rekening_bank_jatim" class="form-label">
+                                Nomor Rekening Bank Jatim <span class="field-badge">Opsional</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-credit-card" aria-hidden="true"></i></span>
+                                <input type="text"
+                                       class="form-control @error('nomor_rekening_bank_jatim') is-invalid @enderror"
+                                       id="nomor_rekening_bank_jatim"
+                                       name="nomor_rekening_bank_jatim"
+                                       value="{{ $nilaiLembaga('nomor_rekening_bank_jatim') }}"
+                                       placeholder="Nomor rekening Bank Jatim"
+                                       maxlength="50"
+                                       inputmode="numeric"
+                                       autocomplete="off"
+                                       data-field-lembaga
+                                       @disabled($lembagaTerkunci)
+                                       aria-describedby="rekening_help">
+                            </div>
+                            <p class="form-help" id="rekening_help">Nomor rekening milik lembaga. Boleh dikosongkan jika belum tersedia.</p>
+                            @error('nomor_rekening_bank_jatim')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+                    </div>
+                </section>
+
+                <section class="form-card" aria-labelledby="identitas-title">
+                    <header class="form-card-head">
+                        <span class="form-step" aria-hidden="true">2</span>
+                        <div>
+                            <h2 id="identitas-title">Identitas Proposal</h2>
+                            <p>Nomor, tanggal, dan dasar rekomendasi proposal.</p>
+                        </div>
+                        <span class="form-card-icon" aria-hidden="true"><i class="bi bi-file-earmark-text"></i></span>
+                    </header>
+
+                    <div class="form-grid">
                         <div class="form-field">
                             <label for="nomor_proposal" class="form-label">
                                 Nomor Proposal <span class="required-mark" aria-hidden="true">*</span>
@@ -295,167 +500,12 @@
                     </div>
                 </section>
 
-                <section class="form-card" aria-labelledby="lembaga-title">
-                    <header class="form-card-head">
-                        <span class="form-step" aria-hidden="true">2</span>
-                        <div>
-                            <h2 id="lembaga-title">Lembaga &amp; Alamat</h2>
-                            <p>Identitas pengurus dan lokasi lembaga pemohon.</p>
-                        </div>
-                        <span class="form-card-icon" aria-hidden="true"><i class="bi bi-buildings"></i></span>
-                    </header>
-
-                    <div class="form-grid">
-                        <div class="form-field">
-                            <label for="nama_lembaga" class="form-label">
-                                Nama Lembaga <span class="required-mark" aria-hidden="true">*</span>
-                            </label>
-                            <input type="text"
-                                   class="form-control @error('nama_lembaga') is-invalid @enderror"
-                                   id="nama_lembaga"
-                                   name="nama_lembaga"
-                                   value="{{ old('nama_lembaga') }}"
-                                   placeholder="Contoh: Masjid Al-Hikmah"
-                                   maxlength="150"
-                                   autocomplete="organization"
-                                   required>
-                            @error('nama_lembaga')
-                                <div class="form-error">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="form-field">
-                            <label for="jenis" class="form-label">
-                                Jenis Lembaga <span class="required-mark" aria-hidden="true">*</span>
-                            </label>
-                            <select class="form-select @error('jenis') is-invalid @enderror"
-                                    id="jenis"
-                                    name="jenis"
-                                    required>
-                                <option value="">Pilih jenis lembaga&hellip;</option>
-                                @foreach ($jenisLembaga as $jenis)
-                                    <option value="{{ $jenis }}" @selected(old('jenis') === $jenis)>
-                                        {{ $jenis }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('jenis')
-                                <div class="form-error">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="form-field">
-                            <label for="ketua" class="form-label">
-                                Ketua Lembaga <span class="required-mark" aria-hidden="true">*</span>
-                            </label>
-                            <input type="text"
-                                   class="form-control @error('ketua') is-invalid @enderror"
-                                   id="ketua"
-                                   name="ketua"
-                                   value="{{ old('ketua') }}"
-                                   placeholder="Nama ketua lembaga"
-                                   maxlength="150"
-                                   autocomplete="name"
-                                   required>
-                            @error('ketua')
-                                <div class="form-error">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="form-field">
-                            <label for="nomor_hp" class="form-label">
-                                Nomor HP <span class="field-badge">Opsional</span>
-                            </label>
-                            <input type="tel"
-                                   class="form-control @error('nomor_hp') is-invalid @enderror"
-                                   id="nomor_hp"
-                                   name="nomor_hp"
-                                   value="{{ old('nomor_hp') }}"
-                                   placeholder="Contoh: 0812 3456 7890"
-                                   maxlength="20"
-                                   inputmode="tel"
-                                   autocomplete="tel"
-                                   aria-describedby="nomor_hp_help">
-                            <p class="form-help" id="nomor_hp_help">Boleh dikosongkan jika belum tersedia.</p>
-                            @error('nomor_hp')
-                                <div class="form-error">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="form-field is-wide">
-                            <label for="alamat" class="form-label">
-                                Alamat <span class="required-mark" aria-hidden="true">*</span>
-                            </label>
-                            <input type="text"
-                                   class="form-control @error('alamat') is-invalid @enderror"
-                                   id="alamat"
-                                   name="alamat"
-                                   value="{{ old('alamat') }}"
-                                   placeholder="Jalan, nomor, RT/RW"
-                                   maxlength="255"
-                                   autocomplete="street-address"
-                                   required>
-                            @error('alamat')
-                                <div class="form-error">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="form-field">
-                            <label for="kecamatan" class="form-label">
-                                Kecamatan <span class="required-mark" aria-hidden="true">*</span>
-                            </label>
-                            <select class="form-select @error('kecamatan') is-invalid @enderror"
-                                    id="kecamatan"
-                                    name="kecamatan"
-                                    required
-                                    aria-describedby="kecamatan_help"
-                                    data-desa-url-template="{{ route('wilayah.desa', ['kode' => '__KODE__']) }}">
-                                <option value="">Pilih kecamatan&hellip;</option>
-                                @foreach ($kecamatan as $item)
-                                    <option value="{{ $item['nama'] }}"
-                                            data-kode="{{ $item['kode'] }}"
-                                            @selected(old('kecamatan') === $item['nama'])>
-                                        {{ $item['nama'] }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            <p class="form-help" id="kecamatan_help">Daftar kecamatan Kabupaten Kediri dimuat dari API wilayah.</p>
-                            @error('kecamatan')
-                                <div class="form-error">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="form-field">
-                            <label for="desa" class="form-label">
-                                Desa <span class="required-mark" aria-hidden="true">*</span>
-                            </label>
-                            <input type="text"
-                                   class="form-control @error('desa') is-invalid @enderror"
-                                   id="desa"
-                                   name="desa"
-                                   value="{{ old('desa') }}"
-                                   list="daftar-desa"
-                                   placeholder="Pilih atau ketik nama desa"
-                                   maxlength="100"
-                                   autocomplete="off"
-                                   required
-                                   aria-describedby="desa_help">
-                            <datalist id="daftar-desa"></datalist>
-                            <p class="form-help" id="desa_help">Pilih dari daftar atau ketik sendiri jika desa tidak ditemukan.</p>
-                            <p class="form-warning" id="desa_status" role="status" hidden></p>
-                            @error('desa')
-                                <div class="form-error">{{ $message }}</div>
-                            @enderror
-                        </div>
-                    </div>
-                </section>
-
                 <section class="form-card" aria-labelledby="permohonan-title">
                     <header class="form-card-head">
                         <span class="form-step" aria-hidden="true">3</span>
                         <div>
-                            <h2 id="permohonan-title">Permohonan &amp; Administrasi</h2>
-                            <p>Nilai usulan, tujuan penggunaan, dan data administrasi.</p>
+                            <h2 id="permohonan-title">Permohonan Hibah</h2>
+                            <p>Nilai usulan, tujuan penggunaan, dan data pengiriman.</p>
                         </div>
                         <span class="form-card-icon" aria-hidden="true"><i class="bi bi-cash-coin"></i></span>
                     </header>
@@ -537,29 +587,6 @@
                                 <div class="form-error">{{ $message }}</div>
                             @enderror
                         </div>
-
-                        <div class="form-field is-wide">
-                            <label for="nomor_rekening_bank_jatim" class="form-label">
-                                Nomor Rekening Bank Jatim <span class="field-badge">Opsional</span>
-                            </label>
-                            <div class="input-group">
-                                <span class="input-group-text"><i class="bi bi-credit-card" aria-hidden="true"></i></span>
-                                <input type="text"
-                                       class="form-control @error('nomor_rekening_bank_jatim') is-invalid @enderror"
-                                       id="nomor_rekening_bank_jatim"
-                                       name="nomor_rekening_bank_jatim"
-                                       value="{{ old('nomor_rekening_bank_jatim') }}"
-                                       placeholder="Nomor rekening Bank Jatim"
-                                       maxlength="50"
-                                       inputmode="numeric"
-                                       autocomplete="off"
-                                       aria-describedby="rekening_help">
-                            </div>
-                            <p class="form-help" id="rekening_help">Boleh dikosongkan jika rekening belum tersedia.</p>
-                            @error('nomor_rekening_bank_jatim')
-                                <div class="form-error">{{ $message }}</div>
-                            @enderror
-                        </div>
                     </div>
                 </section>
 
@@ -593,6 +620,8 @@
             const nomorSkt = document.getElementById('nomor_skt_ijop');
             const statusSkt = document.getElementById('nomor_skt_ijop_status');
             const nilaiRab = document.querySelector('[data-format-rupiah]');
+            const fieldLembaga = Array.from(document.querySelectorAll('[data-field-lembaga]'));
+            let terkunci = @json($lembagaTerkunci);
 
             function tampilkanPeringatan(element, pesan) {
                 if (!element) {
@@ -680,11 +709,49 @@
                 const cekUrl = nomorSkt.dataset.cekUrl || '';
                 let timer = null;
 
+                const aturKunci = function (baru) {
+                    terkunci = baru;
+
+                    fieldLembaga.forEach(function (field) {
+                        field.disabled = baru;
+                    });
+                };
+
+                const isiLembaga = function (data) {
+                    fieldLembaga.forEach(function (field) {
+                        const nama = field.getAttribute('name');
+                        const nilai = data && data[nama] !== null && data[nama] !== undefined
+                            ? String(data[nama])
+                            : '';
+                        field.value = nilai;
+                    });
+
+                    if (kecamatan) {
+                        kecamatan.dispatchEvent(new Event('change'));
+                    }
+                };
+
+                const kosongkanLembaga = function () {
+                    fieldLembaga.forEach(function (field) {
+                        field.value = '';
+                    });
+
+                    if (kecamatan) {
+                        kecamatan.dispatchEvent(new Event('change'));
+                    }
+                };
+
                 const cekNomor = function () {
                     const nomor = nomorSkt.value.trim();
 
                     if (nomor === '' || cekUrl === '') {
                         tampilkanPeringatan(statusSkt, '');
+
+                        if (terkunci) {
+                            aturKunci(false);
+                            kosongkanLembaga();
+                        }
+
                         return;
                     }
 
@@ -700,13 +767,25 @@
                             return response.json();
                         })
                         .then(function (hasil) {
-                            if (hasil.terdaftar) {
+                            if (hasil.terdaftar && hasil.lembaga) {
+                                isiLembaga(hasil.lembaga);
+                                aturKunci(true);
                                 tampilkanPeringatan(
                                     statusSkt,
-                                    "Nomor SKT/IJOP sudah terdaftar dengan '" + hasil.nama_lembaga + "'."
+                                    "Lembaga sudah terdaftar dengan '" + hasil.nama_lembaga + "'. Data lembaga dikunci; lengkapi data proposal di bawah."
                                 );
                             } else {
-                                tampilkanPeringatan(statusSkt, '');
+                                if (terkunci) {
+                                    aturKunci(false);
+                                    kosongkanLembaga();
+                                } else {
+                                    aturKunci(false);
+                                }
+
+                                tampilkanPeringatan(
+                                    statusSkt,
+                                    'Nomor SKT/IJOP belum terdaftar. Lengkapi identitas lembaga untuk mendaftarkannya sekaligus.'
+                                );
                             }
                         })
                         .catch(function () {

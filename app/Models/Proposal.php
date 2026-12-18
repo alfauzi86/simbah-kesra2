@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 
 #[Fillable([
@@ -14,18 +15,10 @@ use Illuminate\Support\Str;
     'tanggal_proposal',
     'tanggal_masuk',
     'rekomendasi',
-    'nama_lembaga',
-    'ketua',
-    'nomor_hp',
-    'alamat',
-    'kecamatan',
-    'desa',
     'nilai_rab',
     'peruntukan',
     'pengirim',
     'penerima',
-    'nomor_rekening_bank_jatim',
-    'jenis',
     'progres',
 ])]
 class Proposal extends Model
@@ -46,41 +39,11 @@ class Proposal extends Model
     ];
 
     /**
-     * Pilihan jenis lembaga pemohon hibah.
+     * Selalu sertakan data lembaga pemilik proposal.
      *
      * @var array<int, string>
      */
-    public const JENIS_LEMBAGA = [
-        'Badan/Lembaga',
-        'Masjid',
-        'Musholla',
-        'Gereja',
-        'Pura',
-        'Ponpes',
-        'LPQ',
-        'Vihara',
-    ];
-
-    /**
-     * Nomor SKT/IJOP dipakai sebagai primary key bertipe string.
-     *
-     * @var string
-     */
-    protected $primaryKey = 'nomor_skt_ijop';
-
-    /**
-     * Primary key bukan angka yang bertambah otomatis.
-     *
-     * @var bool
-     */
-    public $incrementing = false;
-
-    /**
-     * Tipe primary key.
-     *
-     * @var string
-     */
-    protected $keyType = 'string';
+    protected $with = ['lembaga'];
 
     /**
      * @return array<string, string>
@@ -95,29 +58,29 @@ class Proposal extends Model
     }
 
     /**
-     * Rapikan nomor dan buat slug setiap kali data disimpan.
+     * Rapikan nomor dan buat slug setiap kali data proposal disimpan.
      */
     protected static function booted(): void
     {
         static::saving(function (Proposal $proposal): void {
-            $proposal->nomor_skt_ijop = static::normalisasiNomor($proposal->nomor_skt_ijop);
+            $proposal->nomor_skt_ijop = Lembaga::normalisasiNomor((string) $proposal->nomor_skt_ijop);
 
-            if (blank($proposal->slug) || $proposal->isDirty('nomor_skt_ijop')) {
-                $proposal->slug = static::buatSlug($proposal->nomor_skt_ijop);
+            if (blank($proposal->slug) || $proposal->isDirty('nomor_proposal')) {
+                $proposal->slug = static::buatSlug((string) $proposal->nomor_proposal);
             }
         });
     }
 
     /**
-     * Normalisasi nomor SKT/IJOP agar pengecekan duplikat konsisten.
+     * Normalisasi nomor SKT/IJOP (dipertahankan untuk kompatibilitas).
      */
     public static function normalisasiNomor(string $nomor): string
     {
-        return mb_strtoupper(preg_replace('/\s+/u', ' ', trim($nomor)) ?? '');
+        return Lembaga::normalisasiNomor($nomor);
     }
 
     /**
-     * Slug URL yang aman dan tetap unik untuk setiap nomor SKT/IJOP.
+     * Slug URL yang aman dan tetap unik untuk setiap nomor proposal.
      */
     public static function buatSlug(string $nomor): string
     {
@@ -139,6 +102,16 @@ class Proposal extends Model
     }
 
     /**
+     * Lembaga pemilik proposal berdasarkan nomor SKT/IJOP.
+     *
+     * @return BelongsTo<Lembaga, $this>
+     */
+    public function lembaga(): BelongsTo
+    {
+        return $this->belongsTo(Lembaga::class, 'nomor_skt_ijop', 'nomor_skt_ijop');
+    }
+
+    /**
      * Pencarian proposal berdasarkan beberapa kata kunci (logika AND).
      */
     public function scopeCari(Builder $query, string $kataKunci): void
@@ -149,27 +122,42 @@ class Proposal extends Model
             return;
         }
 
-        $kolomTeks = [
-            'nama_lembaga',
-            'jenis',
+        $kolomProposal = [
             'nomor_proposal',
             'nomor_skt_ijop',
+            'rekomendasi',
+            'peruntukan',
+            'pengirim',
+            'penerima',
+            'progres',
+        ];
+
+        $kolomLembaga = [
+            'nama_lembaga',
+            'jenis',
             'alamat',
             'desa',
             'kecamatan',
             'ketua',
-            'peruntukan',
-            'progres',
+            'nomor_hp',
         ];
 
-        $query->where(function (Builder $query) use ($istilah, $kolomTeks): void {
+        $query->where(function (Builder $query) use ($istilah, $kolomProposal, $kolomLembaga): void {
             foreach ($istilah as $kata) {
                 $pola = '%'.$kata.'%';
 
-                $query->where(function (Builder $query) use ($pola, $kolomTeks): void {
-                    foreach ($kolomTeks as $kolom) {
+                $query->where(function (Builder $query) use ($pola, $kolomProposal, $kolomLembaga): void {
+                    foreach ($kolomProposal as $kolom) {
                         $query->orWhere($kolom, 'like', $pola);
                     }
+
+                    $query->orWhereHas('lembaga', function (Builder $query) use ($pola, $kolomLembaga): void {
+                        $query->where(function (Builder $query) use ($pola, $kolomLembaga): void {
+                            foreach ($kolomLembaga as $kolom) {
+                                $query->orWhere($kolom, 'like', $pola);
+                            }
+                        });
+                    });
                 });
             }
         });
@@ -194,5 +182,37 @@ class Proposal extends Model
             'Verifikasi Berkas', 'Diusulkan', 'NPHD' => 'is-info',
             default => 'is-neutral',
         };
+    }
+
+    /**
+     * Field lembaga diteruskan sebagai atribut baca agar tampilan dan
+     * ringkasan yang sudah ada tetap dapat membaca data lembaga.
+     *
+     * @return array<int, string>
+     */
+    public function getLembagaAttributes(): array
+    {
+        return [
+            'nama_lembaga',
+            'jenis',
+            'ketua',
+            'nomor_hp',
+            'alamat',
+            'kecamatan',
+            'desa',
+            'nomor_rekening_bank_jatim',
+        ];
+    }
+
+    /**
+     * Akses atribut lembaga seperti $proposal->nama_lembaga.
+     */
+    public function getAttribute($key)
+    {
+        if (in_array($key, $this->getLembagaAttributes(), true) && ! array_key_exists($key, $this->attributes)) {
+            return $this->lembaga?->getAttribute($key);
+        }
+
+        return parent::getAttribute($key);
     }
 }

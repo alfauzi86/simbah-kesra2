@@ -121,6 +121,12 @@ class RingkasanProposalTest extends TestCase
         string $kecamatan,
     ): Proposal {
         $proposal = new Proposal;
+        $proposal->nomor_skt_ijop = match ($namaLembaga) {
+            'Masjid Al-Hikmah' => 'SKT-040/KESRA/2027',
+            'PMI Kab. Kediri' => 'IJOP-021/2028',
+            'BAZNAS Kab. Kediri' => 'IJOP-020/2028',
+            default => 'NOMOR-'.md5($namaLembaga),
+        };
         $proposal->tanggal_proposal = sprintf('%d-01-15', $tahun);
         $proposal->progres = $progres;
         $proposal->nilai_rab = $nilaiRab;

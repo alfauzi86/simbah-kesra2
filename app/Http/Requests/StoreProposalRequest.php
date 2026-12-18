@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Lembaga;
 use App\Support\AturanProposal;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -24,13 +25,16 @@ class StoreProposalRequest extends FormRequest
     }
 
     /**
-     * Get the validation rules that apply to the request.
+     * Aturan lembaga hanya diwajibkan bila SKT/IJOP belum terdaftar.
      *
      * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
-        return AturanProposal::rules();
+        $nomor = Lembaga::normalisasiNomor((string) $this->input('nomor_skt_ijop', ''));
+        $lembagaBaru = $nomor === '' || ! Lembaga::query()->whereKey($nomor)->exists();
+
+        return AturanProposal::rules($lembagaBaru);
     }
 
     /**

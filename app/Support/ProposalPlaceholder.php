@@ -574,10 +574,80 @@ class ProposalPlaceholder
 
     public function semua(): Collection
     {
-        return collect(self::PROPOSAL)->map(fn (array $proposal): array => [
-            ...$proposal,
-            'persen' => self::PROGRES[$proposal['progres']] ?? 0,
-        ]);
+        $lembaga = $this->lembagaBaku();
+
+        return collect(self::PROPOSAL)->map(function (array $proposal) use ($lembaga): array {
+            $data = $lembaga[mb_strtolower(trim($proposal['nama_lembaga']))];
+            $rekening = $data['nomor_rekening_bank_jatim'];
+
+            return [
+                ...$proposal,
+                'nomor_skt_ijop' => $data['nomor_skt_ijop'],
+                'nama_lembaga' => $data['nama_lembaga'],
+                'jenis' => $data['jenis'],
+                'ketua' => $data['ketua'],
+                'nomor_hp' => $data['nomor_hp'],
+                'alamat' => $data['alamat'],
+                'kecamatan' => $data['kecamatan'],
+                'desa' => $data['desa'],
+                'nomor_rekening' => $rekening ? 'Bank Jatim '.trim(chunk_split($rekening, 4, ' ')) : '',
+                'persen' => self::PROGRES[$proposal['progres']] ?? 0,
+            ];
+        });
+    }
+
+    /**
+     * Data lembaga hasil penggabungan per nama lembaga dengan SKT/IJOP dari
+     * proposal terbaru.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function lembaga(): Collection
+    {
+        return collect($this->lembagaBaku())->sortKeys()->values();
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function lembagaBaku(): array
+    {
+        $hasil = [];
+
+        foreach (self::PROPOSAL as $item) {
+            $kunci = mb_strtolower(trim($item['nama_lembaga']));
+
+            if (isset($hasil[$kunci]) && ! $this->lebihBaru($item, $hasil[$kunci]['mentah'])) {
+                continue;
+            }
+
+            $hasil[$kunci] = [
+                'mentah' => $item,
+                'data' => [
+                    'nomor_skt_ijop' => $item['nomor_skt_ijop'],
+                    'nama_lembaga' => $item['nama_lembaga'],
+                    'jenis' => $item['jenis'],
+                    'ketua' => $item['ketua'],
+                    'nomor_hp' => $item['nomor_hp'],
+                    'alamat' => $item['alamat'],
+                    'kecamatan' => $item['kecamatan'],
+                    'desa' => $item['desa'],
+                    'nomor_rekening_bank_jatim' => preg_replace('/\D+/', '', $item['nomor_rekening']),
+                ],
+            ];
+        }
+
+        return array_map(fn (array $baris): array => $baris['data'], $hasil);
+    }
+
+    /**
+     * @param  array<string, mixed>  $a
+     * @param  array<string, mixed>  $b
+     */
+    private function lebihBaru(array $a, array $b): bool
+    {
+        return [$a['tanggal_proposal'], $a['tanggal_masuk'], (int) $a['id']]
+            > [$b['tanggal_proposal'], $b['tanggal_masuk'], (int) $b['id']];
     }
 
     /**

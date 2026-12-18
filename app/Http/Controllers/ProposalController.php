@@ -3,13 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreProposalRequest;
+use App\Models\Lembaga;
 use App\Models\Proposal;
 use App\Services\WilayahKediriService;
+use App\Support\AturanProposal;
 use App\Support\ProposalKelompok;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class ProposalController extends Controller
@@ -27,7 +29,7 @@ class ProposalController extends Controller
         $daftarProposal = Proposal::query()
             ->cari($kataKunci)
             ->orderByDesc('tanggal_masuk')
-            ->orderBy('nama_lembaga')
+            ->orderBy('id')
             ->get();
 
         $kelompok = new ProposalKelompok;
@@ -56,9 +58,13 @@ class ProposalController extends Controller
      */
     public function create(WilayahKediriService $wilayah): View
     {
+        $nomorLama = Lembaga::normalisasiNomor((string) old('nomor_skt_ijop', ''));
+        $lembagaTerdaftar = $nomorLama !== '' ? Lembaga::query()->find($nomorLama) : null;
+
         return view('proposal.create', [
             'kecamatan' => $wilayah->kecamatan(),
-            'jenisLembaga' => Proposal::JENIS_LEMBAGA,
+            'jenisLembaga' => Lembaga::JENIS_LEMBAGA,
+            'lembagaTerdaftar' => $lembagaTerdaftar,
             'tahunAwal' => ProposalKelompok::TAHUN_AWAL,
             'tahunBerjalan' => (int) now()->year,
             'tanggalHariIni' => now()->toDateString(),
@@ -67,32 +73,37 @@ class ProposalController extends Controller
     }
 
     /**
-     * Simpan proposal hibah baru.
+     * Simpan proposal hibah baru sekaligus mendaftarkan lembaga baru bila
+     * nomor SKT/IJOP belum terdaftar.
      */
     public function store(StoreProposalRequest $request): RedirectResponse
     {
         $data = $request->validated();
+        $nomorSkt = Lembaga::normalisasiNomor((string) $data['nomor_skt_ijop']);
 
-        try {
-            $proposal = Proposal::query()->create([
-                ...$data,
-                'progres' => 'Berkas Masuk',
-            ]);
-        } catch (QueryException $exception) {
-            $existing = Proposal::query()->find(
-                Proposal::normalisasiNomor((string) $request->input('nomor_skt_ijop')),
-            );
+        $proposal = DB::transaction(function () use ($data, $nomorSkt): Proposal {
+            $lembaga = Lembaga::query()->find($nomorSkt);
 
-            if ($existing === null) {
-                throw $exception;
+            if ($lembaga === null) {
+                $lembaga = Lembaga::query()->create([
+                    'nomor_skt_ijop' => $nomorSkt,
+                    ...array_intersect_key($data, array_flip(AturanProposal::FIELD_LEMBAGA)),
+                ]);
             }
 
-            return back()
-                ->withInput()
-                ->withErrors([
-                    'nomor_skt_ijop' => "Nomor SKT/IJOP sudah terdaftar dengan '{$existing->nama_lembaga}'.",
-                ]);
-        }
+            return Proposal::query()->create([
+                'nomor_skt_ijop' => $lembaga->nomor_skt_ijop,
+                'nomor_proposal' => $data['nomor_proposal'],
+                'tanggal_proposal' => $data['tanggal_proposal'],
+                'tanggal_masuk' => $data['tanggal_masuk'],
+                'rekomendasi' => $data['rekomendasi'],
+                'nilai_rab' => $data['nilai_rab'],
+                'peruntukan' => $data['peruntukan'],
+                'pengirim' => $data['pengirim'],
+                'penerima' => $data['penerima'],
+                'progres' => 'Berkas Masuk',
+            ]);
+        });
 
         return redirect()
             ->route('proposal.show', $proposal)
@@ -100,21 +111,37 @@ class ProposalController extends Controller
     }
 
     /**
-     * Periksa ketersediaan nomor SKT/IJOP sebelum form dikirim.
+     * Periksa apakah nomor SKT/IJOP sudah terdaftar sebagai lembaga.
+     * Jika sudah, kembalikan data lembaga untuk mengisi dan mengunci field.
      */
     public function cekSkt(Request $request): JsonResponse
     {
-        $nomor = Proposal::normalisasiNomor((string) $request->query('nomor_skt_ijop', ''));
+        $nomor = Lembaga::normalisasiNomor((string) $request->query('nomor_skt_ijop', ''));
 
         if ($nomor === '') {
             return response()->json(['terdaftar' => false]);
         }
 
-        $proposal = Proposal::query()->find($nomor);
+        $lembaga = Lembaga::query()->find($nomor);
+
+        if ($lembaga === null) {
+            return response()->json(['terdaftar' => false]);
+        }
 
         return response()->json([
-            'terdaftar' => $proposal !== null,
-            'nama_lembaga' => $proposal?->nama_lembaga,
+            'terdaftar' => true,
+            'nama_lembaga' => $lembaga->nama_lembaga,
+            'lembaga' => [
+                'nomor_skt_ijop' => $lembaga->nomor_skt_ijop,
+                'nama_lembaga' => $lembaga->nama_lembaga,
+                'jenis' => $lembaga->jenis,
+                'ketua' => $lembaga->ketua,
+                'nomor_hp' => $lembaga->nomor_hp,
+                'alamat' => $lembaga->alamat,
+                'kecamatan' => $lembaga->kecamatan,
+                'desa' => $lembaga->desa,
+                'nomor_rekening_bank_jatim' => $lembaga->nomor_rekening_bank_jatim,
+            ],
         ]);
     }
 

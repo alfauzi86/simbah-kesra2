@@ -86,9 +86,9 @@ class ProposalPlaceholderTest extends TestCase
     {
         $placeholder = new ProposalPlaceholder;
 
-        $hasil = $placeholder->cari('abdul ngasem');
+        $hasil = $placeholder->cari('fauzan ngasem');
 
-        $this->assertCount(1, $hasil);
+        $this->assertCount(3, $hasil);
         $this->assertSame(1, $hasil->first()['id']);
 
         $this->assertCount(0, $placeholder->cari('masjid wates'));

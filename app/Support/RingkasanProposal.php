@@ -100,7 +100,7 @@ class RingkasanProposal
 
     public function totalPenerima(): int
     {
-        return $this->penyaluran()->unique('nama_lembaga')->count();
+        return $this->penyaluran()->unique('nomor_skt_ijop')->count();
     }
 
     public function totalPenyaluran(): int
@@ -182,7 +182,7 @@ class RingkasanProposal
 
             return [
                 'kegiatan' => $items->count(),
-                'lembaga' => $items->unique('nama_lembaga')->count(),
+                'lembaga' => $items->unique('nomor_skt_ijop')->count(),
                 'dana' => $dana,
                 'persen' => $totalDana > 0 ? (int) round($dana / $totalDana * 100) : 0,
             ];

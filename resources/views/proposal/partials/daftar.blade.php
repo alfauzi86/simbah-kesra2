@@ -27,7 +27,7 @@
                 </thead>
                 <tbody>
                     @foreach ($daftarProposal as $item)
-                        <tr data-proposal-id="{{ $item['nomor_skt_ijop'] }}">
+                        <tr data-proposal-id="{{ $item['id'] }}">
                             <td class="col-no text-muted">{{ $loop->iteration }}</td>
                             <td>
                                 <span class="lembaga-name">{{ $item['nama_lembaga'] }}</span>
@@ -63,7 +63,7 @@
     {{-- Kartu bertumpuk untuk layar kecil --}}
     <ul class="proposal-list d-lg-none">
         @foreach ($daftarProposal as $item)
-            <li class="proposal-item" data-proposal-id="{{ $item['nomor_skt_ijop'] }}">
+            <li class="proposal-item" data-proposal-id="{{ $item['id'] }}">
                 <div class="proposal-item-head">
                     <span class="proposal-item-index" aria-hidden="true">{{ $loop->iteration }}</span>
                     <div>

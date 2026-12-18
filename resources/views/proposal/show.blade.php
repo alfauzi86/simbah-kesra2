@@ -102,10 +102,6 @@
                                 <dt><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Tanggal Masuk</dt>
                                 <dd>{{ $tanggalPanjang($proposal['tanggal_masuk']) }}</dd>
                             </div>
-                            <div class="detail-field">
-                                <dt><i class="bi bi-patch-check" aria-hidden="true"></i> Nomor SKT/IJOP</dt>
-                                <dd class="doc-number">{{ $proposal['nomor_skt_ijop'] }}</dd>
-                            </div>
                             <div class="detail-field is-wide">
                                 <dt><i class="bi bi-person-check" aria-hidden="true"></i> Rekomendasi dari</dt>
                                 <dd>{{ $proposal['rekomendasi'] }}</dd>
@@ -120,11 +116,15 @@
                             </span>
                             <div>
                                 <h2 id="lembaga-title">Lembaga &amp; Kontak</h2>
-                                <p>Identitas pengurus dan alamat lembaga pemohon.</p>
+                                <p>Identitas lembaga pemilik SKT/IJOP beserta pengurus dan alamatnya.</p>
                             </div>
                         </header>
 
                         <dl class="detail-fields">
+                            <div class="detail-field is-wide">
+                                <dt><i class="bi bi-patch-check" aria-hidden="true"></i> Nomor SKT/IJOP</dt>
+                                <dd class="doc-number">{{ $proposal['nomor_skt_ijop'] }}</dd>
+                            </div>
                             <div class="detail-field is-wide">
                                 <dt><i class="bi bi-building" aria-hidden="true"></i> Jenis Lembaga</dt>
                                 <dd>{{ $proposal['jenis'] }}</dd>
@@ -148,6 +148,10 @@
                             <div class="detail-field">
                                 <dt><i class="bi bi-map" aria-hidden="true"></i> Kecamatan</dt>
                                 <dd>{{ $proposal['kecamatan'] }}</dd>
+                            </div>
+                            <div class="detail-field is-wide">
+                                <dt><i class="bi bi-credit-card" aria-hidden="true"></i> Nomor Rekening Bank Jatim</dt>
+                                <dd class="doc-number">{{ $rekeningTampil ?: 'Belum diisi' }}</dd>
                             </div>
                         </dl>
                     </section>
@@ -182,10 +186,6 @@
                             <div class="detail-field">
                                 <dt><i class="bi bi-inbox" aria-hidden="true"></i> Nama Penerima</dt>
                                 <dd>{{ $proposal['penerima'] }}</dd>
-                            </div>
-                            <div class="detail-field">
-                                <dt><i class="bi bi-credit-card" aria-hidden="true"></i> Nomor Rekening Bank Jatim</dt>
-                                <dd class="doc-number">{{ $rekeningTampil ?: 'Belum diisi' }}</dd>
                             </div>
                         </dl>
                     </section>

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\ProposalImportException;
+use App\Models\Lembaga;
 use App\Models\Proposal;
 use App\Support\AturanProposal;
 use Carbon\Carbon;
@@ -31,16 +32,18 @@ class ProposalImportService
      */
     private const KOLOM_WAJIB = [
         'nomor_skt_ijop',
+        'nama_lembaga',
+        'jenis',
+        'ketua',
+        'nomor_hp',
+        'alamat',
+        'kecamatan',
+        'desa',
+        'nomor_rekening_bank_jatim',
         'nomor_proposal',
         'tanggal_proposal',
         'tanggal_masuk',
         'rekomendasi',
-        'nama_lembaga',
-        'jenis',
-        'ketua',
-        'alamat',
-        'kecamatan',
-        'desa',
         'nilai_rab',
         'peruntukan',
         'pengirim',
@@ -74,7 +77,8 @@ class ProposalImportService
      * Impor proposal dari berkas CSV/XLSX untuk tahun yang dipilih.
      *
      * Seluruh baris divalidasi terlebih dahulu; bila ada satu saja kesalahan,
-     * tidak ada proposal yang disimpan.
+     * tidak ada proposal yang disimpan. Lembaga baru didaftarkan otomatis,
+     * sedangkan SKT/IJOP yang sudah terdaftar memakai data lembaga yang ada.
      *
      * @return array{jumlah: int, tahun: int}
      */
@@ -83,13 +87,14 @@ class ProposalImportService
         $baris = $this->bacaBaris($berkas);
         [$petaKolom, $headerIndex] = $this->petakanHeader($baris);
 
-        $aturan = AturanProposal::rules();
         $pesan = AturanProposal::messages();
         $atribut = AturanProposal::attributes();
 
         $daftar = [];
         $kesalahan = [];
-        $nomorTerpakai = [];
+        $nomorProposalTerpakai = [];
+        $lembagaDb = [];
+        $lembagaBaru = [];
         $jumlahBaris = 0;
 
         foreach ($baris as $index => $row) {
@@ -106,7 +111,7 @@ class ProposalImportService
             }
 
             $nomorBaris = $index + 1;
-            $mentah = [];
+            $mentah = array_fill_keys(array_keys(AturanProposal::LABEL_KOLOM), null);
 
             foreach ($petaKolom as $kolomIndex => $field) {
                 $mentah[$field] = $row[$kolomIndex] ?? null;
@@ -117,26 +122,65 @@ class ProposalImportService
 
             $data = AturanProposal::normalisasi($mentah);
             $nomorSkt = (string) ($data['nomor_skt_ijop'] ?? '');
+            $nomorProposal = mb_strtolower(trim((string) ($data['nomor_proposal'] ?? '')));
 
-            if ($nomorSkt !== '' && isset($nomorTerpakai[$nomorSkt])) {
-                $kesalahan[] = "Baris {$nomorBaris} (Nomor SKT/IJOP): Nomor SKT/IJOP duplikat dengan baris {$nomorTerpakai[$nomorSkt]} di dalam berkas.";
-            } else {
-                $validator = Validator::make($data, $aturan, $pesan, $atribut);
+            if ($nomorProposal !== '' && isset($nomorProposalTerpakai[$nomorProposal])) {
+                $kesalahan[] = "Baris {$nomorBaris} (Nomor Proposal): Nomor proposal duplikat dengan baris {$nomorProposalTerpakai[$nomorProposal]} di dalam berkas.";
+                continue;
+            }
 
-                if ($validator->fails()) {
-                    foreach ($validator->errors()->messages() as $field => $messages) {
-                        foreach ($messages as $message) {
-                            $label = AturanProposal::label((string) $field);
-                            $kesalahan[] = "Baris {$nomorBaris} ({$label}): {$message}";
-                        }
+            if ($nomorProposal !== '') {
+                $nomorProposalTerpakai[$nomorProposal] = $nomorBaris;
+            }
+
+            $wajibLembaga = false;
+
+            if ($nomorSkt !== '') {
+                if (! array_key_exists($nomorSkt, $lembagaDb)) {
+                    $lembagaDb[$nomorSkt] = Lembaga::query()->find($nomorSkt);
+                }
+
+                $terdaftar = $lembagaDb[$nomorSkt];
+
+                if ($terdaftar !== null) {
+                    $beda = $this->fieldLembagaBerbeda(
+                        $data,
+                        $terdaftar->only(AturanProposal::FIELD_LEMBAGA),
+                    );
+
+                    if ($beda !== []) {
+                        $kesalahan[] = "Baris {$nomorBaris} (Nomor SKT/IJOP): Data lembaga untuk nomor SKT/IJOP {$nomorSkt} berbeda dengan data lembaga yang sudah terdaftar (".implode(', ', $beda).').';
+
+                        continue;
                     }
+                } elseif (! isset($lembagaBaru[$nomorSkt])) {
+                    $wajibLembaga = true;
+                    $lembagaBaru[$nomorSkt] = [
+                        'baris' => $nomorBaris,
+                        'data' => array_intersect_key($data, array_flip(AturanProposal::FIELD_LEMBAGA)),
+                    ];
                 } else {
-                    $daftar[] = $data;
+                    $beda = $this->fieldLembagaBerbeda($data, $lembagaBaru[$nomorSkt]['data']);
+
+                    if ($beda !== []) {
+                        $kesalahan[] = "Baris {$nomorBaris} (Nomor SKT/IJOP): Data lembaga untuk nomor SKT/IJOP {$nomorSkt} berbeda dengan baris {$lembagaBaru[$nomorSkt]['baris']} di dalam berkas (".implode(', ', $beda).').';
+
+                        continue;
+                    }
                 }
             }
 
-            if ($nomorSkt !== '' && ! isset($nomorTerpakai[$nomorSkt])) {
-                $nomorTerpakai[$nomorSkt] = $nomorBaris;
+            $validator = Validator::make($data, AturanProposal::rules($wajibLembaga), $pesan, $atribut);
+
+            if ($validator->fails()) {
+                foreach ($validator->errors()->messages() as $field => $messages) {
+                    foreach ($messages as $message) {
+                        $label = AturanProposal::label((string) $field);
+                        $kesalahan[] = "Baris {$nomorBaris} ({$label}): {$message}";
+                    }
+                }
+            } else {
+                $daftar[] = $data;
             }
         }
 
@@ -157,10 +201,25 @@ class ProposalImportService
             ]);
         }
 
-        DB::transaction(function () use ($daftar): void {
+        DB::transaction(function () use ($daftar, $lembagaBaru): void {
+            foreach ($lembagaBaru as $nomorSkt => $lembaga) {
+                Lembaga::query()->create([
+                    'nomor_skt_ijop' => $nomorSkt,
+                    ...$lembaga['data'],
+                ]);
+            }
+
             foreach ($daftar as $data) {
                 Proposal::query()->create([
-                    ...$data,
+                    'nomor_skt_ijop' => $data['nomor_skt_ijop'],
+                    'nomor_proposal' => $data['nomor_proposal'],
+                    'tanggal_proposal' => $data['tanggal_proposal'],
+                    'tanggal_masuk' => $data['tanggal_masuk'],
+                    'rekomendasi' => $data['rekomendasi'],
+                    'nilai_rab' => $data['nilai_rab'],
+                    'peruntukan' => $data['peruntukan'],
+                    'pengirim' => $data['pengirim'],
+                    'penerima' => $data['penerima'],
                     'progres' => 'Berkas Masuk',
                 ]);
             }
@@ -170,6 +229,41 @@ class ProposalImportService
             'jumlah' => count($daftar),
             'tahun' => $tahun,
         ];
+    }
+
+    /**
+     * Field lembaga pada baris impor yang terisi namun berbeda dengan acuan.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $acuan
+     * @return array<int, string>
+     */
+    private function fieldLembagaBerbeda(array $data, array $acuan): array
+    {
+        $beda = [];
+
+        foreach (AturanProposal::FIELD_LEMBAGA as $field) {
+            $nilai = $data[$field] ?? null;
+
+            if ($nilai === null || (is_string($nilai) && trim($nilai) === '')) {
+                continue;
+            }
+
+            $nilaiAcuan = $acuan[$field] ?? null;
+
+            if ($nilaiAcuan === null || (is_string($nilaiAcuan) && trim($nilaiAcuan) === '')) {
+                $nilaiAcuan = null;
+            }
+
+            $kiri = AturanProposal::normalisasi([$field => $nilai])[$field];
+            $kanan = AturanProposal::normalisasi([$field => $nilaiAcuan])[$field];
+
+            if ($kiri !== $kanan) {
+                $beda[] = AturanProposal::label($field);
+            }
+        }
+
+        return $beda;
     }
 
     /**

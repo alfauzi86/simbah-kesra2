@@ -2,14 +2,13 @@
 
 namespace App\Support;
 
-use App\Models\Proposal;
-use App\Rules\NomorSktUnik;
+use App\Models\Lembaga;
 use App\Services\WilayahKediriService;
 use Illuminate\Validation\Rule;
 
 /**
- * Aturan validasi dan normalisasi data proposal yang dipakai bersama oleh
- * formulir input tunggal dan fitur input massal.
+ * Aturan validasi dan normalisasi data lembaga dan proposal yang dipakai
+ * bersama oleh formulir input tunggal dan fitur input massal.
  */
 class AturanProposal
 {
@@ -36,6 +35,38 @@ class AturanProposal
         'pengirim' => 'Pengirim',
         'penerima' => 'Penerima',
         'nomor_rekening_bank_jatim' => 'Nomor Rekening Bank Jatim',
+    ];
+
+    /**
+     * Field identitas lembaga selain nomor SKT/IJOP.
+     *
+     * @var array<int, string>
+     */
+    public const FIELD_LEMBAGA = [
+        'nama_lembaga',
+        'jenis',
+        'ketua',
+        'nomor_hp',
+        'alamat',
+        'kecamatan',
+        'desa',
+        'nomor_rekening_bank_jatim',
+    ];
+
+    /**
+     * Field proposal.
+     *
+     * @var array<int, string>
+     */
+    public const FIELD_PROPOSAL = [
+        'nomor_proposal',
+        'tanggal_proposal',
+        'tanggal_masuk',
+        'rekomendasi',
+        'nilai_rab',
+        'peruntukan',
+        'pengirim',
+        'penerima',
     ];
 
     /**
@@ -72,7 +103,7 @@ class AturanProposal
             $hasil[$field] = is_string($nilai) ? trim($nilai) : $nilai;
         }
 
-        $hasil['nomor_skt_ijop'] = Proposal::normalisasiNomor((string) ($data['nomor_skt_ijop'] ?? ''));
+        $hasil['nomor_skt_ijop'] = Lembaga::normalisasiNomor((string) ($data['nomor_skt_ijop'] ?? ''));
 
         $nilaiRab = preg_replace('/\D+/', '', (string) ($data['nilai_rab'] ?? ''));
         $hasil['nilai_rab'] = $nilaiRab === '' ? null : (int) $nilaiRab;
@@ -94,42 +125,64 @@ class AturanProposal
     }
 
     /**
-     * Aturan validasi proposal.
+     * Aturan validasi gabungan lembaga dan proposal.
      *
      * @return array<string, array<int, mixed>>
      */
-    public static function rules(): array
+    public static function rules(bool $wajibLembaga = true): array
     {
         $daftarKecamatan = app(WilayahKediriService::class)
             ->kecamatan()
             ->pluck('nama')
             ->all();
 
-        return [
+        $aturan = [
             'nomor_skt_ijop' => [
                 'required',
                 'string',
                 'max:100',
                 'regex:/^[A-Z0-9][A-Z0-9\s\/.\-]*$/',
-                new NomorSktUnik,
             ],
-            'nomor_proposal' => ['required', 'string', 'max:100'],
+        ];
+
+        if ($wajibLembaga) {
+            $aturan += [
+                'nama_lembaga' => ['required', 'string', 'max:150'],
+                'jenis' => ['required', 'string', Rule::in(Lembaga::JENIS_LEMBAGA)],
+                'ketua' => ['required', 'string', 'max:150'],
+                'nomor_hp' => ['nullable', 'string', 'max:20', 'regex:/^08[0-9]{8,13}$/'],
+                'alamat' => ['required', 'string', 'max:255'],
+                'kecamatan' => ['required', 'string', 'max:100', Rule::in($daftarKecamatan)],
+                'desa' => ['required', 'string', 'max:100'],
+                'nomor_rekening_bank_jatim' => ['nullable', 'string', 'max:50', 'regex:/^[0-9]{5,30}$/'],
+            ];
+        }
+
+        return $aturan + [
+            'nomor_proposal' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('proposals', 'nomor_proposal'),
+            ],
             'tanggal_proposal' => ['required', 'date'],
             'tanggal_masuk' => ['required', 'date'],
             'rekomendasi' => ['required', 'string', 'max:150'],
-            'nama_lembaga' => ['required', 'string', 'max:150'],
-            'jenis' => ['required', 'string', Rule::in(Proposal::JENIS_LEMBAGA)],
-            'ketua' => ['required', 'string', 'max:150'],
-            'nomor_hp' => ['nullable', 'string', 'max:20', 'regex:/^08[0-9]{8,13}$/'],
-            'alamat' => ['required', 'string', 'max:255'],
-            'kecamatan' => ['required', 'string', 'max:100', Rule::in($daftarKecamatan)],
-            'desa' => ['required', 'string', 'max:100'],
             'nilai_rab' => ['required', 'integer', 'min:1', 'max:999999999999'],
             'peruntukan' => ['required', 'string', 'max:255'],
             'pengirim' => ['required', 'string', 'max:150'],
             'penerima' => ['required', 'string', 'max:150'],
-            'nomor_rekening_bank_jatim' => ['nullable', 'string', 'max:50', 'regex:/^[0-9]{5,30}$/'],
         ];
+    }
+
+    /**
+     * Aturan validasi khusus data lembaga.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function rulesLembaga(): array
+    {
+        return array_intersect_key(self::rules(true), array_flip(['nomor_skt_ijop', ...self::FIELD_LEMBAGA]));
     }
 
     /**
@@ -143,12 +196,6 @@ class AturanProposal
             'nomor_skt_ijop.required' => 'Nomor SKT/IJOP wajib diisi.',
             'nomor_skt_ijop.max' => 'Nomor SKT/IJOP terlalu panjang.',
             'nomor_skt_ijop.regex' => 'Nomor SKT/IJOP hanya boleh berisi huruf, angka, spasi, garis miring, titik, dan tanda hubung.',
-            'nomor_proposal.required' => 'Nomor proposal wajib diisi.',
-            'tanggal_proposal.required' => 'Tanggal proposal wajib diisi.',
-            'tanggal_proposal.date' => 'Tanggal proposal tidak valid.',
-            'tanggal_masuk.required' => 'Tanggal masuk wajib diisi.',
-            'tanggal_masuk.date' => 'Tanggal masuk tidak valid.',
-            'rekomendasi.required' => 'Nama pemberi rekomendasi wajib diisi.',
             'nama_lembaga.required' => 'Nama lembaga wajib diisi.',
             'jenis.required' => 'Jenis lembaga wajib dipilih.',
             'jenis.in' => 'Jenis lembaga yang dipilih tidak tersedia.',
@@ -158,13 +205,20 @@ class AturanProposal
             'kecamatan.required' => 'Kecamatan wajib dipilih.',
             'kecamatan.in' => 'Pilih kecamatan yang tersedia di Kabupaten Kediri.',
             'desa.required' => 'Desa wajib diisi.',
+            'nomor_rekening_bank_jatim.regex' => 'Nomor rekening Bank Jatim hanya boleh berisi angka.',
+            'nomor_proposal.required' => 'Nomor proposal wajib diisi.',
+            'nomor_proposal.unique' => 'Nomor proposal sudah terdaftar.',
+            'tanggal_proposal.required' => 'Tanggal proposal wajib diisi.',
+            'tanggal_proposal.date' => 'Tanggal proposal tidak valid.',
+            'tanggal_masuk.required' => 'Tanggal masuk wajib diisi.',
+            'tanggal_masuk.date' => 'Tanggal masuk tidak valid.',
+            'rekomendasi.required' => 'Nama pemberi rekomendasi wajib diisi.',
             'nilai_rab.required' => 'Nilai RAB wajib diisi.',
             'nilai_rab.integer' => 'Nilai RAB harus berupa angka.',
             'nilai_rab.min' => 'Nilai RAB harus lebih dari nol.',
             'peruntukan.required' => 'Peruntukan wajib diisi.',
             'pengirim.required' => 'Nama pengirim wajib diisi.',
             'penerima.required' => 'Nama penerima wajib diisi.',
-            'nomor_rekening_bank_jatim.regex' => 'Nomor rekening Bank Jatim hanya boleh berisi angka.',
         ];
     }
 
@@ -177,10 +231,6 @@ class AturanProposal
     {
         return [
             'nomor_skt_ijop' => 'nomor SKT/IJOP',
-            'nomor_proposal' => 'nomor proposal',
-            'tanggal_proposal' => 'tanggal proposal',
-            'tanggal_masuk' => 'tanggal masuk',
-            'rekomendasi' => 'rekomendasi',
             'nama_lembaga' => 'nama lembaga',
             'jenis' => 'jenis lembaga',
             'ketua' => 'ketua lembaga',
@@ -188,11 +238,15 @@ class AturanProposal
             'alamat' => 'alamat',
             'kecamatan' => 'kecamatan',
             'desa' => 'desa',
+            'nomor_rekening_bank_jatim' => 'nomor rekening Bank Jatim',
+            'nomor_proposal' => 'nomor proposal',
+            'tanggal_proposal' => 'tanggal proposal',
+            'tanggal_masuk' => 'tanggal masuk',
+            'rekomendasi' => 'rekomendasi',
             'nilai_rab' => 'nilai RAB',
             'peruntukan' => 'peruntukan',
             'pengirim' => 'pengirim',
             'penerima' => 'penerima',
-            'nomor_rekening_bank_jatim' => 'nomor rekening Bank Jatim',
         ];
     }
 

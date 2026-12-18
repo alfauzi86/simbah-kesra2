@@ -208,23 +208,34 @@ class ProposalImportTest extends TestCase
             ->assertSessionHas('status', 'Berhasil mengimpor 2 proposal untuk tahun 2023.');
 
         $this->assertDatabaseCount('proposals', $sebelum + 2);
-        $this->assertDatabaseHas('proposals', [
+        $this->assertDatabaseCount('lembaga', 17);
+        $this->assertDatabaseHas('lembaga', [
             'nomor_skt_ijop' => 'SKT-201/KESRA/2023',
-            'tanggal_proposal' => '2023-02-15 00:00:00',
-            'tanggal_masuk' => '2023-02-20 00:00:00',
             'nama_lembaga' => 'Masjid Al-Ikhlas',
             'jenis' => 'Ponpes',
             'nomor_hp' => '081234567890',
-            'nilai_rab' => 25000000,
             'nomor_rekening_bank_jatim' => '001234567890',
+        ]);
+        $this->assertDatabaseHas('lembaga', [
+            'nomor_skt_ijop' => 'SKT-202/KESRA/2023',
+            'nama_lembaga' => 'Musholla Nurul Huda',
+            'jenis' => 'Musholla',
+            'nomor_hp' => null,
+            'nomor_rekening_bank_jatim' => null,
+        ]);
+        $this->assertDatabaseHas('proposals', [
+            'nomor_skt_ijop' => 'SKT-201/KESRA/2023',
+            'nomor_proposal' => 'PRP-201/KESRA/2023',
+            'tanggal_proposal' => '2023-02-15 00:00:00',
+            'tanggal_masuk' => '2023-02-20 00:00:00',
+            'nilai_rab' => 25000000,
             'progres' => 'Berkas Masuk',
         ]);
         $this->assertDatabaseHas('proposals', [
             'nomor_skt_ijop' => 'SKT-202/KESRA/2023',
+            'nomor_proposal' => 'PRP-202/KESRA/2023',
             'tanggal_proposal' => '2023-02-15 00:00:00',
             'nilai_rab' => 15000000,
-            'nomor_hp' => null,
-            'nomor_rekening_bank_jatim' => null,
             'progres' => 'Berkas Masuk',
         ]);
         $this->assertNotNull(Proposal::query()->where('nomor_skt_ijop', 'SKT-201/KESRA/2023')->value('slug'));
@@ -258,12 +269,17 @@ class ProposalImportTest extends TestCase
             ->assertRedirect(route('proposal.index'))
             ->assertSessionHas('status', 'Berhasil mengimpor 1 proposal untuk tahun 2024.');
 
+        $this->assertDatabaseHas('lembaga', [
+            'nomor_skt_ijop' => 'SKT-301/KESRA/2024',
+            'nama_lembaga' => 'Pondok Pesantren Al-Falah',
+            'jenis' => 'Ponpes',
+        ]);
         $this->assertDatabaseHas('proposals', [
             'nomor_skt_ijop' => 'SKT-301/KESRA/2024',
+            'nomor_proposal' => 'PRP-301/KESRA/2024',
             'tanggal_proposal' => '2024-05-10 00:00:00',
             'tanggal_masuk' => '2024-05-20 00:00:00',
             'nilai_rab' => 150000000,
-            'jenis' => 'Ponpes',
             'progres' => 'Berkas Masuk',
         ]);
     }
@@ -338,11 +354,13 @@ class ProposalImportTest extends TestCase
         $this->assertStringContainsString('Baris 3 (Nama Lembaga): Nama lembaga wajib diisi.', $gabungan);
         $this->assertStringContainsString('Jenis lembaga yang dipilih tidak tersedia.', $gabungan);
         $this->assertStringContainsString('Pilih kecamatan yang tersedia di Kabupaten Kediri.', $gabungan);
+        $this->assertDatabaseMissing('lembaga', ['nomor_skt_ijop' => 'SKT-401/KESRA/2023']);
+        $this->assertDatabaseMissing('lembaga', ['nomor_skt_ijop' => 'SKT-402/KESRA/2023']);
         $this->assertDatabaseMissing('proposals', ['nomor_skt_ijop' => 'SKT-401/KESRA/2023']);
         $this->assertDatabaseMissing('proposals', ['nomor_skt_ijop' => 'SKT-402/KESRA/2023']);
     }
 
-    public function test_import_rejects_duplicate_skt_within_file_or_database(): void
+    public function test_import_allows_multiple_proposals_for_same_new_and_registered_lembaga(): void
     {
         $admin = $this->createAdmin();
 
@@ -355,25 +373,78 @@ class ProposalImportTest extends TestCase
                 'nomor_skt_ijop' => 'SKT-501/KESRA/2023',
                 'nomor_proposal' => 'PRP-502/KESRA/2023',
             ]),
+            $this->dataValid([
+                'nomor_skt_ijop' => 'SKT-040/KESRA/2027',
+                'nama_lembaga' => 'Masjid Al-Hikmah',
+                'jenis' => 'Masjid',
+                'ketua' => 'H. Fauzan',
+                'nomor_hp' => '0812-3456-7801',
+                'alamat' => 'Jl. Ahmad Yani No. 12',
+                'kecamatan' => 'Ngasem',
+                'desa' => 'Ngasem',
+                'nomor_rekening_bank_jatim' => '001234567823',
+                'nomor_proposal' => 'PRP-503/KESRA/2023',
+            ]),
+        ]);
+
+        $this->actingAs($admin)
+            ->post('/proposal/import', [
+                'tahun' => 2023,
+                'file' => $berkas,
+            ])
+            ->assertRedirect(route('proposal.index'))
+            ->assertSessionHas('status', 'Berhasil mengimpor 3 proposal untuk tahun 2023.');
+
+        $this->assertDatabaseCount('lembaga', 16);
+        $this->assertSame(2, Proposal::query()->where('nomor_skt_ijop', 'SKT-501/KESRA/2023')->count());
+        $this->assertSame(4, Proposal::query()->where('nomor_skt_ijop', 'SKT-040/KESRA/2027')->count());
+        $this->assertDatabaseHas('proposals', [
+            'nomor_proposal' => 'PRP-503/KESRA/2023',
+            'nomor_skt_ijop' => 'SKT-040/KESRA/2027',
+        ]);
+    }
+
+    public function test_import_rejects_conflicting_lembaga_data_or_duplicate_proposal_number(): void
+    {
+        $admin = $this->createAdmin();
+
+        $berkasKonflik = $this->csvFile([
+            $this->dataValid([
+                'nomor_skt_ijop' => 'SKT-501/KESRA/2023',
+                'nomor_proposal' => 'PRP-501/KESRA/2023',
+            ]),
+            $this->dataValid([
+                'nomor_skt_ijop' => 'SKT-501/KESRA/2023',
+                'nomor_proposal' => 'PRP-502/KESRA/2023',
+                'ketua' => 'Ketua Berbeda',
+            ]),
         ]);
 
         $this->actingAs($admin)
             ->from('/proposal/create')
             ->post('/proposal/import', [
                 'tahun' => 2023,
-                'file' => $berkas,
+                'file' => $berkasKonflik,
             ])
             ->assertSessionHas('import_errors');
 
-        $this->assertStringContainsString(
-            'duplikat dengan baris 2 di dalam berkas',
-            implode("\n", session('import_errors')),
-        );
-        $this->assertDatabaseMissing('proposals', ['nomor_skt_ijop' => 'SKT-501/KESRA/2023']);
+        $errors = implode("\n", session('import_errors'));
+        $this->assertStringContainsString('berbeda dengan baris 2 di dalam berkas', $errors);
+        $this->assertStringContainsString('Ketua Lembaga', $errors);
+        $this->assertDatabaseMissing('lembaga', ['nomor_skt_ijop' => 'SKT-501/KESRA/2023']);
 
         $berkasDb = $this->csvFile([
             $this->dataValid([
-                'nomor_skt_ijop' => 'SKT-014/KESRA/2026',
+                'nomor_skt_ijop' => 'SKT-040/KESRA/2027',
+                'nama_lembaga' => 'Masjid Al-Hikmah',
+                'jenis' => 'Masjid',
+                'ketua' => 'H. Fauzan',
+                'nomor_hp' => '0812-3456-7801',
+                'alamat' => 'Jl. Ahmad Yani No. 12',
+                'kecamatan' => 'Ngasem',
+                'desa' => 'Ngasem',
+                'nomor_rekening_bank_jatim' => '001234567823',
+                'ketua' => 'H. Fauzan Palsu',
                 'nomor_proposal' => 'PRP-503/KESRA/2023',
             ]),
         ]);
@@ -386,10 +457,35 @@ class ProposalImportTest extends TestCase
             ])
             ->assertSessionHas('import_errors');
 
+        $errorsDb = implode("\n", session('import_errors'));
+        $this->assertStringContainsString('berbeda dengan data lembaga yang sudah terdaftar', $errorsDb);
+        $this->assertStringContainsString('Ketua Lembaga', $errorsDb);
+        $this->assertDatabaseMissing('proposals', ['nomor_proposal' => 'PRP-503/KESRA/2023']);
+
+        $berkasDuplikatProposal = $this->csvFile([
+            $this->dataValid([
+                'nomor_skt_ijop' => 'SKT-601/KESRA/2023',
+                'nomor_proposal' => 'prp-601/kesra/2023',
+            ]),
+            $this->dataValid([
+                'nomor_skt_ijop' => 'SKT-601/KESRA/2023',
+                'nomor_proposal' => 'PRP-601/KESRA/2023',
+            ]),
+        ]);
+
+        $this->actingAs($admin)
+            ->from('/proposal/create')
+            ->post('/proposal/import', [
+                'tahun' => 2023,
+                'file' => $berkasDuplikatProposal,
+            ])
+            ->assertSessionHas('import_errors');
+
         $this->assertStringContainsString(
-            "Nomor SKT/IJOP sudah terdaftar dengan 'Masjid Al-Hikmah'.",
+            'Nomor proposal duplikat dengan baris 2 di dalam berkas',
             implode("\n", session('import_errors')),
         );
+        $this->assertDatabaseMissing('lembaga', ['nomor_skt_ijop' => 'SKT-601/KESRA/2023']);
     }
 
     public function test_import_rejects_file_with_missing_required_columns_or_no_data(): void
