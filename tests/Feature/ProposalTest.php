@@ -365,7 +365,7 @@ class ProposalTest extends TestCase
             ->assertSee('Survey Lokasi')
             ->assertSee('Diusulkan')
             ->assertSee('NPHD')
-            ->assertSee('SPP')
+            ->assertSeeInOrder(['SPP', 'SP2D', 'Realisasi'])
             ->assertSee('Realisasi');
     }
 
@@ -825,6 +825,28 @@ class ProposalTest extends TestCase
             ->assertSee('name="_method" value="PATCH"', false)
             ->assertSee('data-konfirmasi="Ubah progres proposal menjadi Survey Lokasi?"', false)
             ->assertSee('aria-label="Ubah progres ke tahap Survey Lokasi"', false)
+            ->assertSee('aria-label="Ubah progres ke tahap SP2D"', false)
             ->assertDontSee('aria-label="Ubah progres ke tahap Verifikasi Berkas"', false);
+    }
+
+    public function test_admin_can_update_proposal_progress_to_sp2d(): void
+    {
+        $admin = $this->createAdmin();
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+
+        $this->actingAs($admin)
+            ->patch(route('proposal.progres.update', $proposal), ['progres' => 'SP2D'])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHas('status', 'Progres proposal Masjid Al-Hikmah diubah menjadi SP2D.');
+
+        $this->assertDatabaseHas('proposals', [
+            'id' => $proposal->id,
+            'progres' => 'SP2D',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('proposal.show', $proposal))
+            ->assertOk()
+            ->assertSee('aria-valuenow="90"', false);
     }
 }

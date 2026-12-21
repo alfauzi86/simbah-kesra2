@@ -35,6 +35,7 @@ class Proposal extends Model
         'Diusulkan' => 55,
         'NPHD' => 70,
         'SPP' => 85,
+        'SP2D' => 90,
         'Realisasi' => 100,
     ];
 
@@ -198,7 +199,7 @@ class Proposal extends Model
     {
         return match ($status) {
             'Realisasi' => 'is-success',
-            'Survey Lokasi', 'SPP' => 'is-warning',
+            'Survey Lokasi', 'SPP', 'SP2D' => 'is-warning',
             'Verifikasi Berkas', 'Diusulkan', 'NPHD' => 'is-info',
             default => 'is-neutral',
         };

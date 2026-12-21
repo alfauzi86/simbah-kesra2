@@ -71,7 +71,7 @@ class ProposalPlaceholderTest extends TestCase
     {
         $persen = array_values(ProposalPlaceholder::PROGRES);
 
-        $this->assertSame([10, 25, 40, 55, 70, 85, 100], $persen);
+        $this->assertSame([10, 25, 40, 55, 70, 85, 90, 100], $persen);
     }
 
     public function test_search_is_case_insensitive_and_matches_partial_text(): void
