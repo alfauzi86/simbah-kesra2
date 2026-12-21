@@ -782,7 +782,10 @@ class ProposalTest extends TestCase
         $proposal = $this->proposal('PRP-001/KESRA/2026');
 
         $response = $this->actingAs($admin)
-            ->patch(route('proposal.progres.update', $proposal), ['progres' => 'Survey Lokasi']);
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Survey Lokasi',
+                'tanggal' => '2026-12-21',
+            ]);
 
         $response->assertRedirect(route('proposal.show', $proposal));
         $response->assertSessionHas('status', 'Progres proposal Masjid Al-Hikmah diubah menjadi Survey Lokasi.');
@@ -791,11 +794,15 @@ class ProposalTest extends TestCase
             'progres' => 'Survey Lokasi',
         ]);
 
+        $proposal->refresh();
+        $this->assertSame('2026-12-21', $proposal->tanggal_survey_lokasi?->toDateString());
+
         $this->actingAs($admin)
             ->get(route('proposal.show', $proposal))
             ->assertOk()
             ->assertSee('aria-valuenow="40"', false)
-            ->assertSee('aria-current="step"', false);
+            ->assertSee('aria-current="step"', false)
+            ->assertSee('21 Desember 2026');
     }
 
     public function test_updating_proposal_progress_rejects_unknown_stage(): void
@@ -804,7 +811,10 @@ class ProposalTest extends TestCase
 
         $this->actingAs($this->createAdmin())
             ->from(route('proposal.show', $proposal))
-            ->patch(route('proposal.progres.update', $proposal), ['progres' => 'Tahap Tidak Dikenal'])
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Tahap Tidak Dikenal',
+                'tanggal' => '2026-12-21',
+            ])
             ->assertRedirect(route('proposal.show', $proposal))
             ->assertSessionHasErrors(['progres' => 'Tahap progres tidak valid.']);
 
@@ -814,19 +824,148 @@ class ProposalTest extends TestCase
         ]);
     }
 
-    public function test_proposal_detail_exposes_clickable_progress_steps_for_admin(): void
+    public function test_updating_proposal_progress_requires_date_and_document_number(): void
+    {
+        $admin = $this->createAdmin();
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+
+        $this->actingAs($admin)
+            ->from(route('proposal.show', $proposal))
+            ->patch(route('proposal.progres.update', $proposal), ['progres' => 'Survey Lokasi'])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasErrors(['tanggal' => 'Tanggal progres wajib diisi.']);
+
+        foreach (['NPHD', 'SPP', 'SP2D'] as $tahap) {
+            $this->actingAs($admin)
+                ->from(route('proposal.show', $proposal))
+                ->patch(route('proposal.progres.update', $proposal), [
+                    'progres' => $tahap,
+                    'tanggal' => '2027-01-10',
+                ])
+                ->assertRedirect(route('proposal.show', $proposal))
+                ->assertSessionHasErrors(['nomor' => "Nomor {$tahap} wajib diisi."]);
+        }
+
+        $proposal->refresh();
+        $this->assertSame('Verifikasi Berkas', $proposal->progres);
+        $this->assertNull($proposal->tanggal_survey_lokasi);
+    }
+
+    public function test_proposal_detail_exposes_select_buttons_for_progress_steps(): void
     {
         $proposal = $this->proposal('PRP-001/KESRA/2026');
 
-        $this->actingAs($this->createAdmin())
+        $response = $this->actingAs($this->createAdmin())
             ->get(route('proposal.show', $proposal))
             ->assertOk()
             ->assertSee(route('proposal.progres.update', $proposal), false)
             ->assertSee('name="_method" value="PATCH"', false)
-            ->assertSee('data-konfirmasi="Ubah progres proposal menjadi Survey Lokasi?"', false)
+            ->assertSee('id="progressModal"', false)
+            ->assertSee('name="tanggal"', false)
+            ->assertSee('name="nomor"', false)
             ->assertSee('aria-label="Ubah progres ke tahap Survey Lokasi"', false)
             ->assertSee('aria-label="Ubah progres ke tahap SP2D"', false)
-            ->assertDontSee('aria-label="Ubah progres ke tahap Verifikasi Berkas"', false);
+            ->assertSeeInOrder([
+                'class="progress-step-action"',
+                'aria-label="Ubah progres ke tahap Survey Lokasi"',
+                'data-progres="Survey Lokasi"',
+                'Pilih',
+            ], false)
+            ->assertDontSee('aria-label="Ubah progres ke tahap Verifikasi Berkas"', false)
+            ->assertDontSee('progress-step-button', false);
+
+        $this->assertSame(7, substr_count($response->getContent(), 'class="progress-step-action"'));
+    }
+
+    public function test_admin_can_save_progress_date_and_document_number(): void
+    {
+        $admin = $this->createAdmin();
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+
+        $this->actingAs($admin)
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'NPHD',
+                'tanggal' => '2027-01-15',
+                'nomor' => ' 123/NPHD/2027 ',
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasNoErrors();
+
+        $proposal->refresh();
+        $this->assertSame('NPHD', $proposal->progres);
+        $this->assertSame('2027-01-15', $proposal->tanggal_nphd?->toDateString());
+        $this->assertSame('123/NPHD/2027', $proposal->nomor_nphd);
+        $this->assertNull($proposal->tanggal_verifikasi_berkas);
+
+        $this->actingAs($admin)
+            ->get(route('proposal.show', $proposal))
+            ->assertOk()
+            ->assertSee('15 Januari 2027')
+            ->assertSee('No. NPHD: 123/NPHD/2027');
+    }
+
+    public function test_moving_progress_forward_keeps_previous_dates_and_numbers(): void
+    {
+        $admin = $this->createAdmin();
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+
+        $proposal->update([
+            'progres' => 'NPHD',
+            'tanggal_nphd' => '2027-01-10',
+            'nomor_nphd' => 'NPHD-1',
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'SPP',
+                'tanggal' => '2027-01-11',
+                'nomor' => 'SPP-1',
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasNoErrors();
+
+        $proposal->refresh();
+        $this->assertSame('SPP', $proposal->progres);
+        $this->assertSame('2027-01-10', $proposal->tanggal_nphd?->toDateString());
+        $this->assertSame('NPHD-1', $proposal->nomor_nphd);
+        $this->assertSame('2027-01-11', $proposal->tanggal_spp?->toDateString());
+        $this->assertSame('SPP-1', $proposal->nomor_spp);
+    }
+
+    public function test_moving_progress_backward_clears_later_dates_and_numbers(): void
+    {
+        $admin = $this->createAdmin();
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+
+        $proposal->update([
+            'progres' => 'SP2D',
+            'tanggal_berkas_masuk' => '2026-12-01',
+            'tanggal_nphd' => '2027-01-10',
+            'nomor_nphd' => 'NPHD-1',
+            'tanggal_spp' => '2027-01-11',
+            'nomor_spp' => 'SPP-1',
+            'tanggal_sp2d' => '2027-01-12',
+            'nomor_sp2d' => 'SP2D-1',
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Survey Lokasi',
+                'tanggal' => '2027-01-05',
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasNoErrors();
+
+        $proposal->refresh();
+        $this->assertSame('Survey Lokasi', $proposal->progres);
+        $this->assertSame('2026-12-01', $proposal->tanggal_berkas_masuk?->toDateString());
+        $this->assertSame('2027-01-05', $proposal->tanggal_survey_lokasi?->toDateString());
+        $this->assertNull($proposal->tanggal_nphd);
+        $this->assertNull($proposal->nomor_nphd);
+        $this->assertNull($proposal->tanggal_spp);
+        $this->assertNull($proposal->nomor_spp);
+        $this->assertNull($proposal->tanggal_sp2d);
+        $this->assertNull($proposal->nomor_sp2d);
     }
 
     public function test_admin_can_update_proposal_progress_to_sp2d(): void
@@ -835,7 +974,11 @@ class ProposalTest extends TestCase
         $proposal = $this->proposal('PRP-001/KESRA/2026');
 
         $this->actingAs($admin)
-            ->patch(route('proposal.progres.update', $proposal), ['progres' => 'SP2D'])
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'SP2D',
+                'tanggal' => '2027-02-01',
+                'nomor' => 'SP2D-001',
+            ])
             ->assertRedirect(route('proposal.show', $proposal))
             ->assertSessionHas('status', 'Progres proposal Masjid Al-Hikmah diubah menjadi SP2D.');
 
@@ -847,6 +990,7 @@ class ProposalTest extends TestCase
         $this->actingAs($admin)
             ->get(route('proposal.show', $proposal))
             ->assertOk()
-            ->assertSee('aria-valuenow="90"', false);
+            ->assertSee('aria-valuenow="90"', false)
+            ->assertSee('No. SP2D: SP2D-001');
     }
 }

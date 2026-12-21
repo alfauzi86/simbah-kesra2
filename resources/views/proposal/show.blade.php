@@ -201,7 +201,7 @@
                             </span>
                             <div>
                                 <h2 id="progres-title">Progres Proposal</h2>
-                                <p>Tahapan pemrosesan proposal saat ini. Klik tahap lain untuk mengubah progres.</p>
+                                <p>Tahapan pemrosesan proposal saat ini. Tekan tombol Pilih pada tahap yang dituju untuk mengubah progres.</p>
                             </div>
                         </header>
 
@@ -227,32 +227,42 @@
                                 @php
                                     $selesai = $proposal['persen'] >= \App\Models\Proposal::PROGRES[$tahap];
                                     $aktif = $tahap === $status;
+                                    $tanggalTahap = $proposal->tanggalProgres($tahap);
+                                    $nomorTahap = $proposal->nomorProgres($tahap);
                                 @endphp
                                 <li class="progress-step {{ $selesai ? 'is-done' : '' }} {{ $aktif ? 'is-current' : '' }}"
                                     @if ($aktif) aria-current="step" @endif>
-                                    @if ($aktif)
-                                        <span class="progress-step-static">
-                                            <span class="progress-step-dot" aria-hidden="true">
-                                                <i class="bi bi-check-lg"></i>
-                                            </span>
-                                            <span class="progress-step-label">{{ $tahap }}</span>
+                                    <span class="progress-step-main">
+                                        <span class="progress-step-dot" aria-hidden="true">
+                                            <i class="bi {{ $aktif || $selesai ? 'bi-check-lg' : 'bi-circle-fill' }}"></i>
                                         </span>
-                                    @else
-                                        <form class="progress-step-form" method="POST"
-                                              action="{{ route('proposal.progres.update', $proposal) }}"
-                                              data-konfirmasi="Ubah progres proposal menjadi {{ $tahap }}?">
-                                            @csrf
-                                            @method('PATCH')
-                                            <input type="hidden" name="progres" value="{{ $tahap }}">
-                                            <button type="submit" class="progress-step-button"
-                                                    aria-label="Ubah progres ke tahap {{ $tahap }}">
-                                                <span class="progress-step-dot" aria-hidden="true">
-                                                    <i class="bi {{ $selesai ? 'bi-check-lg' : 'bi-circle-fill' }}"></i>
+                                        <span class="progress-step-copy">
+                                            <span class="progress-step-label">{{ $tahap }}</span>
+                                            @if ($tanggalTahap || $nomorTahap)
+                                                <span class="progress-step-meta">
+                                                    @if ($tanggalTahap)
+                                                        <span class="progress-step-date">
+                                                            <i class="bi bi-calendar-event" aria-hidden="true"></i>
+                                                            {{ $tanggalPanjang($tanggalTahap) }}
+                                                        </span>
+                                                    @endif
+                                                    @if ($nomorTahap)
+                                                        <span class="progress-step-nomor">No. {{ $tahap }}: {{ $nomorTahap }}</span>
+                                                    @endif
                                                 </span>
-                                                <span class="progress-step-label">{{ $tahap }}</span>
-                                            </button>
-                                        </form>
-                                    @endif
+                                            @endif
+                                        </span>
+                                    </span>
+                                    @unless ($aktif)
+                                        <button type="button" class="progress-step-action"
+                                                aria-label="Ubah progres ke tahap {{ $tahap }}"
+                                                data-pilih-progres
+                                                data-progres="{{ $tahap }}"
+                                                data-tanggal="{{ $tanggalTahap?->format('Y-m-d') ?? now()->toDateString() }}"
+                                                data-nomor="{{ $nomorTahap ?? '' }}">
+                                            Pilih
+                                        </button>
+                                    @endunless
                                 </li>
                             @endforeach
                         </ol>
@@ -267,18 +277,163 @@
         </div>
     </div>
 
+    @php($adaGalatProgres = $errors->any())
+    <div class="progress-modal" id="progressModal" @if (! $adaGalatProgres) hidden @endif
+         data-tahap-bernomor="{{ implode(',', array_keys(\App\Models\Proposal::PROGRES_NOMOR)) }}"
+         data-awal-progres="{{ $adaGalatProgres ? old('progres', '') : '' }}"
+         data-awal-tanggal="{{ $adaGalatProgres ? old('tanggal', '') : '' }}"
+         data-awal-nomor="{{ $adaGalatProgres ? old('nomor', '') : '' }}">
+        <div class="progress-backdrop" data-tutup-progres></div>
+        <div class="progress-dialog" role="dialog" aria-modal="true"
+             aria-labelledby="progressModalTitle" aria-describedby="progressModalDeskripsi" tabindex="-1">
+            <header class="progress-dialog-head">
+                <span class="progress-dialog-icon" aria-hidden="true">
+                    <i class="bi bi-clipboard-check"></i>
+                </span>
+                <div>
+                    <h2 id="progressModalTitle">Ubah Progres Proposal</h2>
+                    <p id="progressModalDeskripsi">Pilih tanggal tahap dan lengkapi nomor dokumen bila diperlukan.</p>
+                </div>
+                <button type="button" class="progress-dialog-close" data-tutup-progres aria-label="Tutup dialog">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+            </header>
+
+            <form class="progress-dialog-form" id="formProgres" method="POST"
+                  action="{{ route('proposal.progres.update', $proposal) }}">
+                @csrf
+                @method('PATCH')
+                <input type="hidden" name="progres" id="progresTahap" value="{{ old('progres', '') }}">
+
+                @if ($adaGalatProgres)
+                    <div class="progress-dialog-errors" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                        <ul>
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                <div class="progress-dialog-field">
+                    <label for="progresTanggal" class="progress-dialog-label">
+                        Tanggal <span class="progress-dialog-required" aria-hidden="true">*</span>
+                    </label>
+                    <input type="date" class="progress-dialog-input @error('tanggal') is-invalid @enderror"
+                           id="progresTanggal" name="tanggal" value="{{ old('tanggal', '') }}" required>
+                    @error('tanggal')
+                        <div class="progress-dialog-error">{{ $message }}</div>
+                    @enderror
+                </div>
+
+                <div class="progress-dialog-field" id="progresNomorField" hidden>
+                    <label for="progresNomor" class="progress-dialog-label">
+                        <span id="progresNomorLabel">Nomor Dokumen</span>
+                        <span class="progress-dialog-required" aria-hidden="true">*</span>
+                    </label>
+                    <input type="text" class="progress-dialog-input @error('nomor') is-invalid @enderror"
+                           id="progresNomor" name="nomor" value="{{ old('nomor', '') }}" maxlength="100">
+                    @error('nomor')
+                        <div class="progress-dialog-error">{{ $message }}</div>
+                    @enderror
+                </div>
+
+                <div class="progress-dialog-actions">
+                    <button type="button" class="progress-dialog-cancel" data-tutup-progres>Batal</button>
+                    <button type="submit" class="progress-dialog-submit">OK</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     @push('scripts')
         <script>
             (function () {
-                const forms = Array.from(document.querySelectorAll('form[data-konfirmasi]'));
+                const modal = document.getElementById('progressModal');
 
-                forms.forEach(function (form) {
-                    form.addEventListener('submit', function (event) {
-                        if (!window.confirm(form.getAttribute('data-konfirmasi'))) {
-                            event.preventDefault();
-                        }
+                if (!modal) {
+                    return;
+                }
+
+                const dialog = modal.querySelector('.progress-dialog');
+                const judul = document.getElementById('progressModalTitle');
+                const form = document.getElementById('formProgres');
+                const tahapInput = document.getElementById('progresTahap');
+                const tanggalInput = document.getElementById('progresTanggal');
+                const nomorField = document.getElementById('progresNomorField');
+                const nomorInput = document.getElementById('progresNomor');
+                const nomorLabel = document.getElementById('progresNomorLabel');
+                const tahapBernomor = (modal.getAttribute('data-tahap-bernomor') || '')
+                    .split(',')
+                    .filter(Boolean);
+                let pemicu = null;
+
+                function bukaDialog(tahap, tanggal, nomor) {
+                    const perluNomor = tahapBernomor.includes(tahap);
+
+                    tahapInput.value = tahap;
+                    judul.textContent = 'Ubah Progres ke ' + tahap;
+                    tanggalInput.value = tanggal || '';
+                    nomorField.hidden = !perluNomor;
+                    nomorInput.required = perluNomor;
+                    nomorInput.value = perluNomor ? (nomor || '') : '';
+                    nomorLabel.textContent = perluNomor ? 'Nomor ' + tahap : 'Nomor Dokumen';
+
+                    modal.hidden = false;
+                    document.body.classList.add('progress-terbuka');
+                    tanggalInput.focus();
+                }
+
+                function tutupDialog() {
+                    modal.hidden = true;
+                    document.body.classList.remove('progress-terbuka');
+
+                    if (pemicu) {
+                        pemicu.focus();
+                        pemicu = null;
+                    }
+                }
+
+                document.querySelectorAll('[data-pilih-progres]').forEach(function (tombol) {
+                    tombol.addEventListener('click', function () {
+                        pemicu = tombol;
+                        bukaDialog(
+                            tombol.getAttribute('data-progres') || '',
+                            tombol.getAttribute('data-tanggal') || '',
+                            tombol.getAttribute('data-nomor') || ''
+                        );
                     });
                 });
+
+                modal.querySelectorAll('[data-tutup-progres]').forEach(function (tombol) {
+                    tombol.addEventListener('click', tutupDialog);
+                });
+
+                document.addEventListener('keydown', function (event) {
+                    if (event.key === 'Escape' && !modal.hidden) {
+                        tutupDialog();
+                    }
+                });
+
+                form.addEventListener('submit', function (event) {
+                    if (!tanggalInput.value) {
+                        event.preventDefault();
+                        tanggalInput.reportValidity();
+                    }
+                });
+
+                const awalProgres = modal.getAttribute('data-awal-progres');
+
+                if (awalProgres) {
+                    bukaDialog(
+                        awalProgres,
+                        modal.getAttribute('data-awal-tanggal') || '',
+                        modal.getAttribute('data-awal-nomor') || ''
+                    );
+                } else if (!modal.hidden) {
+                    tanggalInput.focus();
+                }
             })();
         </script>
     @endpush

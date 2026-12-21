@@ -11,6 +11,7 @@ use App\Support\ProposalKelompok;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -163,14 +164,54 @@ class ProposalController extends Controller
      */
     public function updateProgres(Request $request, Proposal $proposal): RedirectResponse
     {
+        $tahapDokumen = array_keys(Proposal::PROGRES_NOMOR);
+        $tahapDipilih = (string) $request->input('progres');
+
         $data = $request->validate([
             'progres' => ['required', 'string', Rule::in(array_keys(Proposal::PROGRES))],
+            'tanggal' => ['required', 'date'],
+            'nomor' => [
+                Rule::requiredIf(fn (): bool => in_array($tahapDipilih, $tahapDokumen, true)),
+                'nullable',
+                'string',
+                'max:100',
+            ],
         ], [
             'progres.required' => 'Tahap progres wajib dipilih.',
             'progres.in' => 'Tahap progres tidak valid.',
+            'tanggal.required' => 'Tanggal progres wajib diisi.',
+            'tanggal.date' => 'Tanggal progres tidak valid.',
+            'nomor.required' => 'Nomor :attribute wajib diisi.',
+            'nomor.string' => 'Nomor :attribute harus berupa teks.',
+            'nomor.max' => 'Nomor :attribute maksimal 100 karakter.',
+        ], [
+            'nomor' => $tahapDipilih,
         ]);
 
-        $proposal->update(['progres' => $data['progres']]);
+        $urutanTahap = array_keys(Proposal::PROGRES);
+        $indeksTahapBaru = array_search($data['progres'], $urutanTahap, true);
+        $indeksTahapLama = array_search($proposal->progres, $urutanTahap, true);
+
+        $perubahan = [
+            'progres' => $data['progres'],
+            Proposal::PROGRES_TANGGAL[$data['progres']] => Carbon::parse($data['tanggal'])->toDateString(),
+        ];
+
+        if (isset(Proposal::PROGRES_NOMOR[$data['progres']])) {
+            $perubahan[Proposal::PROGRES_NOMOR[$data['progres']]] = trim((string) $data['nomor']);
+        }
+
+        if ($indeksTahapLama !== false && $indeksTahapBaru < $indeksTahapLama) {
+            foreach (array_slice($urutanTahap, $indeksTahapBaru + 1) as $tahapSesudah) {
+                $perubahan[Proposal::PROGRES_TANGGAL[$tahapSesudah]] = null;
+
+                if (isset(Proposal::PROGRES_NOMOR[$tahapSesudah])) {
+                    $perubahan[Proposal::PROGRES_NOMOR[$tahapSesudah]] = null;
+                }
+            }
+        }
+
+        $proposal->update($perubahan);
 
         return redirect()
             ->route('proposal.show', $proposal)

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 #[Fillable([
@@ -20,6 +21,17 @@ use Illuminate\Support\Str;
     'pengirim',
     'penerima',
     'progres',
+    'tanggal_berkas_masuk',
+    'tanggal_verifikasi_berkas',
+    'tanggal_survey_lokasi',
+    'tanggal_diusulkan',
+    'tanggal_nphd',
+    'tanggal_spp',
+    'tanggal_sp2d',
+    'tanggal_realisasi',
+    'nomor_nphd',
+    'nomor_spp',
+    'nomor_sp2d',
 ])]
 class Proposal extends Model
 {
@@ -40,6 +52,33 @@ class Proposal extends Model
     ];
 
     /**
+     * Kolom tanggal untuk setiap tahap progres.
+     *
+     * @var array<string, string>
+     */
+    public const PROGRES_TANGGAL = [
+        'Berkas Masuk' => 'tanggal_berkas_masuk',
+        'Verifikasi Berkas' => 'tanggal_verifikasi_berkas',
+        'Survey Lokasi' => 'tanggal_survey_lokasi',
+        'Diusulkan' => 'tanggal_diusulkan',
+        'NPHD' => 'tanggal_nphd',
+        'SPP' => 'tanggal_spp',
+        'SP2D' => 'tanggal_sp2d',
+        'Realisasi' => 'tanggal_realisasi',
+    ];
+
+    /**
+     * Kolom nomor dokumen untuk tahap yang memilikinya.
+     *
+     * @var array<string, string>
+     */
+    public const PROGRES_NOMOR = [
+        'NPHD' => 'nomor_nphd',
+        'SPP' => 'nomor_spp',
+        'SP2D' => 'nomor_sp2d',
+    ];
+
+    /**
      * Selalu sertakan data lembaga pemilik proposal.
      *
      * @var array<int, string>
@@ -55,6 +94,14 @@ class Proposal extends Model
             'nilai_rab' => 'integer',
             'tanggal_proposal' => 'date',
             'tanggal_masuk' => 'date',
+            'tanggal_berkas_masuk' => 'date',
+            'tanggal_verifikasi_berkas' => 'date',
+            'tanggal_survey_lokasi' => 'date',
+            'tanggal_diusulkan' => 'date',
+            'tanggal_nphd' => 'date',
+            'tanggal_spp' => 'date',
+            'tanggal_sp2d' => 'date',
+            'tanggal_realisasi' => 'date',
         ];
     }
 
@@ -203,6 +250,26 @@ class Proposal extends Model
             'Verifikasi Berkas', 'Diusulkan', 'NPHD' => 'is-info',
             default => 'is-neutral',
         };
+    }
+
+    /**
+     * Tanggal yang tercatat untuk tahap progres tertentu.
+     */
+    public function tanggalProgres(string $tahap): ?Carbon
+    {
+        $kolom = self::PROGRES_TANGGAL[$tahap] ?? null;
+
+        return $kolom ? $this->getAttribute($kolom) : null;
+    }
+
+    /**
+     * Nomor dokumen untuk tahap progres tertentu (NPHD, SPP, atau SP2D).
+     */
+    public function nomorProgres(string $tahap): ?string
+    {
+        $kolom = self::PROGRES_NOMOR[$tahap] ?? null;
+
+        return $kolom ? $this->getAttribute($kolom) : null;
     }
 
     /**
