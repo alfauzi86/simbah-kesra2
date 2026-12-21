@@ -87,7 +87,7 @@
 }
 
 .form-card {
-    overflow: hidden;
+    overflow: visible;
     border: 1px solid var(--kesra-line);
     border-radius: 0.95rem;
     background: #fff;
@@ -100,6 +100,7 @@
     gap: 0.8rem;
     padding: 1.15rem 1.25rem;
     border-bottom: 1px solid var(--kesra-line);
+    border-radius: calc(0.95rem - 1px) calc(0.95rem - 1px) 0 0;
     background:
         radial-gradient(600px 160px at 100% -60%, rgba(20, 108, 148, 0.1), transparent 70%),
         #fbfdff;
@@ -243,6 +244,98 @@
 /* Membuat input tanggal tampil konsisten */
 .proposal-form input[type="date"] {
     color-scheme: light;
+}
+
+/* Combobox desa --------------------------------------------- */
+
+.desa-combobox {
+    position: relative;
+}
+
+.proposal-form .desa-combobox-input {
+    padding-right: 2.5rem;
+}
+
+.desa-combobox-toggle {
+    position: absolute;
+    top: 50%;
+    right: 0.35rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0.45rem;
+    background: transparent;
+    color: #627d98;
+    font-size: 0.8rem;
+    transform: translateY(-50%);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.desa-combobox-toggle:hover,
+.desa-combobox-toggle:focus-visible {
+    background: #eef4f9;
+    color: var(--kesra-navy);
+}
+
+.desa-combobox-toggle:focus-visible {
+    outline: 2px solid var(--kesra-blue);
+    outline-offset: 1px;
+}
+
+.desa-combobox-toggle:disabled {
+    display: none;
+}
+
+.desa-combobox-toggle i {
+    transition: transform 0.15s ease;
+}
+
+.desa-combobox.is-terbuka .desa-combobox-toggle i {
+    transform: rotate(180deg);
+}
+
+.desa-combobox-list {
+    position: absolute;
+    top: calc(100% + 0.3rem);
+    left: 0;
+    right: 0;
+    z-index: 20;
+    max-height: 14rem;
+    margin: 0;
+    padding: 0.3rem;
+    overflow-y: auto;
+    list-style: none;
+    border: 1px solid var(--kesra-line);
+    border-radius: 0.6rem;
+    background: #fff;
+    box-shadow: 0 18px 34px -20px rgba(16, 42, 67, 0.45);
+}
+
+.desa-combobox-option {
+    padding: 0.5rem 0.65rem;
+    border-radius: 0.45rem;
+    color: var(--kesra-ink);
+    font-size: 0.84rem;
+    line-height: 1.4;
+    cursor: pointer;
+}
+
+.desa-combobox-option:hover,
+.desa-combobox-option.is-aktif {
+    background: #eef4f9;
+    color: var(--kesra-navy);
+}
+
+.desa-combobox-empty {
+    padding: 0.5rem 0.65rem;
+    color: #829ab1;
+    font-size: 0.76rem;
+    line-height: 1.45;
 }
 
 .form-help,
@@ -766,5 +859,10 @@ body.import-terbuka {
     .import-template-links a {
         transition: none;
         transform: none;
+    }
+
+    .desa-combobox-toggle,
+    .desa-combobox-toggle i {
+        transition: none;
     }
 }

@@ -158,7 +158,7 @@ Ketentuan penting:
 - Nomor HP dan nomor rekening Bank Jatim boleh dikosongkan.
 - Nilai RAB diformat otomatis dengan pemisah ribuan.
 
-Daftar kecamatan Kabupaten Kediri diambil dari API wilayah Indonesia (`emsifa.com`, kode wilayah `3506`) dan disimpan dalam cache. Saat kecamatan dipilih, daftar desa dimuat melalui endpoint `/wilayah/desa/{kode}`. Field desa memakai kombinasi pilihan dan input bebas, sehingga admin tetap dapat mengetik nama desa di luar daftar API.
+Daftar kecamatan Kabupaten Kediri diambil dari API wilayah Indonesia (`emsifa.com`, kode wilayah `3506`) dan disimpan dalam cache. Saat kecamatan dipilih, daftar desa dimuat melalui endpoint `/wilayah/desa/{kode}`. Field desa memakai combobox: daftar desa dapat dibuka dan difilter dengan mengetik, sekaligus tetap menerima nama desa bebas di luar daftar API.
 
 ### Input massal proposal
 

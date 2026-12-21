@@ -375,19 +375,39 @@
                             <label for="desa" class="form-label">
                                 Desa <span class="field-badge">Opsional</span>
                             </label>
-                            <input type="text"
-                                   class="form-control @error('desa') is-invalid @enderror"
-                                   id="desa"
-                                   name="desa"
-                                   value="{{ $nilaiLembaga('desa') }}"
-                                   list="daftar-desa"
-                                   placeholder="Pilih atau ketik nama desa"
-                                   maxlength="100"
-                                   autocomplete="off"
-                                   data-field-lembaga
-                                   @disabled($lembagaTerkunci)
-                                   aria-describedby="desa_help">
-                            <datalist id="daftar-desa"></datalist>
+                            <div class="desa-combobox" data-desa-combobox>
+                                <input type="text"
+                                       class="form-control desa-combobox-input @error('desa') is-invalid @enderror"
+                                       id="desa"
+                                       name="desa"
+                                       value="{{ $nilaiLembaga('desa') }}"
+                                       placeholder="Pilih atau ketik nama desa"
+                                       maxlength="100"
+                                       autocomplete="off"
+                                       role="combobox"
+                                       aria-autocomplete="list"
+                                       aria-haspopup="listbox"
+                                       aria-expanded="false"
+                                       aria-controls="daftar-desa"
+                                       data-field-lembaga
+                                       @disabled($lembagaTerkunci)
+                                       aria-describedby="desa_help">
+                                <button type="button"
+                                        class="desa-combobox-toggle"
+                                        id="desa_toggle"
+                                        aria-label="Tampilkan daftar desa"
+                                        aria-controls="daftar-desa"
+                                        aria-expanded="false"
+                                        tabindex="-1"
+                                        @disabled($lembagaTerkunci)>
+                                    <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                                </button>
+                                <ul class="desa-combobox-list"
+                                    id="daftar-desa"
+                                    role="listbox"
+                                    aria-label="Daftar desa"
+                                    hidden></ul>
+                            </div>
                             <p class="form-help" id="desa_help">Boleh dikosongkan atau isi tanda &ldquo;-&rdquo;. Pilih dari daftar atau ketik sendiri jika desa tidak ditemukan.</p>
                             <p class="form-warning" id="desa_status" role="status" hidden></p>
                             @error('desa')
@@ -616,11 +636,14 @@
             const desa = document.getElementById('desa');
             const daftarDesa = document.getElementById('daftar-desa');
             const statusDesa = document.getElementById('desa_status');
+            const tombolDesa = document.getElementById('desa_toggle');
+            const wadahDesa = desa ? desa.closest('[data-desa-combobox]') : null;
             const nomorSkt = document.getElementById('nomor_skt_ijop');
             const statusSkt = document.getElementById('nomor_skt_ijop_status');
             const nilaiRab = document.querySelector('[data-format-rupiah]');
             const fieldLembaga = Array.from(document.querySelectorAll('[data-field-lembaga]'));
             let terkunci = @json($lembagaTerkunci);
+            let aturNonaktifDesa = null;
 
             function tampilkanPeringatan(element, pesan) {
                 if (!element) {
@@ -647,19 +670,271 @@
                 formatRupiah();
             }
 
-            if (kecamatan && desa && daftarDesa) {
+            if (kecamatan && desa && daftarDesa && wadahDesa) {
                 const template = kecamatan.dataset.desaUrlTemplate || '';
+                let opsiDesa = [];
+                let opsiTampil = [];
+                let indeksAktif = -1;
+                let panelTerbuka = false;
+                let filterPanel = '';
+                let sedangMemuatDesa = false;
+                let permintaanDesa = 0;
+
+                const normalisasi = function (teks) {
+                    return String(teks || '').toLowerCase().trim();
+                };
+
+                const tutupPanel = function () {
+                    panelTerbuka = false;
+                    indeksAktif = -1;
+                    filterPanel = '';
+                    daftarDesa.hidden = true;
+                    daftarDesa.innerHTML = '';
+                    opsiTampil = [];
+                    wadahDesa.classList.remove('is-terbuka');
+                    desa.setAttribute('aria-expanded', 'false');
+                    desa.removeAttribute('aria-activedescendant');
+
+                    if (tombolDesa) {
+                        tombolDesa.setAttribute('aria-expanded', 'false');
+                    }
+                };
+
+                const tambahPesan = function (pesan) {
+                    const item = document.createElement('li');
+                    item.className = 'desa-combobox-empty';
+                    item.setAttribute('role', 'presentation');
+                    item.textContent = pesan;
+                    daftarDesa.appendChild(item);
+                };
+
+                const tandaiAktif = function (indeks) {
+                    indeksAktif = indeks;
+
+                    opsiTampil.forEach(function (opsi, i) {
+                        const aktif = i === indeks;
+                        opsi.elemen.classList.toggle('is-aktif', aktif);
+                        opsi.elemen.setAttribute('aria-selected', aktif ? 'true' : 'false');
+                    });
+
+                    if (indeks >= 0 && opsiTampil[indeks]) {
+                        const elemen = opsiTampil[indeks].elemen;
+                        desa.setAttribute('aria-activedescendant', elemen.id);
+                        elemen.scrollIntoView({ block: 'nearest' });
+                    } else {
+                        desa.removeAttribute('aria-activedescendant');
+                    }
+                };
+
+                const pilihOpsi = function (nilai) {
+                    desa.value = nilai;
+                    tutupPanel();
+                    desa.focus();
+                };
+
+                const renderOpsi = function (kataKunci, sorotPertama) {
+                    const kunci = normalisasi(kataKunci);
+                    const cocok = kunci === ''
+                        ? opsiDesa.slice()
+                        : opsiDesa.filter(function (nama) {
+                            return normalisasi(nama).indexOf(kunci) !== -1;
+                        });
+
+                    daftarDesa.innerHTML = '';
+                    opsiTampil = [];
+                    indeksAktif = -1;
+                    desa.removeAttribute('aria-activedescendant');
+
+                    if (opsiDesa.length === 0) {
+                        tambahPesan(
+                            sedangMemuatDesa
+                                ? 'Memuat daftar desa…'
+                                : 'Daftar desa belum tersedia. Anda tetap dapat mengetik nama desa.'
+                        );
+                        return;
+                    }
+
+                    if (cocok.length === 0) {
+                        tambahPesan('Desa tidak ditemukan. Anda tetap dapat memakai nama yang diketik.');
+                        return;
+                    }
+
+                    cocok.forEach(function (nama, indeks) {
+                        const item = document.createElement('li');
+                        item.className = 'desa-combobox-option';
+                        item.id = 'daftar-desa-opsi-' + indeks;
+                        item.setAttribute('role', 'option');
+                        item.setAttribute('aria-selected', 'false');
+                        item.dataset.nilai = nama;
+                        item.textContent = nama;
+                        item.addEventListener('mousedown', function (event) {
+                            event.preventDefault();
+                        });
+                        item.addEventListener('click', function () {
+                            pilihOpsi(nama);
+                        });
+                        daftarDesa.appendChild(item);
+                        opsiTampil.push({ elemen: item, nilai: nama });
+                    });
+
+                    const nilaiSekarang = normalisasi(desa.value);
+                    const indeksCocok = opsiTampil.findIndex(function (opsi) {
+                        return normalisasi(opsi.nilai) === nilaiSekarang;
+                    });
+
+                    if (indeksCocok !== -1) {
+                        tandaiAktif(indeksCocok);
+                    } else if (sorotPertama) {
+                        tandaiAktif(0);
+                    }
+                };
+
+                const bukaPanel = function (kataKunci, sorotPertama) {
+                    if (desa.disabled) {
+                        return;
+                    }
+
+                    panelTerbuka = true;
+                    filterPanel = kataKunci;
+                    wadahDesa.classList.add('is-terbuka');
+                    daftarDesa.hidden = false;
+                    desa.setAttribute('aria-expanded', 'true');
+
+                    if (tombolDesa) {
+                        tombolDesa.setAttribute('aria-expanded', 'true');
+                    }
+
+                    renderOpsi(kataKunci, sorotPertama);
+                };
+
+                const segarkanPanel = function () {
+                    if (panelTerbuka) {
+                        renderOpsi(filterPanel, false);
+                    }
+                };
+
+                aturNonaktifDesa = function (nonaktif) {
+                    if (tombolDesa) {
+                        tombolDesa.disabled = nonaktif;
+                    }
+
+                    if (nonaktif) {
+                        tutupPanel();
+                    }
+                };
+
+                desa.addEventListener('focus', function () {
+                    if (!panelTerbuka) {
+                        bukaPanel('', false);
+                    }
+                });
+
+                desa.addEventListener('click', function () {
+                    if (!panelTerbuka) {
+                        bukaPanel('', false);
+                    }
+                });
+
+                desa.addEventListener('input', function () {
+                    bukaPanel(desa.value, true);
+                });
+
+                desa.addEventListener('keydown', function (event) {
+                    if (desa.disabled) {
+                        return;
+                    }
+
+                    if (event.key === 'ArrowDown') {
+                        event.preventDefault();
+
+                        if (!panelTerbuka) {
+                            bukaPanel('', false);
+                        }
+
+                        if (opsiTampil.length > 0) {
+                            tandaiAktif(indeksAktif < 0 ? 0 : (indeksAktif + 1) % opsiTampil.length);
+                        }
+
+                        return;
+                    }
+
+                    if (event.key === 'ArrowUp') {
+                        event.preventDefault();
+
+                        if (!panelTerbuka) {
+                            bukaPanel('', false);
+                        }
+
+                        if (opsiTampil.length > 0) {
+                            tandaiAktif(indeksAktif <= 0 ? opsiTampil.length - 1 : indeksAktif - 1);
+                        }
+
+                        return;
+                    }
+
+                    if (event.key === 'Enter' && panelTerbuka) {
+                        event.preventDefault();
+
+                        if (indeksAktif >= 0 && opsiTampil[indeksAktif]) {
+                            pilihOpsi(opsiTampil[indeksAktif].nilai);
+                        } else {
+                            tutupPanel();
+                        }
+
+                        return;
+                    }
+
+                    if (event.key === 'Escape' && panelTerbuka) {
+                        event.preventDefault();
+                        tutupPanel();
+                        return;
+                    }
+
+                    if (event.key === 'Tab' && panelTerbuka) {
+                        tutupPanel();
+                    }
+                });
+
+                if (tombolDesa) {
+                    tombolDesa.addEventListener('mousedown', function (event) {
+                        event.preventDefault();
+                    });
+
+                    tombolDesa.addEventListener('click', function () {
+                        if (desa.disabled) {
+                            return;
+                        }
+
+                        if (panelTerbuka) {
+                            tutupPanel();
+                        } else {
+                            bukaPanel('', false);
+                            desa.focus();
+                        }
+                    });
+                }
+
+                document.addEventListener('pointerdown', function (event) {
+                    if (panelTerbuka && !wadahDesa.contains(event.target)) {
+                        tutupPanel();
+                    }
+                });
 
                 const muatDesa = function () {
                     const opsi = kecamatan.selectedOptions[0];
                     const kode = opsi ? opsi.dataset.kode : '';
-                    daftarDesa.innerHTML = '';
+                    const nomorPermintaan = ++permintaanDesa;
+
+                    opsiDesa = [];
+                    sedangMemuatDesa = false;
+                    tutupPanel();
 
                     if (!kode || template === '') {
                         tampilkanPeringatan(statusDesa, '');
                         return;
                     }
 
+                    sedangMemuatDesa = true;
                     tampilkanPeringatan(statusDesa, 'Memuat daftar desa…');
 
                     fetch(template.replace('__KODE__', encodeURIComponent(kode)), {
@@ -674,13 +949,21 @@
                             return response.json();
                         })
                         .then(function (hasil) {
+                            if (nomorPermintaan !== permintaanDesa) {
+                                return;
+                            }
+
                             const data = Array.isArray(hasil.data) ? hasil.data : [];
 
-                            data.forEach(function (item) {
-                                const opsiDesa = document.createElement('option');
-                                opsiDesa.value = item.nama;
-                                daftarDesa.appendChild(opsiDesa);
-                            });
+                            opsiDesa = data
+                                .map(function (item) {
+                                    return item && item.nama ? String(item.nama) : '';
+                                })
+                                .filter(function (nama) {
+                                    return nama !== '';
+                                });
+                            sedangMemuatDesa = false;
+                            segarkanPanel();
 
                             tampilkanPeringatan(
                                 statusDesa,
@@ -690,6 +973,14 @@
                             );
                         })
                         .catch(function () {
+                            if (nomorPermintaan !== permintaanDesa) {
+                                return;
+                            }
+
+                            opsiDesa = [];
+                            sedangMemuatDesa = false;
+                            segarkanPanel();
+
                             tampilkanPeringatan(
                                 statusDesa,
                                 'Daftar desa tidak dapat dimuat. Anda tetap dapat mengetik nama desa.'
@@ -698,6 +989,10 @@
                 };
 
                 kecamatan.addEventListener('change', muatDesa);
+
+                if (tombolDesa) {
+                    tombolDesa.disabled = desa.disabled;
+                }
 
                 if (kecamatan.value !== '') {
                     muatDesa();
@@ -714,6 +1009,10 @@
                     fieldLembaga.forEach(function (field) {
                         field.disabled = baru;
                     });
+
+                    if (aturNonaktifDesa) {
+                        aturNonaktifDesa(baru);
+                    }
                 };
 
                 const isiLembaga = function (data) {

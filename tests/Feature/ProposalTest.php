@@ -412,7 +412,12 @@ class ProposalTest extends TestCase
                 '<option value="Mojo"',
                 '<option value="Ngasem"',
             ], false)
-            ->assertSee('Simpan Proposal');
+            ->assertSee('Simpan Proposal')
+            ->assertSee('role="combobox"', false)
+            ->assertSee('aria-controls="daftar-desa"', false)
+            ->assertSee('role="listbox"', false)
+            ->assertDontSee('<datalist', false)
+            ->assertDontSee('list="daftar-desa"', false);
     }
 
     public function test_admin_can_store_proposal_with_optional_fields_empty(): void
