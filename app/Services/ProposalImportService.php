@@ -10,12 +10,15 @@ use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Reader\Csv as CsvReader;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx as XlsxReader;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx as XlsxWriter;
 use Throwable;
 
@@ -24,6 +27,8 @@ class ProposalImportService
     private const MAX_BARIS = 1000;
 
     private const MAX_ERROR = 50;
+
+    public function __construct(private readonly WilayahKediriService $wilayah) {}
 
     /**
      * Kolom wajib yang harus ada pada header berkas impor.
@@ -319,6 +324,9 @@ class ProposalImportService
         $sheet->getStyle("A1:{$terakhir}1")->applyFromArray($gayaHeader);
         $sheet->getRowDimension(1)->setRowHeight(24);
 
+        $this->terapkanDropdownJenisLembaga($sheet, $kolom);
+        $this->terapkanDropdownKecamatan($spreadsheet, $sheet, $kolom);
+
         foreach (range('A', $terakhir) as $huruf) {
             $sheet->getColumnDimension($huruf)->setAutoSize(true);
         }
@@ -343,6 +351,85 @@ class ProposalImportService
         }
 
         return $isi === false ? '' : $isi;
+    }
+
+    /**
+     * Tambahkan dropdown kecamatan pada seluruh baris data template dengan
+     * daftar kecamatan Kabupaten Kediri pada sheet tersembunyi.
+     *
+     * @param  array<int, string>  $kolom
+     */
+    private function terapkanDropdownKecamatan(Spreadsheet $spreadsheet, Worksheet $sheet, array $kolom): void
+    {
+        $indeks = array_search(AturanProposal::label('kecamatan'), $kolom, true);
+        $daftarKecamatan = $this->wilayah->kecamatan()
+            ->pluck('nama')
+            ->filter()
+            ->values()
+            ->all();
+
+        if ($indeks === false || $daftarKecamatan === []) {
+            return;
+        }
+
+        $referensi = $spreadsheet->createSheet();
+        $referensi->setTitle('Referensi');
+        $referensi->setCellValue('A1', AturanProposal::label('kecamatan'));
+        $referensi->fromArray(
+            array_map(fn (string $nama): array => [$nama], $daftarKecamatan),
+            null,
+            'A2',
+        );
+        $referensi->setSheetState(Worksheet::SHEETSTATE_HIDDEN);
+
+        $huruf = Coordinate::stringFromColumnIndex($indeks + 1);
+        $formula = 'Referensi!$A$2:$A$'.(count($daftarKecamatan) + 1);
+
+        foreach (range(2, self::MAX_BARIS + 1) as $baris) {
+            $validasi = $sheet->getCell($huruf.$baris)->getDataValidation();
+            $validasi->setType(DataValidation::TYPE_LIST);
+            $validasi->setErrorStyle(DataValidation::STYLE_STOP);
+            $validasi->setAllowBlank(true);
+            $validasi->setShowInputMessage(true);
+            $validasi->setShowErrorMessage(true);
+            $validasi->setErrorTitle('Kecamatan tidak valid');
+            $validasi->setError('Pilih kecamatan yang tersedia di Kabupaten Kediri.');
+            $validasi->setPromptTitle('Pilih kecamatan');
+            $validasi->setPrompt('Klik panah dropdown dan pilih salah satu kecamatan.');
+            $validasi->setFormula1($formula);
+        }
+    }
+
+    /**
+     * Tambahkan dropdown jenis lembaga pada seluruh baris data template agar
+     * pengisian tidak salah tulis.
+     *
+     * @param  array<int, string>  $kolom
+     */
+    private function terapkanDropdownJenisLembaga(Worksheet $sheet, array $kolom): void
+    {
+        $indeks = array_search(AturanProposal::label('jenis'), $kolom, true);
+
+        if ($indeks === false) {
+            return;
+        }
+
+        $huruf = Coordinate::stringFromColumnIndex($indeks + 1);
+        $formula = '"'.implode(',', Lembaga::JENIS_LEMBAGA).'"';
+
+        foreach (range(2, self::MAX_BARIS + 1) as $baris) {
+            $validasi = $sheet->getCell($huruf.$baris)->getDataValidation();
+            $validasi->setType(DataValidation::TYPE_LIST);
+            $validasi->setErrorStyle(DataValidation::STYLE_STOP);
+            $validasi->setAllowBlank(true);
+            $validasi->setShowInputMessage(true);
+            $validasi->setShowErrorMessage(true);
+            $validasi->setErrorTitle('Jenis lembaga tidak valid');
+            $validasi->setError('Pilih jenis lembaga dari daftar.');
+            $validasi->setPromptTitle('Pilih jenis lembaga');
+            $validasi->setPrompt('Klik panah dropdown dan pilih salah satu jenis lembaga.');
+            $validasi->setFormula1($formula);
+        }
     }
 
     /**

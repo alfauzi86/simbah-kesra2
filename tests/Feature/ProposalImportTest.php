@@ -9,9 +9,11 @@ use Database\Seeders\ProposalSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx as XlsxWriter;
 use Tests\TestCase;
 
@@ -168,6 +170,30 @@ class ProposalImportTest extends TestCase
             $sheet = $spreadsheet->getActiveSheet();
             $this->assertSame('Nomor SKT/IJOP', $sheet->getCell('A1')->getValue());
             $this->assertSame('Nomor Rekening Bank Jatim', $sheet->getCell('Q1')->getValue());
+
+            $validasiJenis = $sheet->getCell('G2')->getDataValidation();
+            $this->assertSame(DataValidation::TYPE_LIST, $validasiJenis->getType());
+            $this->assertTrue($validasiJenis->getAllowBlank());
+            $this->assertTrue($validasiJenis->getShowErrorMessage());
+            $this->assertStringContainsString('Masjid', $validasiJenis->getFormula1());
+            $this->assertStringContainsString('Musholla', $validasiJenis->getFormula1());
+            $this->assertStringContainsString('Badan/Lembaga', $validasiJenis->getFormula1());
+
+            $validasiKecamatan = $sheet->getCell('K2')->getDataValidation();
+            $this->assertSame(DataValidation::TYPE_LIST, $validasiKecamatan->getType());
+            $this->assertTrue($validasiKecamatan->getAllowBlank());
+            $this->assertTrue($validasiKecamatan->getShowErrorMessage());
+            $this->assertStringContainsString('Referensi!$A$2:', $validasiKecamatan->getFormula1());
+
+            $referensi = $spreadsheet->getSheetByName('Referensi');
+            $this->assertNotNull($referensi);
+            $this->assertSame(Worksheet::SHEETSTATE_HIDDEN, $referensi->getSheetState());
+            $this->assertSame('Kecamatan', $referensi->getCell('A1')->getValue());
+            $this->assertSame('Mojo', $referensi->getCell('A2')->getValue());
+            $this->assertSame('Ngasem', $referensi->getCell('A3')->getValue());
+
+            $this->assertSame(DataValidation::TYPE_NONE, $sheet->getCell('L2')->getDataValidation()->getType());
+
             $spreadsheet->disconnectWorksheets();
         } finally {
             unlink($path);
