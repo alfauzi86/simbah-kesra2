@@ -91,7 +91,7 @@ class ProposalKelompok
     public function masuk(Collection $proposals): Collection
     {
         return $proposals
-            ->filter(fn (Proposal $proposal): bool => $proposal->tanggal_proposal->year <= $this->tahunBerjalan()
+            ->filter(fn (Proposal $proposal): bool => $proposal->tahunProposal() <= $this->tahunBerjalan()
                 && $proposal->progres === 'Berkas Masuk')
             ->values();
     }
@@ -103,7 +103,7 @@ class ProposalKelompok
     public function progres(Collection $proposals): Collection
     {
         return $proposals
-            ->filter(fn (Proposal $proposal): bool => $proposal->tanggal_proposal->year === $this->tahunBerjalan()
+            ->filter(fn (Proposal $proposal): bool => $proposal->tahunProposal() === $this->tahunBerjalan()
                 && $proposal->progres !== 'Berkas Masuk')
             ->values();
     }
@@ -116,7 +116,7 @@ class ProposalKelompok
     {
         return $proposals
             ->filter(fn (Proposal $proposal): bool => in_array(
-                $proposal->tanggal_proposal->year,
+                $proposal->tahunProposal(),
                 $this->tahunMendatang(),
                 true,
             ))
@@ -130,8 +130,8 @@ class ProposalKelompok
     public function realisasi(Collection $proposals): Collection
     {
         return $proposals
-            ->filter(fn (Proposal $proposal): bool => $proposal->tanggal_proposal->year >= self::TAHUN_AWAL
-                && $proposal->tanggal_proposal->year < $this->tahunBerjalan()
+            ->filter(fn (Proposal $proposal): bool => $proposal->tahunProposal() >= self::TAHUN_AWAL
+                && $proposal->tahunProposal() < $this->tahunBerjalan()
                 && $proposal->progres !== 'Berkas Masuk')
             ->values();
     }
@@ -145,7 +145,7 @@ class ProposalKelompok
     public function perTahun(Collection $proposals, bool $menurun = true): Collection
     {
         $perTahun = $proposals->groupBy(
-            fn (Proposal $proposal): int => $proposal->tanggal_proposal->year,
+            fn (Proposal $proposal): int => $proposal->tahunProposal(),
         );
 
         return $menurun ? $perTahun->sortKeysDesc() : $perTahun->sortKeys();

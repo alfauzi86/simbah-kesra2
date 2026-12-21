@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Lembaga;
 use App\Models\Proposal;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -51,6 +50,7 @@ class LembagaController extends Controller
         $proposals = $lembaga->proposals()
             ->without('lembaga')
             ->orderByDesc('tanggal_masuk')
+            ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->get();
 

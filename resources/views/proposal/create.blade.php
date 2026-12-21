@@ -146,7 +146,10 @@
                                     <span>Klik untuk memilih berkas dari perangkat Anda.</span>
                                 </span>
                             </label>
-                            <p class="form-help">Maksimal 5 MB dan 1.000 baris data. Baris pertama harus berisi nama kolom.</p>
+                            <p class="form-help">
+                                Maksimal 5 MB dan 1.000 baris data. Baris pertama harus berisi nama kolom.
+                                Kolom Nomor Proposal, Tanggal Proposal, dan Tanggal Masuk tetap harus ada, tetapi nilainya boleh dikosongkan.
+                            </p>
                             @error('file')
                                 <div class="form-error">{{ $message }}</div>
                             @enderror
@@ -370,7 +373,7 @@
 
                         <div class="form-field">
                             <label for="desa" class="form-label">
-                                Desa <span class="required-mark" aria-hidden="true">*</span>
+                                Desa <span class="field-badge">Opsional</span>
                             </label>
                             <input type="text"
                                    class="form-control @error('desa') is-invalid @enderror"
@@ -383,10 +386,9 @@
                                    autocomplete="off"
                                    data-field-lembaga
                                    @disabled($lembagaTerkunci)
-                                   required
                                    aria-describedby="desa_help">
                             <datalist id="daftar-desa"></datalist>
-                            <p class="form-help" id="desa_help">Pilih dari daftar atau ketik sendiri jika desa tidak ditemukan.</p>
+                            <p class="form-help" id="desa_help">Boleh dikosongkan atau isi tanda &ldquo;-&rdquo;. Pilih dari daftar atau ketik sendiri jika desa tidak ditemukan.</p>
                             <p class="form-warning" id="desa_status" role="status" hidden></p>
                             @error('desa')
                                 <div class="form-error">{{ $message }}</div>
@@ -481,7 +483,7 @@
 
                         <div class="form-field is-wide">
                             <label for="rekomendasi" class="form-label">
-                                Rekomendasi <span class="required-mark" aria-hidden="true">*</span>
+                                Rekomendasi <span class="field-badge">Opsional</span>
                             </label>
                             <input type="text"
                                    class="form-control @error('rekomendasi') is-invalid @enderror"
@@ -490,9 +492,8 @@
                                    value="{{ old('rekomendasi') }}"
                                    placeholder="Nama orang pemberi rekomendasi"
                                    maxlength="150"
-                                   autocomplete="off"
-                                   required>
-                            <p class="form-help">Nama pejabat atau tokoh yang memberikan rekomendasi.</p>
+                                   autocomplete="off">
+                            <p class="form-help">Nama pejabat atau tokoh yang memberikan rekomendasi. Boleh dikosongkan.</p>
                             @error('rekomendasi')
                                 <div class="form-error">{{ $message }}</div>
                             @enderror
@@ -554,7 +555,7 @@
 
                         <div class="form-field">
                             <label for="pengirim" class="form-label">
-                                Pengirim <span class="required-mark" aria-hidden="true">*</span>
+                                Pengirim <span class="field-badge">Opsional</span>
                             </label>
                             <input type="text"
                                    class="form-control @error('pengirim') is-invalid @enderror"
@@ -563,8 +564,7 @@
                                    value="{{ old('pengirim') }}"
                                    placeholder="Nama pengirim proposal"
                                    maxlength="150"
-                                   autocomplete="off"
-                                   required>
+                                   autocomplete="off">
                             @error('pengirim')
                                 <div class="form-error">{{ $message }}</div>
                             @enderror
@@ -572,7 +572,7 @@
 
                         <div class="form-field">
                             <label for="penerima" class="form-label">
-                                Penerima <span class="required-mark" aria-hidden="true">*</span>
+                                Penerima <span class="field-badge">Opsional</span>
                             </label>
                             <input type="text"
                                    class="form-control @error('penerima') is-invalid @enderror"
@@ -581,8 +581,7 @@
                                    value="{{ old('penerima') }}"
                                    placeholder="Nama penerima proposal"
                                    maxlength="150"
-                                   autocomplete="off"
-                                   required>
+                                   autocomplete="off">
                             @error('penerima')
                                 <div class="form-error">{{ $message }}</div>
                             @enderror

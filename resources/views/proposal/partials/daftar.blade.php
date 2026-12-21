@@ -1,5 +1,10 @@
 @php
     $pesanKosong = $pesanKosong ?? 'Belum ada proposal pada kelompok ini.';
+    $alamatLengkap = fn ($item): string => collect([
+        $item['alamat'] ?? null,
+        $item['desa'] ?? null,
+        filled($item['kecamatan'] ?? null) ? 'Kec. '.$item['kecamatan'] : null,
+    ])->filter(fn ($bagian): bool => filled($bagian))->implode(', ');
 @endphp
 
 @if ($daftarProposal->isEmpty())
@@ -38,7 +43,7 @@
                                 </a>
                             </td>
                             <td><span class="doc-number">{{ $item['nomor_skt_ijop'] }}</span></td>
-                            <td class="proposal-address">{{ $item['alamat'] }}, {{ $item['desa'] }}, Kec. {{ $item['kecamatan'] }}</td>
+                            <td class="proposal-address">{{ $alamatLengkap($item) }}</td>
                             <td>{{ $item['ketua'] }}</td>
                             <td class="text-end amount">{{ $rupiah($item['nilai_rab']) }}</td>
                             <td class="proposal-use">{{ $item['peruntukan'] }}</td>
@@ -83,7 +88,7 @@
                     </div>
                     <div>
                         <dt>Alamat</dt>
-                        <dd>{{ $item['alamat'] }}, {{ $item['desa'] }}, Kec. {{ $item['kecamatan'] }}</dd>
+                        <dd>{{ $alamatLengkap($item) }}</dd>
                     </div>
                     <div>
                         <dt>Ketua Lembaga</dt>

@@ -109,7 +109,7 @@
                             </div>
                             <div class="detail-field">
                                 <dt><i class="bi bi-houses" aria-hidden="true"></i> Desa</dt>
-                                <dd>{{ $lembaga->desa }}</dd>
+                                <dd>{{ filled($lembaga->desa) ? $lembaga->desa : '—' }}</dd>
                             </div>
                             <div class="detail-field">
                                 <dt><i class="bi bi-map" aria-hidden="true"></i> Kecamatan</dt>

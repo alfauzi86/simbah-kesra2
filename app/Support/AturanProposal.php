@@ -100,7 +100,13 @@ class AturanProposal
 
         foreach (self::FIELD_TEKS as $field) {
             $nilai = $data[$field] ?? null;
-            $hasil[$field] = is_string($nilai) ? trim($nilai) : $nilai;
+            $nilai = is_string($nilai) ? trim($nilai) : $nilai;
+            $hasil[$field] = $nilai === '' ? null : $nilai;
+        }
+
+        foreach (['tanggal_proposal', 'tanggal_masuk'] as $field) {
+            $nilai = $data[$field] ?? null;
+            $hasil[$field] = is_string($nilai) && trim($nilai) === '' ? null : $nilai;
         }
 
         $hasil['nomor_skt_ijop'] = Lembaga::normalisasiNomor((string) ($data['nomor_skt_ijop'] ?? ''));
@@ -127,9 +133,10 @@ class AturanProposal
     /**
      * Aturan validasi gabungan lembaga dan proposal.
      *
+     * @param  bool  $wajibProposal  Nomor proposal, tanggal proposal, dan tanggal masuk wajib diisi.
      * @return array<string, array<int, mixed>>
      */
-    public static function rules(bool $wajibLembaga = true): array
+    public static function rules(bool $wajibLembaga = true, bool $wajibProposal = true): array
     {
         $daftarKecamatan = app(WilayahKediriService::class)
             ->kecamatan()
@@ -153,26 +160,28 @@ class AturanProposal
                 'nomor_hp' => ['nullable', 'string', 'max:20', 'regex:/^08[0-9]{8,13}$/'],
                 'alamat' => ['required', 'string', 'max:255'],
                 'kecamatan' => ['required', 'string', 'max:100', Rule::in($daftarKecamatan)],
-                'desa' => ['required', 'string', 'max:100'],
+                'desa' => ['nullable', 'string', 'max:100'],
                 'nomor_rekening_bank_jatim' => ['nullable', 'string', 'max:50', 'regex:/^[0-9]{5,30}$/'],
             ];
         }
 
-        return $aturan + [
+        $aturanProposal = [
             'nomor_proposal' => [
-                'required',
+                $wajibProposal ? 'required' : 'nullable',
                 'string',
                 'max:100',
                 Rule::unique('proposals', 'nomor_proposal'),
             ],
-            'tanggal_proposal' => ['required', 'date'],
-            'tanggal_masuk' => ['required', 'date'],
-            'rekomendasi' => ['required', 'string', 'max:150'],
+            'tanggal_proposal' => [$wajibProposal ? 'required' : 'nullable', 'date'],
+            'tanggal_masuk' => [$wajibProposal ? 'required' : 'nullable', 'date'],
+            'rekomendasi' => ['nullable', 'string', 'max:150'],
             'nilai_rab' => ['required', 'integer', 'min:1', 'max:999999999999'],
             'peruntukan' => ['required', 'string', 'max:255'],
-            'pengirim' => ['required', 'string', 'max:150'],
-            'penerima' => ['required', 'string', 'max:150'],
+            'pengirim' => ['nullable', 'string', 'max:150'],
+            'penerima' => ['nullable', 'string', 'max:150'],
         ];
+
+        return $aturan + $aturanProposal;
     }
 
     /**
@@ -204,7 +213,6 @@ class AturanProposal
             'alamat.required' => 'Alamat wajib diisi.',
             'kecamatan.required' => 'Kecamatan wajib dipilih.',
             'kecamatan.in' => 'Pilih kecamatan yang tersedia di Kabupaten Kediri.',
-            'desa.required' => 'Desa wajib diisi.',
             'nomor_rekening_bank_jatim.regex' => 'Nomor rekening Bank Jatim hanya boleh berisi angka.',
             'nomor_proposal.required' => 'Nomor proposal wajib diisi.',
             'nomor_proposal.unique' => 'Nomor proposal sudah terdaftar.',
@@ -212,13 +220,10 @@ class AturanProposal
             'tanggal_proposal.date' => 'Tanggal proposal tidak valid.',
             'tanggal_masuk.required' => 'Tanggal masuk wajib diisi.',
             'tanggal_masuk.date' => 'Tanggal masuk tidak valid.',
-            'rekomendasi.required' => 'Nama pemberi rekomendasi wajib diisi.',
             'nilai_rab.required' => 'Nilai RAB wajib diisi.',
             'nilai_rab.integer' => 'Nilai RAB harus berupa angka.',
             'nilai_rab.min' => 'Nilai RAB harus lebih dari nol.',
             'peruntukan.required' => 'Peruntukan wajib diisi.',
-            'pengirim.required' => 'Nama pengirim wajib diisi.',
-            'penerima.required' => 'Nama penerima wajib diisi.',
         ];
     }
 

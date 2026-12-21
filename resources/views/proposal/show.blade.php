@@ -12,9 +12,13 @@
 
         $statusClass = fn (string $status): string => \App\Models\Proposal::kelasProgres($status);
 
-        $tanggalPanjang = fn (string $tanggal): string => \Illuminate\Support\Carbon::parse($tanggal)
-            ->locale('id')
-            ->translatedFormat('d F Y');
+        $tanggalPanjang = fn ($tanggal): string => blank($tanggal)
+            ? '—'
+            : \Illuminate\Support\Carbon::parse($tanggal)
+                ->locale('id')
+                ->translatedFormat('d F Y');
+
+        $nilaiAtauStrip = fn ($nilai): string => filled($nilai) ? (string) $nilai : '—';
 
         $tahapProgres = array_keys(\App\Models\Proposal::PROGRES);
         $status = $proposal['progres'];
@@ -65,7 +69,7 @@
                         </span>
                         <span class="detail-meta-item">
                             <i class="bi bi-hash" aria-hidden="true"></i>
-                            {{ $proposal['nomor_proposal'] }}
+                            {{ $nilaiAtauStrip($proposal['nomor_proposal']) }}
                         </span>
                     </div>
                 </div>
@@ -92,7 +96,7 @@
                         <dl class="detail-fields">
                             <div class="detail-field">
                                 <dt><i class="bi bi-hash" aria-hidden="true"></i> Nomor Proposal</dt>
-                                <dd class="doc-number">{{ $proposal['nomor_proposal'] }}</dd>
+                                <dd class="doc-number">{{ $nilaiAtauStrip($proposal['nomor_proposal']) }}</dd>
                             </div>
                             <div class="detail-field">
                                 <dt><i class="bi bi-calendar-event" aria-hidden="true"></i> Tanggal Proposal</dt>
@@ -104,7 +108,7 @@
                             </div>
                             <div class="detail-field is-wide">
                                 <dt><i class="bi bi-person-check" aria-hidden="true"></i> Rekomendasi dari</dt>
-                                <dd>{{ $proposal['rekomendasi'] }}</dd>
+                                <dd>{{ $nilaiAtauStrip($proposal['rekomendasi']) }}</dd>
                             </div>
                         </dl>
                     </section>
@@ -143,7 +147,7 @@
                             </div>
                             <div class="detail-field">
                                 <dt><i class="bi bi-houses" aria-hidden="true"></i> Desa</dt>
-                                <dd>{{ $proposal['desa'] }}</dd>
+                                <dd>{{ $nilaiAtauStrip($proposal['desa']) }}</dd>
                             </div>
                             <div class="detail-field">
                                 <dt><i class="bi bi-map" aria-hidden="true"></i> Kecamatan</dt>
@@ -181,11 +185,11 @@
                             </div>
                             <div class="detail-field">
                                 <dt><i class="bi bi-send" aria-hidden="true"></i> Nama Pengirim</dt>
-                                <dd>{{ $proposal['pengirim'] }}</dd>
+                                <dd>{{ $nilaiAtauStrip($proposal['pengirim']) }}</dd>
                             </div>
                             <div class="detail-field">
                                 <dt><i class="bi bi-inbox" aria-hidden="true"></i> Nama Penerima</dt>
-                                <dd>{{ $proposal['penerima'] }}</dd>
+                                <dd>{{ $nilaiAtauStrip($proposal['penerima']) }}</dd>
                             </div>
                         </dl>
                     </section>

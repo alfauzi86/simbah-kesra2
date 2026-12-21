@@ -448,6 +448,82 @@ class ProposalTest extends TestCase
         ]);
     }
 
+    public function test_admin_can_store_proposal_with_empty_optional_fields(): void
+    {
+        $admin = $this->createAdmin();
+
+        $response = $this->actingAs($admin)
+            ->post('/proposal', $this->validProposalData([
+                'desa' => '',
+                'rekomendasi' => '',
+                'pengirim' => '',
+                'penerima' => '',
+            ]));
+
+        $proposal = $this->proposal('PRP-099/KESRA/2026');
+
+        $response->assertRedirect(route('proposal.show', $proposal));
+        $this->assertDatabaseHas('lembaga', [
+            'nomor_skt_ijop' => 'SKT-099/KESRA/2026',
+            'desa' => null,
+        ]);
+        $this->assertDatabaseHas('proposals', [
+            'nomor_proposal' => 'PRP-099/KESRA/2026',
+            'rekomendasi' => null,
+            'pengirim' => null,
+            'penerima' => null,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('proposal.show', $proposal))
+            ->assertOk()
+            ->assertSee('—');
+    }
+
+    public function test_admin_can_store_strip_as_optional_field_value(): void
+    {
+        $admin = $this->createAdmin();
+
+        $this->actingAs($admin)
+            ->post('/proposal', $this->validProposalData([
+                'desa' => '-',
+                'rekomendasi' => '-',
+                'pengirim' => '-',
+                'penerima' => '-',
+            ]))
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('lembaga', [
+            'nomor_skt_ijop' => 'SKT-099/KESRA/2026',
+            'desa' => '-',
+        ]);
+        $this->assertDatabaseHas('proposals', [
+            'nomor_proposal' => 'PRP-099/KESRA/2026',
+            'rekomendasi' => '-',
+            'pengirim' => '-',
+            'penerima' => '-',
+        ]);
+    }
+
+    public function test_nomor_proposal_and_dates_remain_required_for_single_input(): void
+    {
+        $admin = $this->createAdmin();
+
+        foreach ([
+            'nomor_proposal' => 'Nomor proposal wajib diisi.',
+            'tanggal_proposal' => 'Tanggal proposal wajib diisi.',
+            'tanggal_masuk' => 'Tanggal masuk wajib diisi.',
+        ] as $field => $message) {
+            $this->actingAs($admin)
+                ->from('/proposal/create')
+                ->post('/proposal', $this->validProposalData([$field => '']))
+                ->assertSessionHasErrors([$field => $message]);
+        }
+
+        $this->assertDatabaseMissing('lembaga', ['nomor_skt_ijop' => 'SKT-099/KESRA/2026']);
+        $this->assertDatabaseMissing('proposals', ['nomor_skt_ijop' => 'SKT-099/KESRA/2026']);
+    }
+
     public function test_stored_proposal_appears_on_list_and_detail(): void
     {
         $admin = $this->createAdmin();

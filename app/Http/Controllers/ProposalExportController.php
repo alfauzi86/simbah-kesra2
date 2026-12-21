@@ -39,6 +39,7 @@ class ProposalExportController extends Controller
         $daftarProposal = Proposal::query()
             ->cari($kataKunci)
             ->orderByDesc('tanggal_masuk')
+            ->orderByDesc('created_at')
             ->orderBy('id')
             ->get();
 
@@ -47,7 +48,7 @@ class ProposalExportController extends Controller
 
         if ($tahun !== null) {
             $daftar = $daftar
-                ->filter(fn (Proposal $proposal): bool => $proposal->tanggal_proposal->year === $tahun)
+                ->filter(fn (Proposal $proposal): bool => $proposal->tahunProposal() === $tahun)
                 ->values();
         }
 

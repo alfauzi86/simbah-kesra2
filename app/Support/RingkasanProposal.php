@@ -56,7 +56,7 @@ class RingkasanProposal
     {
         $data = $this->proposals
             ->filter(function (Proposal $proposal): bool {
-                $tahunProposal = $proposal->tanggal_proposal->year;
+                $tahunProposal = $proposal->tahunProposal();
 
                 return $tahunProposal >= self::TAHUN_AWAL
                     && $tahunProposal <= $this->tahunBerjalan();
@@ -68,7 +68,7 @@ class RingkasanProposal
         }
 
         return $data
-            ->filter(fn (Proposal $proposal): bool => $proposal->tanggal_proposal->year === $tahun)
+            ->filter(fn (Proposal $proposal): bool => $proposal->tahunProposal() === $tahun)
             ->values();
     }
 
@@ -83,7 +83,7 @@ class RingkasanProposal
 
         $data = $this->proposals
             ->filter(fn (Proposal $proposal): bool => in_array(
-                $proposal->tanggal_proposal->year,
+                $proposal->tahunProposal(),
                 $tahunRencana,
                 true,
             ))
@@ -94,7 +94,7 @@ class RingkasanProposal
         }
 
         return $data
-            ->filter(fn (Proposal $proposal): bool => $proposal->tanggal_proposal->year === $tahun)
+            ->filter(fn (Proposal $proposal): bool => $proposal->tahunProposal() === $tahun)
             ->values();
     }
 
@@ -121,7 +121,7 @@ class RingkasanProposal
     public function danaPerTahun(): array
     {
         $perTahun = $this->penyaluran()
-            ->groupBy(fn (Proposal $proposal): int => $proposal->tanggal_proposal->year)
+            ->groupBy(fn (Proposal $proposal): int => $proposal->tahunProposal())
             ->map(fn (Collection $items): int => (int) $items->sum('nilai_rab'));
 
         return collect($this->tahunTersedia())
@@ -143,7 +143,7 @@ class RingkasanProposal
         return collect($this->tahunRencana())
             ->mapWithKeys(function (int $tahun) use ($calon): array {
                 $items = $calon
-                    ->filter(fn (Proposal $proposal): bool => $proposal->tanggal_proposal->year === $tahun)
+                    ->filter(fn (Proposal $proposal): bool => $proposal->tahunProposal() === $tahun)
                     ->values();
 
                 return [

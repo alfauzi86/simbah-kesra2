@@ -241,6 +241,98 @@ class ProposalImportTest extends TestCase
         $this->assertNotNull(Proposal::query()->where('nomor_skt_ijop', 'SKT-201/KESRA/2023')->value('slug'));
     }
 
+    public function test_import_allows_blank_proposal_number_dates_and_optional_fields(): void
+    {
+        $admin = $this->createAdmin();
+        $sebelum = Proposal::query()->count();
+
+        $berkas = $this->csvFile([
+            $this->dataValid([
+                'nomor_skt_ijop' => 'SKT-701/KESRA/2023',
+                'nomor_proposal' => '',
+                'tanggal_proposal' => '',
+                'tanggal_masuk' => '',
+                'rekomendasi' => '',
+                'desa' => '',
+                'pengirim' => '',
+                'penerima' => '',
+            ]),
+            $this->dataValid([
+                'nomor_skt_ijop' => 'SKT-702/KESRA/2023',
+                'nama_lembaga' => 'Musholla Al-Falah',
+                'nomor_proposal' => '',
+                'tanggal_proposal' => '',
+                'tanggal_masuk' => '',
+                'rekomendasi' => '-',
+                'desa' => '-',
+                'pengirim' => '-',
+                'penerima' => '-',
+            ]),
+        ]);
+
+        $this->actingAs($admin)
+            ->post('/proposal/import', [
+                'tahun' => 2023,
+                'file' => $berkas,
+            ])
+            ->assertRedirect(route('proposal.index'))
+            ->assertSessionHas('status', 'Berhasil mengimpor 2 proposal untuk tahun 2023.');
+
+        $this->assertSame($sebelum + 2, Proposal::query()->count());
+        $this->assertDatabaseHas('lembaga', [
+            'nomor_skt_ijop' => 'SKT-701/KESRA/2023',
+            'desa' => null,
+        ]);
+        $this->assertDatabaseHas('lembaga', [
+            'nomor_skt_ijop' => 'SKT-702/KESRA/2023',
+            'desa' => '-',
+        ]);
+
+        $pertama = Proposal::query()->where('nomor_skt_ijop', 'SKT-701/KESRA/2023')->sole();
+        $this->assertNull($pertama->nomor_proposal);
+        $this->assertNull($pertama->tanggal_proposal);
+        $this->assertNull($pertama->tanggal_masuk);
+        $this->assertNull($pertama->rekomendasi);
+        $this->assertNull($pertama->pengirim);
+        $this->assertNull($pertama->penerima);
+
+        $kedua = Proposal::query()->where('nomor_skt_ijop', 'SKT-702/KESRA/2023')->sole();
+        $this->assertNull($kedua->nomor_proposal);
+        $this->assertNull($kedua->tanggal_proposal);
+        $this->assertNull($kedua->tanggal_masuk);
+        $this->assertSame('-', $kedua->rekomendasi);
+        $this->assertSame('-', $kedua->pengirim);
+        $this->assertSame('-', $kedua->penerima);
+        $this->assertNotSame($pertama->slug, $kedua->slug);
+    }
+
+    public function test_import_rejects_invalid_date_when_filled(): void
+    {
+        $admin = $this->createAdmin();
+
+        $berkas = $this->csvFile([
+            $this->dataValid([
+                'nomor_skt_ijop' => 'SKT-801/KESRA/2023',
+                'tanggal_proposal' => 'bukan-tanggal',
+                'tanggal_masuk' => '',
+            ]),
+        ]);
+
+        $this->actingAs($admin)
+            ->from('/proposal/create')
+            ->post('/proposal/import', [
+                'tahun' => 2023,
+                'file' => $berkas,
+            ])
+            ->assertSessionHas('import_errors');
+
+        $this->assertStringContainsString(
+            'Baris 2 (Tanggal Proposal): Tanggal proposal tidak valid.',
+            implode("\n", session('import_errors')),
+        );
+        $this->assertDatabaseMissing('lembaga', ['nomor_skt_ijop' => 'SKT-801/KESRA/2023']);
+    }
+
     public function test_xlsx_import_stores_proposal_with_excel_date_and_numeric_rab(): void
     {
         $admin = $this->createAdmin();

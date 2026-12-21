@@ -29,6 +29,7 @@ class ProposalController extends Controller
         $daftarProposal = Proposal::query()
             ->cari($kataKunci)
             ->orderByDesc('tanggal_masuk')
+            ->orderByDesc('created_at')
             ->orderBy('id')
             ->get();
 
@@ -96,11 +97,11 @@ class ProposalController extends Controller
                 'nomor_proposal' => $data['nomor_proposal'],
                 'tanggal_proposal' => $data['tanggal_proposal'],
                 'tanggal_masuk' => $data['tanggal_masuk'],
-                'rekomendasi' => $data['rekomendasi'],
+                'rekomendasi' => $data['rekomendasi'] ?? null,
                 'nilai_rab' => $data['nilai_rab'],
                 'peruntukan' => $data['peruntukan'],
-                'pengirim' => $data['pengirim'],
-                'penerima' => $data['penerima'],
+                'pengirim' => $data['pengirim'] ?? null,
+                'penerima' => $data['penerima'] ?? null,
                 'progres' => 'Berkas Masuk',
             ]);
         });

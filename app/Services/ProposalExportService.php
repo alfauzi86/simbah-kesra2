@@ -156,8 +156,8 @@ class ProposalExportService
         return $daftar->map(fn (Proposal $proposal): array => [
             $proposal->nomor_skt_ijop ?? '',
             $proposal->nomor_proposal ?? '',
-            $proposal->tanggal_proposal->format('Y-m-d'),
-            $proposal->tanggal_masuk->format('Y-m-d'),
+            $proposal->tanggal_proposal?->format('Y-m-d') ?? '',
+            $proposal->tanggal_masuk?->format('Y-m-d') ?? '',
             $proposal->rekomendasi ?? '',
             $proposal->nama_lembaga ?? '',
             $proposal->jenis ?? '',

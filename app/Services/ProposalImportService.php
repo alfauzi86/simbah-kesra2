@@ -126,6 +126,7 @@ class ProposalImportService
 
             if ($nomorProposal !== '' && isset($nomorProposalTerpakai[$nomorProposal])) {
                 $kesalahan[] = "Baris {$nomorBaris} (Nomor Proposal): Nomor proposal duplikat dengan baris {$nomorProposalTerpakai[$nomorProposal]} di dalam berkas.";
+
                 continue;
             }
 
@@ -170,7 +171,7 @@ class ProposalImportService
                 }
             }
 
-            $validator = Validator::make($data, AturanProposal::rules($wajibLembaga), $pesan, $atribut);
+            $validator = Validator::make($data, AturanProposal::rules($wajibLembaga, false), $pesan, $atribut);
 
             if ($validator->fails()) {
                 foreach ($validator->errors()->messages() as $field => $messages) {
@@ -499,12 +500,13 @@ class ProposalImportService
 
     /**
      * Ubah nilai tanggal (teks atau serial Excel) ke format Y-m-d dengan tahun
-     * sesuai pilihan pengguna, sambil mempertahankan bulan dan hari.
+     * sesuai pilihan pengguna, sambil mempertahankan bulan dan hari. Sel kosong
+     * menghasilkan null agar tidak wajib diisi pada input massal.
      */
-    private function normalisasiTanggal(mixed $nilai, int $tahun): string
+    private function normalisasiTanggal(mixed $nilai, int $tahun): ?string
     {
         if ($nilai === null || trim((string) $nilai) === '') {
-            return '';
+            return null;
         }
 
         if (is_int($nilai) || is_float($nilai) || (is_string($nilai) && is_numeric($nilai) && (float) $nilai > 0 && (float) $nilai < 100000)) {

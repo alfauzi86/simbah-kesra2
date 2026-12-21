@@ -98,6 +98,24 @@ class RingkasanProposalTest extends TestCase
         $this->assertArrayHasKey('Pare', $kecamatan);
     }
 
+    public function test_proposals_without_tanggal_proposal_use_fallback_year(): void
+    {
+        $proposal = new Proposal;
+        $proposal->nomor_skt_ijop = 'SKT-999/KESRA/'.$this->tahun;
+        $proposal->tanggal_masuk = sprintf('%d-02-10', $this->tahun);
+        $proposal->progres = 'Berkas Masuk';
+        $proposal->nilai_rab = 50_000_000;
+        $proposal->nama_lembaga = 'Lembaga Tanpa Tanggal';
+        $proposal->jenis = 'Masjid';
+        $proposal->kecamatan = 'Ngasem';
+
+        $ringkasan = new RingkasanProposal(collect([$proposal]));
+
+        $this->assertSame(1, $ringkasan->totalPenyaluran());
+        $this->assertSame(50_000_000, $ringkasan->totalDana());
+        $this->assertSame(50_000_000, $ringkasan->danaPerTahun()[$this->tahun]);
+    }
+
     private function ringkasan(): RingkasanProposal
     {
         return new RingkasanProposal(collect([

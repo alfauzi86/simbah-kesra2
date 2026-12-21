@@ -66,7 +66,7 @@ class Proposal extends Model
             $proposal->nomor_skt_ijop = Lembaga::normalisasiNomor((string) $proposal->nomor_skt_ijop);
 
             if (blank($proposal->slug) || $proposal->isDirty('nomor_proposal')) {
-                $proposal->slug = static::buatSlug((string) $proposal->nomor_proposal);
+                $proposal->slug = static::buatSlug($proposal->nomor_proposal);
             }
         });
     }
@@ -82,8 +82,14 @@ class Proposal extends Model
     /**
      * Slug URL yang aman dan tetap unik untuk setiap nomor proposal.
      */
-    public static function buatSlug(string $nomor): string
+    public static function buatSlug(?string $nomor): string
     {
+        $nomor = trim((string) $nomor);
+
+        if ($nomor === '') {
+            return 'proposal-'.substr(sha1(Str::uuid()->toString()), 0, 8);
+        }
+
         $dasar = Str::slug($nomor);
 
         if ($dasar === '') {
@@ -91,6 +97,20 @@ class Proposal extends Model
         }
 
         return $dasar.'-'.substr(sha1($nomor), 0, 6);
+    }
+
+    /**
+     * Tahun proposal untuk pengelompokan, dengan fallback ke tanggal masuk
+     * atau waktu data dibuat bila tanggal proposal kosong.
+     */
+    public function tahunProposal(): int
+    {
+        $tanggal = $this->tanggal_proposal
+            ?? $this->tanggal_masuk
+            ?? $this->created_at
+            ?? now();
+
+        return (int) $tanggal->year;
     }
 
     /**

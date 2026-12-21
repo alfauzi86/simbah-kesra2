@@ -25,6 +25,12 @@
             return $angka === '' ? '—' : trim(chunk_split($angka, 4, ' '));
         };
 
+        $alamatLengkap = fn ($item): string => collect([
+            $item->alamat,
+            $item->desa,
+            filled($item->kecamatan) ? 'Kec. '.$item->kecamatan : null,
+        ])->filter(fn ($bagian): bool => filled($bagian))->implode(', ');
+
         $cariAktif = $kataKunci !== '';
         $adaHasil = $jumlahHasil > 0;
     @endphp
@@ -166,7 +172,7 @@
                                             <td>{{ $item->ketua }}</td>
                                             <td class="lembaga-phone">{{ $item->nomor_hp ?: '—' }}</td>
                                             <td class="proposal-address">
-                                                {{ $item->alamat }}, {{ $item->desa }}, Kec. {{ $item->kecamatan }}
+                                                {{ $alamatLengkap($item) }}
                                             </td>
                                             <td><span class="doc-number">{{ $rekeningTampil($item->nomor_rekening_bank_jatim) }}</span></td>
                                             <td class="text-end">
@@ -209,7 +215,7 @@
                                     </div>
                                     <div>
                                         <dt>Alamat</dt>
-                                        <dd>{{ $item->alamat }}, {{ $item->desa }}, Kec. {{ $item->kecamatan }}</dd>
+                                        <dd>{{ $alamatLengkap($item) }}</dd>
                                     </div>
                                     <div>
                                         <dt>Rekening Bank Jatim</dt>
