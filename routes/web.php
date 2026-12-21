@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LembagaController;
 use App\Http\Controllers\ProposalController;
+use App\Http\Controllers\ProposalExportController;
 use App\Http\Controllers\ProposalImportController;
 use App\Http\Controllers\WilayahController;
 use Illuminate\Support\Facades\Route;
@@ -32,6 +33,9 @@ Route::middleware('auth')->group(function () {
     Route::get('proposal/import/template/{format}', [ProposalImportController::class, 'template'])
         ->whereIn('format', ['xlsx', 'csv'])
         ->name('proposal.import.template');
+    Route::get('proposal/export/{format}', [ProposalExportController::class, 'export'])
+        ->whereIn('format', ['xlsx', 'csv'])
+        ->name('proposal.export');
     Route::post('proposal', [ProposalController::class, 'store'])->name('proposal.store');
     Route::get('proposal/{proposal}', [ProposalController::class, 'show'])
         ->where('proposal', '[a-z0-9\-]+')

@@ -144,19 +144,56 @@
                     </p>
                 </div>
 
-                <form class="proposal-search" method="GET" action="{{ route('proposal.index') }}" role="search">
-                    <label class="visually-hidden" for="pencarianProposal">Cari proposal hibah</label>
-                    <div class="search-field">
-                        <i class="bi bi-search" aria-hidden="true"></i>
-                        <input type="search" id="pencarianProposal" name="q" value="{{ $kataKunci }}"
-                               class="search-input" placeholder="Cari nama lembaga, nomor, alamat&hellip;"
-                               autocomplete="off" spellcheck="false">
-                    </div>
-                    <button type="submit" class="search-submit">Cari</button>
-                    @if ($cariAktif)
-                        <a class="search-reset" href="{{ route('proposal.index') }}">Reset</a>
+                <div class="proposal-toolbar-actions">
+                    <form class="proposal-search" method="GET" action="{{ route('proposal.index') }}" role="search">
+                        <label class="visually-hidden" for="pencarianProposal">Cari proposal hibah</label>
+                        <div class="search-field">
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                            <input type="search" id="pencarianProposal" name="q" value="{{ $kataKunci }}"
+                                   class="search-input" placeholder="Cari nama lembaga, nomor, alamat&hellip;"
+                                   autocomplete="off" spellcheck="false">
+                        </div>
+                        <button type="submit" class="search-submit">Cari</button>
+                        @if ($cariAktif)
+                            <a class="search-reset" href="{{ route('proposal.index') }}">Reset</a>
+                        @endif
+                    </form>
+
+                    @if (! ($cariAktif && ! $adaHasil))
+                        @php
+                            $parameterExport = array_filter([
+                                'kategori' => $tabAwal,
+                                'q' => $kataKunci !== '' ? $kataKunci : null,
+                            ], fn ($nilai): bool => $nilai !== null && $nilai !== '');
+                        @endphp
+                        <div class="proposal-export" data-export>
+                            <button type="button" class="proposal-export-toggle" id="tombolExport"
+                                    aria-haspopup="true" aria-expanded="false" aria-controls="menuExport">
+                                <i class="bi bi-download" aria-hidden="true"></i>
+                                <span>Export</span>
+                                <i class="bi bi-chevron-down proposal-export-caret" aria-hidden="true"></i>
+                            </button>
+                            <div class="proposal-export-menu" id="menuExport" role="menu" aria-labelledby="tombolExport" hidden>
+                                <a class="proposal-export-item" role="menuitem" data-format="xlsx"
+                                   href="{{ route('proposal.export', ['format' => 'xlsx', ...$parameterExport]) }}">
+                                    <i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i>
+                                    <span>
+                                        <strong>XLSX</strong>
+                                        <small>Microsoft Excel</small>
+                                    </span>
+                                </a>
+                                <a class="proposal-export-item" role="menuitem" data-format="csv"
+                                   href="{{ route('proposal.export', ['format' => 'csv', ...$parameterExport]) }}">
+                                    <i class="bi bi-filetype-csv" aria-hidden="true"></i>
+                                    <span>
+                                        <strong>CSV</strong>
+                                        <small>Nilai dipisah titik koma</small>
+                                    </span>
+                                </a>
+                            </div>
+                        </div>
                     @endif
-                </form>
+                </div>
             </section>
 
             @if ($cariAktif && ! $adaHasil)
@@ -490,6 +527,81 @@
                         });
                     });
                 });
+            })();
+            (function () {
+                const wadah = document.querySelector('[data-export]');
+                if (!wadah) {
+                    return;
+                }
+
+                const tombol = wadah.querySelector('.proposal-export-toggle');
+                const menu = wadah.querySelector('.proposal-export-menu');
+                const tautan = Array.from(wadah.querySelectorAll('a[data-format]'));
+
+                const aturMenu = function (terbuka) {
+                    menu.hidden = !terbuka;
+                    tombol.setAttribute('aria-expanded', terbuka ? 'true' : 'false');
+                };
+
+                tombol.addEventListener('click', function () {
+                    aturMenu(menu.hidden);
+                });
+
+                document.addEventListener('click', function (event) {
+                    if (!wadah.contains(event.target)) {
+                        aturMenu(false);
+                    }
+                });
+
+                document.addEventListener('keydown', function (event) {
+                    if (event.key === 'Escape' && !menu.hidden) {
+                        aturMenu(false);
+                        tombol.focus();
+                    }
+                });
+
+                const perbaruiTautan = function () {
+                    const tab = document.querySelector('.proposal-tabs [role="tab"][aria-selected="true"]');
+                    if (!tab) {
+                        return;
+                    }
+
+                    const panel = document.getElementById(tab.getAttribute('aria-controls'));
+                    const kategori = tab.id.replace(/^tab-/, '');
+                    const tombolTahun = panel
+                        ? panel.querySelector('.proposal-year-filter [data-tahun-filter][aria-pressed="true"]')
+                        : null;
+                    const nilaiTahun = tombolTahun ? tombolTahun.getAttribute('data-tahun-filter') : 'semua';
+                    const tahun = nilaiTahun && nilaiTahun !== 'semua' ? nilaiTahun : null;
+
+                    tautan.forEach(function (link) {
+                        const url = new URL(link.getAttribute('href'), window.location.origin);
+                        url.searchParams.set('kategori', kategori);
+
+                        if (tahun) {
+                            url.searchParams.set('tahun', tahun);
+                        } else {
+                            url.searchParams.delete('tahun');
+                        }
+
+                        link.setAttribute('href', url.toString());
+                    });
+                };
+
+                document.addEventListener('click', function (event) {
+                    if (event.target.closest('.proposal-tab, .proposal-year-button')) {
+                        perbaruiTautan();
+                    }
+                });
+
+                document.addEventListener('keydown', function (event) {
+                    if (event.target.closest('.proposal-tab')
+                        && ['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) {
+                        perbaruiTautan();
+                    }
+                });
+
+                perbaruiTautan();
             })();
         </script>
     @endpush

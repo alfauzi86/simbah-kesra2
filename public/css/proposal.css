@@ -437,6 +437,122 @@
     text-decoration: underline;
 }
 
+.proposal-toolbar-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.proposal-toolbar-actions .proposal-search {
+    flex: 1 1 18rem;
+}
+
+.proposal-export {
+    position: relative;
+    flex: 0 0 auto;
+}
+
+.proposal-export-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 2.45rem;
+    padding: 0 0.9rem;
+    border: 1px solid var(--kesra-line);
+    border-radius: 0.6rem;
+    background: #fff;
+    color: var(--kesra-navy);
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.proposal-export-toggle:hover,
+.proposal-export-toggle[aria-expanded="true"] {
+    border-color: var(--kesra-blue);
+    background: #f5f9fc;
+}
+
+.proposal-export-toggle:focus-visible {
+    outline: 2px solid rgba(20, 108, 148, 0.5);
+    outline-offset: 2px;
+}
+
+.proposal-export-toggle i {
+    font-size: 0.9rem;
+}
+
+.proposal-export-caret {
+    font-size: 0.65rem !important;
+    transition: transform 0.15s ease;
+}
+
+.proposal-export-toggle[aria-expanded="true"] .proposal-export-caret {
+    transform: rotate(180deg);
+}
+
+.proposal-export-menu {
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    right: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 12rem;
+    padding: 0.35rem;
+    border: 1px solid var(--kesra-line);
+    border-radius: 0.7rem;
+    background: #fff;
+    box-shadow: 0 16px 34px -18px rgba(16, 42, 67, 0.45);
+}
+
+.proposal-export-menu[hidden] {
+    display: none;
+}
+
+.proposal-export-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.5rem 0.6rem;
+    border-radius: 0.5rem;
+    color: var(--kesra-ink);
+    text-decoration: none;
+}
+
+.proposal-export-item:hover,
+.proposal-export-item:focus-visible {
+    background: #eef4f9;
+    color: var(--kesra-navy);
+    outline: none;
+}
+
+.proposal-export-item > i {
+    color: var(--kesra-blue);
+    font-size: 1.1rem;
+}
+
+.proposal-export-item span {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+}
+
+.proposal-export-item strong {
+    font-size: 0.8rem;
+}
+
+.proposal-export-item small {
+    color: #829ab1;
+    font-size: 0.68rem;
+}
+
 /* Tab kategori & panel proposal ----------------------------- */
 
 .proposal-summary-card .proposal-head {
@@ -1618,8 +1734,16 @@
         width: 100%;
     }
 
+    .proposal-toolbar-actions {
+        width: 100%;
+    }
+
     .proposal-search {
         width: 100%;
+    }
+
+    .proposal-export {
+        margin-left: auto;
     }
 
     .proposal-year-head {
@@ -1720,7 +1844,9 @@
         transition: none;
     }
 
-    .search-submit {
+    .search-submit,
+    .proposal-export-toggle,
+    .proposal-export-caret {
         transition: none;
     }
 
