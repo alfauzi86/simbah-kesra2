@@ -762,4 +762,69 @@ class ProposalTest extends TestCase
             ->assertSee('Total RAB Rp 2.790.000.000')
             ->assertDontSee('Hasil pencarian');
     }
+
+    public function test_guests_are_redirected_from_updating_progress(): void
+    {
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+
+        $this->patch(route('proposal.progres.update', $proposal), ['progres' => 'Survey Lokasi'])
+            ->assertRedirect('/login');
+
+        $this->assertDatabaseHas('proposals', [
+            'id' => $proposal->id,
+            'progres' => 'Verifikasi Berkas',
+        ]);
+    }
+
+    public function test_admin_can_update_proposal_progress(): void
+    {
+        $admin = $this->createAdmin();
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+
+        $response = $this->actingAs($admin)
+            ->patch(route('proposal.progres.update', $proposal), ['progres' => 'Survey Lokasi']);
+
+        $response->assertRedirect(route('proposal.show', $proposal));
+        $response->assertSessionHas('status', 'Progres proposal Masjid Al-Hikmah diubah menjadi Survey Lokasi.');
+        $this->assertDatabaseHas('proposals', [
+            'id' => $proposal->id,
+            'progres' => 'Survey Lokasi',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('proposal.show', $proposal))
+            ->assertOk()
+            ->assertSee('aria-valuenow="40"', false)
+            ->assertSee('aria-current="step"', false);
+    }
+
+    public function test_updating_proposal_progress_rejects_unknown_stage(): void
+    {
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+
+        $this->actingAs($this->createAdmin())
+            ->from(route('proposal.show', $proposal))
+            ->patch(route('proposal.progres.update', $proposal), ['progres' => 'Tahap Tidak Dikenal'])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasErrors(['progres' => 'Tahap progres tidak valid.']);
+
+        $this->assertDatabaseHas('proposals', [
+            'id' => $proposal->id,
+            'progres' => 'Verifikasi Berkas',
+        ]);
+    }
+
+    public function test_proposal_detail_exposes_clickable_progress_steps_for_admin(): void
+    {
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+
+        $this->actingAs($this->createAdmin())
+            ->get(route('proposal.show', $proposal))
+            ->assertOk()
+            ->assertSee(route('proposal.progres.update', $proposal), false)
+            ->assertSee('name="_method" value="PATCH"', false)
+            ->assertSee('data-konfirmasi="Ubah progres proposal menjadi Survey Lokasi?"', false)
+            ->assertSee('aria-label="Ubah progres ke tahap Survey Lokasi"', false)
+            ->assertDontSee('aria-label="Ubah progres ke tahap Verifikasi Berkas"', false);
+    }
 }

@@ -201,9 +201,13 @@
                             </span>
                             <div>
                                 <h2 id="progres-title">Progres Proposal</h2>
-                                <p>Tahapan pemrosesan proposal saat ini.</p>
+                                <p>Tahapan pemrosesan proposal saat ini. Klik tahap lain untuk mengubah progres.</p>
                             </div>
                         </header>
+
+                        @error('progres')
+                            <p class="detail-progress-error" role="alert">{{ $message }}</p>
+                        @enderror
 
                         <div class="detail-progress-head">
                             <span class="status-badge {{ $statusClassValue }}">{{ $status }}</span>
@@ -226,10 +230,29 @@
                                 @endphp
                                 <li class="progress-step {{ $selesai ? 'is-done' : '' }} {{ $aktif ? 'is-current' : '' }}"
                                     @if ($aktif) aria-current="step" @endif>
-                                    <span class="progress-step-dot" aria-hidden="true">
-                                        <i class="bi {{ $selesai ? 'bi-check-lg' : 'bi-circle-fill' }}"></i>
-                                    </span>
-                                    <span class="progress-step-label">{{ $tahap }}</span>
+                                    @if ($aktif)
+                                        <span class="progress-step-static">
+                                            <span class="progress-step-dot" aria-hidden="true">
+                                                <i class="bi bi-check-lg"></i>
+                                            </span>
+                                            <span class="progress-step-label">{{ $tahap }}</span>
+                                        </span>
+                                    @else
+                                        <form class="progress-step-form" method="POST"
+                                              action="{{ route('proposal.progres.update', $proposal) }}"
+                                              data-konfirmasi="Ubah progres proposal menjadi {{ $tahap }}?">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="progres" value="{{ $tahap }}">
+                                            <button type="submit" class="progress-step-button"
+                                                    aria-label="Ubah progres ke tahap {{ $tahap }}">
+                                                <span class="progress-step-dot" aria-hidden="true">
+                                                    <i class="bi {{ $selesai ? 'bi-check-lg' : 'bi-circle-fill' }}"></i>
+                                                </span>
+                                                <span class="progress-step-label">{{ $tahap }}</span>
+                                            </button>
+                                        </form>
+                                    @endif
                                 </li>
                             @endforeach
                         </ol>
@@ -243,4 +266,20 @@
             </p>
         </div>
     </div>
+
+    @push('scripts')
+        <script>
+            (function () {
+                const forms = Array.from(document.querySelectorAll('form[data-konfirmasi]'));
+
+                forms.forEach(function (form) {
+                    form.addEventListener('submit', function (event) {
+                        if (!window.confirm(form.getAttribute('data-konfirmasi'))) {
+                            event.preventDefault();
+                        }
+                    });
+                });
+            })();
+        </script>
+    @endpush
 @endsection

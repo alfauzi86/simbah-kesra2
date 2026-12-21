@@ -40,6 +40,9 @@ Route::middleware('auth')->group(function () {
     Route::get('proposal/{proposal}', [ProposalController::class, 'show'])
         ->where('proposal', '[a-z0-9\-]+')
         ->name('proposal.show');
+    Route::patch('proposal/{proposal}/progres', [ProposalController::class, 'updateProgres'])
+        ->where('proposal', '[a-z0-9\-]+')
+        ->name('proposal.progres.update');
 
     Route::get('wilayah/desa/{kode}', [WilayahController::class, 'desa'])
         ->where('kode', '3506[0-9]{3}')

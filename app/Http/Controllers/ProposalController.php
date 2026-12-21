@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ProposalController extends Controller
@@ -155,5 +156,24 @@ class ProposalController extends Controller
             'proposal' => $proposal,
             'tanggal' => now()->locale('id')->translatedFormat('d F Y'),
         ]);
+    }
+
+    /**
+     * Perbarui tahap progres proposal yang dipilih admin.
+     */
+    public function updateProgres(Request $request, Proposal $proposal): RedirectResponse
+    {
+        $data = $request->validate([
+            'progres' => ['required', 'string', Rule::in(array_keys(Proposal::PROGRES))],
+        ], [
+            'progres.required' => 'Tahap progres wajib dipilih.',
+            'progres.in' => 'Tahap progres tidak valid.',
+        ]);
+
+        $proposal->update(['progres' => $data['progres']]);
+
+        return redirect()
+            ->route('proposal.show', $proposal)
+            ->with('status', "Progres proposal {$proposal->nama_lembaga} diubah menjadi {$proposal->progres}.");
     }
 }
