@@ -18,6 +18,7 @@ use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx as XlsxWriter;
 use Throwable;
@@ -27,6 +28,19 @@ class ProposalImportService
     private const MAX_BARIS = 1000;
 
     private const MAX_ERROR = 50;
+
+    /**
+     * Kolom tanggal pada template impor yang wajib menggunakan format dd/mm/yyyy.
+     *
+     * @var array<int, string>
+     */
+    private const FIELD_TANGGAL = [
+        'tanggal_proposal',
+        'tanggal_masuk',
+        'tanggal_nphd',
+        'tanggal_spp',
+        'tanggal_sp2d',
+    ];
 
     public function __construct(private readonly WilayahKediriService $wilayah) {}
 
@@ -124,11 +138,9 @@ class ProposalImportService
                 $mentah[$field] = $row[$kolomIndex] ?? null;
             }
 
-            $mentah['tanggal_proposal'] = $this->normalisasiTanggal($mentah['tanggal_proposal'] ?? null, $tahun);
-            $mentah['tanggal_masuk'] = $this->normalisasiTanggal($mentah['tanggal_masuk'] ?? null, $tahun);
-            $mentah['tanggal_nphd'] = $this->normalisasiTanggal($mentah['tanggal_nphd'] ?? null, $tahun);
-            $mentah['tanggal_spp'] = $this->normalisasiTanggal($mentah['tanggal_spp'] ?? null, $tahun);
-            $mentah['tanggal_sp2d'] = $this->normalisasiTanggal($mentah['tanggal_sp2d'] ?? null, $tahun);
+            foreach (self::FIELD_TANGGAL as $field) {
+                $mentah[$field] = $this->normalisasiTanggal($mentah[$field] ?? null, $tahun);
+            }
 
             $data = AturanProposal::normalisasi($mentah);
             $nomorSkt = (string) ($data['nomor_skt_ijop'] ?? '');
@@ -336,6 +348,7 @@ class ProposalImportService
         $sheet->getStyle("A1:{$terakhir}1")->applyFromArray($gayaHeader);
         $sheet->getRowDimension(1)->setRowHeight(24);
 
+        $this->terapkanFormatTanggal($sheet, $kolom);
         $this->terapkanDropdownJenisLembaga($sheet, $kolom);
         $this->terapkanDropdownKecamatan($spreadsheet, $sheet, $kolom);
 
@@ -363,6 +376,27 @@ class ProposalImportService
         }
 
         return $isi === false ? '' : $isi;
+    }
+
+    /**
+     * Terapkan format tanggal dd/mm/yyyy pada seluruh baris data kolom tanggal.
+     *
+     * @param  array<int, string>  $kolom
+     */
+    private function terapkanFormatTanggal(Worksheet $sheet, array $kolom): void
+    {
+        foreach (self::FIELD_TANGGAL as $field) {
+            $indeks = array_search(AturanProposal::label($field), $kolom, true);
+
+            if ($indeks === false) {
+                continue;
+            }
+
+            $huruf = Coordinate::stringFromColumnIndex($indeks + 1);
+            $sheet->getStyle("{$huruf}2:{$huruf}".(self::MAX_BARIS + 1))
+                ->getNumberFormat()
+                ->setFormatCode(NumberFormat::FORMAT_DATE_DDMMYYYY);
+        }
     }
 
     /**
@@ -598,9 +632,9 @@ class ProposalImportService
     }
 
     /**
-     * Ubah nilai tanggal (teks atau serial Excel) ke format Y-m-d dengan tahun
-     * sesuai pilihan pengguna, sambil mempertahankan bulan dan hari. Sel kosong
-     * menghasilkan null agar tidak wajib diisi pada input massal.
+     * Ubah nilai tanggal berformat dd/mm/yyyy atau serial Excel asli menjadi
+     * Y-m-d dengan tahun sesuai pilihan pengguna, sambil mempertahankan bulan
+     * dan hari. Sel kosong menghasilkan null agar tidak wajib diisi.
      */
     private function normalisasiTanggal(mixed $nilai, int $tahun): ?string
     {
@@ -608,7 +642,11 @@ class ProposalImportService
             return null;
         }
 
-        if (is_int($nilai) || is_float($nilai) || (is_string($nilai) && is_numeric($nilai) && (float) $nilai > 0 && (float) $nilai < 100000)) {
+        if (is_int($nilai) || is_float($nilai)) {
+            if ((float) $nilai <= 0 || (float) $nilai >= 100000) {
+                return 'tanggal-tidak-valid';
+            }
+
             try {
                 $tanggal = Carbon::instance(ExcelDate::excelToDateTimeObject((float) $nilai));
             } catch (Throwable) {
@@ -620,21 +658,23 @@ class ProposalImportService
 
         $teks = trim((string) $nilai);
 
-        foreach (['Y-m-d', 'Y/m/d', 'd/m/Y', 'd-m-Y', 'd.m.Y'] as $format) {
-            try {
-                $tanggal = Carbon::createFromFormat('!'.$format, $teks);
-            } catch (Throwable) {
-                continue;
-            }
-
-            $errors = Carbon::getLastErrors();
-
-            if ($tanggal !== false && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))) {
-                return $this->susunTanggal($tahun, $tanggal->month, $tanggal->day);
-            }
+        if (preg_match('/^\d{2}\/\d{2}\/\d{4}$/', $teks) !== 1) {
+            return 'tanggal-tidak-valid';
         }
 
-        return 'tanggal-tidak-valid';
+        try {
+            $tanggal = Carbon::createFromFormat('!d/m/Y', $teks);
+        } catch (Throwable) {
+            return 'tanggal-tidak-valid';
+        }
+
+        $errors = Carbon::getLastErrors();
+
+        if ($tanggal === false || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))) {
+            return 'tanggal-tidak-valid';
+        }
+
+        return $this->susunTanggal($tahun, $tanggal->month, $tanggal->day);
     }
 
     private function susunTanggal(int $tahun, int $bulan, int $hari): string

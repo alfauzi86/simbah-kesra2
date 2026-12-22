@@ -150,6 +150,7 @@
                                 Maksimal 5 MB dan 1.000 baris data. Baris pertama harus berisi nama kolom.
                                 Kolom Nomor Proposal, Tanggal Proposal, dan Tanggal Masuk tetap harus ada, tetapi nilainya boleh dikosongkan.
                                 Kolom Tanggal NPHD, Nomor NPHD, Tanggal SPP, Nomor SPP, Tanggal SP2D, dan Nomor SP2D boleh dikosongkan.
+                                Semua kolom tanggal wajib menggunakan format dd/mm/yyyy, contoh 15/02/2024.
                             </p>
                             @error('file')
                                 <div class="form-error">{{ $message }}</div>

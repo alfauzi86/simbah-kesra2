@@ -56,8 +56,8 @@ class ProposalImportTest extends TestCase
         return [
             'nomor_skt_ijop' => 'SKT-201/KESRA/2023',
             'nomor_proposal' => 'PRP-201/KESRA/2023',
-            'tanggal_proposal' => '2024-02-15',
-            'tanggal_masuk' => '2024-02-20',
+            'tanggal_proposal' => '15/02/2024',
+            'tanggal_masuk' => '20/02/2024',
             'rekomendasi' => 'Drs. H. Mulyono, M.M.',
             'nama_lembaga' => 'Masjid Al-Ikhlas',
             'jenis' => 'Masjid',
@@ -194,6 +194,10 @@ class ProposalImportTest extends TestCase
             $this->assertSame('Tanggal SP2D', $sheet->getCell('W1')->getValue());
             $this->assertSame('Nomor SP2D', $sheet->getCell('X1')->getValue());
 
+            foreach (['C2', 'D2', 'S2', 'U2', 'W2'] as $selTanggal) {
+                $this->assertSame('dd/mm/yyyy', $sheet->getStyle($selTanggal)->getNumberFormat()->getFormatCode());
+            }
+
             $validasiJenis = $sheet->getCell('G2')->getDataValidation();
             $this->assertSame(DataValidation::TYPE_LIST, $validasiJenis->getType());
             $this->assertTrue($validasiJenis->getAllowBlank());
@@ -303,9 +307,9 @@ class ProposalImportTest extends TestCase
                 'nomor_proposal' => 'PRP-210/KESRA/2025',
                 'tanggal_nphd' => '10/03/2026',
                 'nomor_nphd' => 'NPHD-001/KESRA/2026',
-                'tanggal_spp' => '2026-04-15',
+                'tanggal_spp' => '15/04/2026',
                 'nomor_spp' => 'SPP-002/KESRA/2026',
-                'tanggal_sp2d' => '20-05-2026',
+                'tanggal_sp2d' => '20/05/2026',
                 'nomor_sp2d' => 'SP2D-003/KESRA/2026',
             ]),
         ]);
@@ -424,6 +428,32 @@ class ProposalImportTest extends TestCase
             implode("\n", session('import_errors')),
         );
         $this->assertDatabaseMissing('lembaga', ['nomor_skt_ijop' => 'SKT-801/KESRA/2023']);
+    }
+
+    public function test_import_rejects_date_not_in_dd_mm_yyyy_format(): void
+    {
+        $admin = $this->createAdmin();
+
+        $berkas = $this->csvFile([
+            $this->dataValid([
+                'nomor_skt_ijop' => 'SKT-803/KESRA/2023',
+                'tanggal_proposal' => '2024-02-15',
+            ]),
+        ]);
+
+        $this->actingAs($admin)
+            ->from('/proposal/create')
+            ->post('/proposal/import', [
+                'tahun' => 2023,
+                'file' => $berkas,
+            ])
+            ->assertSessionHas('import_errors');
+
+        $this->assertStringContainsString(
+            'Baris 2 (Tanggal Proposal): Tanggal proposal tidak valid. Gunakan format dd/mm/yyyy.',
+            implode("\n", session('import_errors')),
+        );
+        $this->assertDatabaseMissing('lembaga', ['nomor_skt_ijop' => 'SKT-803/KESRA/2023']);
     }
 
     public function test_import_rejects_invalid_nphd_date_when_filled(): void
