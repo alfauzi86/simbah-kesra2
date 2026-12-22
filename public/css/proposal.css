@@ -1565,6 +1565,16 @@
     line-height: 1.25;
 }
 
+.detail-amount-note {
+    margin-left: 0.35rem;
+    color: #829ab1;
+    font-size: 0.62rem;
+    font-style: normal;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
 /* Progres detail ------------------------------------------ */
 
 .detail-progress-head {
@@ -1684,6 +1694,11 @@
 
 .progress-step-nomor {
     color: #486581;
+}
+
+.progress-step-nilai {
+    color: #486581;
+    font-weight: 600;
 }
 
 .progress-step-action {
@@ -1887,6 +1902,36 @@ body.progress-terbuka {
 
 .progress-dialog-input.is-invalid:focus {
     box-shadow: 0 0 0 3px rgba(214, 69, 69, 0.15);
+}
+
+.progress-dialog-currency {
+    display: flex;
+    align-items: stretch;
+}
+
+.progress-dialog-currency > span {
+    display: flex;
+    align-items: center;
+    padding: 0 0.75rem;
+    border: 1px solid var(--kesra-line);
+    border-right: 0;
+    border-radius: 0.6rem 0 0 0.6rem;
+    background: #f7fbff;
+    color: #486581;
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.progress-dialog-currency .progress-dialog-input {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+.progress-dialog-help {
+    margin: 0;
+    color: #627d98;
+    font-size: 0.72rem;
+    line-height: 1.45;
 }
 
 .progress-dialog-errors {

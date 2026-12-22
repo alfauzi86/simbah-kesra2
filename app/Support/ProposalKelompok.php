@@ -152,23 +152,25 @@ class ProposalKelompok
     }
 
     /**
-     * Persentase realisasi berbobot RAB dari sekumpulan proposal.
+     * Persentase realisasi berbobot nilai hibah dari sekumpulan proposal.
      *
-     * Nilai realisasi dihitung dari RAB dikali persentase progres tiap proposal,
-     * lalu dibagi total RAB yang disetujui (pagu).
+     * Nilai realisasi efektif (nilai hibah, atau RAB bila belum diisi) dikali
+     * persentase progres tiap proposal, lalu dibagi total nilai hibah (pagu).
      *
      * @param  Collection<int, Proposal>  $proposals
      */
     public function persentaseRealisasi(Collection $proposals): int
     {
-        $pagu = (int) $proposals->sum('nilai_rab');
+        $pagu = (int) $proposals->sum(
+            fn (Proposal $proposal): int => $proposal->nilaiRealisasiEfektif(),
+        );
 
         if ($pagu <= 0) {
             return 0;
         }
 
         $realisasi = (float) $proposals->sum(
-            fn (Proposal $proposal): float => $proposal->nilai_rab * $proposal->persen / 100,
+            fn (Proposal $proposal): float => $proposal->nilaiRealisasiEfektif() * $proposal->persen / 100,
         );
 
         return (int) max(0, min(100, (int) round($realisasi / $pagu * 100)));

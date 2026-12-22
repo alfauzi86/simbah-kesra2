@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
     'tanggal_masuk',
     'rekomendasi',
     'nilai_rab',
+    'nilai_realisasi',
     'peruntukan',
     'pengirim',
     'penerima',
@@ -79,6 +80,19 @@ class Proposal extends Model
     ];
 
     /**
+     * Tahap progres yang memerlukan nilai hibah/realisasi.
+     *
+     * @var array<int, string>
+     */
+    public const PROGRES_NILAI = [
+        'Diusulkan',
+        'NPHD',
+        'SPP',
+        'SP2D',
+        'Realisasi',
+    ];
+
+    /**
      * Selalu sertakan data lembaga pemilik proposal.
      *
      * @var array<int, string>
@@ -92,6 +106,7 @@ class Proposal extends Model
     {
         return [
             'nilai_rab' => 'integer',
+            'nilai_realisasi' => 'integer',
             'tanggal_proposal' => 'date',
             'tanggal_masuk' => 'date',
             'tanggal_berkas_masuk' => 'date',
@@ -270,6 +285,23 @@ class Proposal extends Model
         $kolom = self::PROGRES_NOMOR[$tahap] ?? null;
 
         return $kolom ? $this->getAttribute($kolom) : null;
+    }
+
+    /**
+     * Nilai hibah yang akan direalisasikan. Bila belum ditetapkan, memakai
+     * nilai RAB agar data lama tetap terbaca.
+     */
+    public function nilaiRealisasiEfektif(): int
+    {
+        return (int) ($this->nilai_realisasi ?? $this->nilai_rab);
+    }
+
+    /**
+     * Apakah tahap progres sudah memerlukan nilai hibah/realisasi.
+     */
+    public static function memerlukanNilaiRealisasi(string $tahap): bool
+    {
+        return in_array($tahap, self::PROGRES_NILAI, true);
     }
 
     /**

@@ -23,6 +23,11 @@
         $tahapProgres = array_keys(\App\Models\Proposal::PROGRES);
         $status = $proposal['progres'];
         $statusClassValue = $statusClass($status);
+        $nilaiRealisasiEfektif = $proposal->nilaiRealisasiEfektif();
+        $nilaiRealisasiMengikutiRab = $proposal->nilai_realisasi === null;
+        $tahapSudahDiusulkan = \App\Models\Proposal::memerlukanNilaiRealisasi($status);
+        $nilaiModalLama = preg_replace('/\D+/', '', (string) old('nilai_realisasi', ''));
+        $nilaiModalTampil = $nilaiModalLama === '' ? '' : number_format((int) $nilaiModalLama, 0, ',', '.');
 
         $nomorRekening = $proposal['nomor_rekening_bank_jatim'];
         $rekeningTampil = $nomorRekening
@@ -178,6 +183,11 @@
                             <strong>{{ $rupiah($proposal['nilai_rab']) }}</strong>
                         </div>
 
+                        <div class="detail-amount">
+                            <span>Nilai Realisasi @if ($nilaiRealisasiMengikutiRab)<em class="detail-amount-note">Mengikuti RAB</em>@endif</span>
+                            <strong>{{ $rupiah($nilaiRealisasiEfektif) }}</strong>
+                        </div>
+
                         <dl class="detail-fields detail-fields-single">
                             <div class="detail-field">
                                 <dt><i class="bi bi-bullseye" aria-hidden="true"></i> Peruntukan</dt>
@@ -238,7 +248,7 @@
                                         </span>
                                         <span class="progress-step-copy">
                                             <span class="progress-step-label">{{ $tahap }}</span>
-                                            @if ($tanggalTahap || $nomorTahap)
+                                            @if ($tanggalTahap || $nomorTahap || ($tahap === 'Diusulkan' && $tahapSudahDiusulkan))
                                                 <span class="progress-step-meta">
                                                     @if ($tanggalTahap)
                                                         <span class="progress-step-date">
@@ -248,6 +258,9 @@
                                                     @endif
                                                     @if ($nomorTahap)
                                                         <span class="progress-step-nomor">No. {{ $tahap }}: {{ $nomorTahap }}</span>
+                                                    @endif
+                                                    @if ($tahap === 'Diusulkan' && $tahapSudahDiusulkan)
+                                                        <span class="progress-step-nilai">Nilai Hibah: {{ $rupiah($nilaiRealisasiEfektif) }}</span>
                                                     @endif
                                                 </span>
                                             @endif
@@ -259,7 +272,8 @@
                                                 data-pilih-progres
                                                 data-progres="{{ $tahap }}"
                                                 data-tanggal="{{ $tanggalTahap?->format('Y-m-d') ?? now()->toDateString() }}"
-                                                data-nomor="{{ $nomorTahap ?? '' }}">
+                                                data-nomor="{{ $nomorTahap ?? '' }}"
+                                                data-nilai="{{ $nilaiRealisasiEfektif }}">
                                             Pilih
                                         </button>
                                     @endunless
@@ -280,9 +294,11 @@
     @php($adaGalatProgres = $errors->any())
     <div class="progress-modal" id="progressModal" @if (! $adaGalatProgres) hidden @endif
          data-tahap-bernomor="{{ implode(',', array_keys(\App\Models\Proposal::PROGRES_NOMOR)) }}"
+         data-tahap-nilai="{{ implode(',', \App\Models\Proposal::PROGRES_NILAI) }}"
          data-awal-progres="{{ $adaGalatProgres ? old('progres', '') : '' }}"
          data-awal-tanggal="{{ $adaGalatProgres ? old('tanggal', '') : '' }}"
-         data-awal-nomor="{{ $adaGalatProgres ? old('nomor', '') : '' }}">
+         data-awal-nomor="{{ $adaGalatProgres ? old('nomor', '') : '' }}"
+         data-awal-nilai="{{ $adaGalatProgres ? $nilaiModalTampil : '' }}">
         <div class="progress-backdrop" data-tutup-progres></div>
         <div class="progress-dialog" role="dialog" aria-modal="true"
              aria-labelledby="progressModalTitle" aria-describedby="progressModalDeskripsi" tabindex="-1">
@@ -327,6 +343,23 @@
                     @enderror
                 </div>
 
+                <div class="progress-dialog-field" id="progresNilaiField" hidden>
+                    <label for="progresNilai" class="progress-dialog-label">
+                        Nilai Hibah / Realisasi
+                        <span class="progress-dialog-required" aria-hidden="true">*</span>
+                    </label>
+                    <div class="progress-dialog-currency">
+                        <span>Rp</span>
+                        <input type="text" class="progress-dialog-input @error('nilai_realisasi') is-invalid @enderror"
+                               id="progresNilai" name="nilai_realisasi" value="{{ $nilaiModalTampil }}"
+                               placeholder="0" inputmode="numeric" autocomplete="off">
+                    </div>
+                    <p class="progress-dialog-help">Nilai hibah yang akan direalisasikan, boleh berbeda dari nilai RAB.</p>
+                    @error('nilai_realisasi')
+                        <div class="progress-dialog-error">{{ $message }}</div>
+                    @enderror
+                </div>
+
                 <div class="progress-dialog-field" id="progresNomorField" hidden>
                     <label for="progresNomor" class="progress-dialog-label">
                         <span id="progresNomorLabel">Nomor Dokumen</span>
@@ -364,13 +397,25 @@
                 const nomorField = document.getElementById('progresNomorField');
                 const nomorInput = document.getElementById('progresNomor');
                 const nomorLabel = document.getElementById('progresNomorLabel');
+                const nilaiField = document.getElementById('progresNilaiField');
+                const nilaiInput = document.getElementById('progresNilai');
                 const tahapBernomor = (modal.getAttribute('data-tahap-bernomor') || '')
+                    .split(',')
+                    .filter(Boolean);
+                const tahapBernilai = (modal.getAttribute('data-tahap-nilai') || '')
                     .split(',')
                     .filter(Boolean);
                 let pemicu = null;
 
-                function bukaDialog(tahap, tanggal, nomor) {
+                function formatRupiah(nilai) {
+                    const angka = String(nilai || '').replace(/\D/g, '');
+
+                    return angka === '' ? '' : angka.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+                }
+
+                function bukaDialog(tahap, tanggal, nomor, nilai) {
                     const perluNomor = tahapBernomor.includes(tahap);
+                    const perluNilai = tahapBernilai.includes(tahap);
 
                     tahapInput.value = tahap;
                     judul.textContent = 'Ubah Progres ke ' + tahap;
@@ -379,6 +424,9 @@
                     nomorInput.required = perluNomor;
                     nomorInput.value = perluNomor ? (nomor || '') : '';
                     nomorLabel.textContent = perluNomor ? 'Nomor ' + tahap : 'Nomor Dokumen';
+                    nilaiField.hidden = !perluNilai;
+                    nilaiInput.required = perluNilai;
+                    nilaiInput.value = perluNilai ? formatRupiah(nilai) : '';
 
                     modal.hidden = false;
                     document.body.classList.add('progress-terbuka');
@@ -401,7 +449,8 @@
                         bukaDialog(
                             tombol.getAttribute('data-progres') || '',
                             tombol.getAttribute('data-tanggal') || '',
-                            tombol.getAttribute('data-nomor') || ''
+                            tombol.getAttribute('data-nomor') || '',
+                            tombol.getAttribute('data-nilai') || ''
                         );
                     });
                 });
@@ -416,10 +465,20 @@
                     }
                 });
 
+                nilaiInput.addEventListener('input', function () {
+                    nilaiInput.value = formatRupiah(nilaiInput.value);
+                });
+
                 form.addEventListener('submit', function (event) {
                     if (!tanggalInput.value) {
                         event.preventDefault();
                         tanggalInput.reportValidity();
+                        return;
+                    }
+
+                    if (nilaiInput.required && !nilaiInput.value.trim()) {
+                        event.preventDefault();
+                        nilaiInput.reportValidity();
                     }
                 });
 
@@ -429,7 +488,8 @@
                     bukaDialog(
                         awalProgres,
                         modal.getAttribute('data-awal-tanggal') || '',
-                        modal.getAttribute('data-awal-nomor') || ''
+                        modal.getAttribute('data-awal-nomor') || '',
+                        modal.getAttribute('data-awal-nilai') || ''
                     );
                 } else if (!modal.hidden) {
                     tanggalInput.focus();

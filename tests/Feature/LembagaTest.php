@@ -127,6 +127,25 @@ class LembagaTest extends TestCase
             ->assertSee('PRP-023/KESRA/2027');
     }
 
+    public function test_lembaga_detail_uses_realization_value_different_from_rab(): void
+    {
+        $masjid = Lembaga::query()->findOrFail('SKT-040/KESRA/2027');
+        $proposal = Proposal::query()
+            ->where('nomor_proposal', 'PRP-020/KESRA/2022')
+            ->firstOrFail();
+
+        $proposal->update(['nilai_realisasi' => 78000000]);
+
+        $this->actingAs($this->createAdmin())
+            ->get(route('lembaga.show', $masjid))
+            ->assertOk()
+            ->assertSee('Rp 275.000.000')
+            ->assertSee('1 proposal &middot; Rp 78.000.000', false)
+            ->assertSee('Nilai Realisasi')
+            ->assertSee('Rp 80.000.000')
+            ->assertSee('Rp 78.000.000');
+    }
+
     public function test_unknown_lembaga_slug_returns_not_found(): void
     {
         $this->actingAs($this->createAdmin())

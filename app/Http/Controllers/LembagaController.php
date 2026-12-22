@@ -62,7 +62,9 @@ class LembagaController extends Controller
             'jumlahProposal' => $proposals->count(),
             'totalRab' => (int) $proposals->sum('nilai_rab'),
             'jumlahRealisasi' => $proposalRealisasi->count(),
-            'totalRabRealisasi' => (int) $proposalRealisasi->sum('nilai_rab'),
+            'totalRealisasi' => (int) $proposalRealisasi->sum(
+                fn (Proposal $proposal): int => $proposal->nilaiRealisasiEfektif(),
+            ),
             'jumlahDiproses' => $proposals->count() - $proposalRealisasi->count(),
             'proposalTerakhir' => $proposals->first(),
             'tanggal' => now()->locale('id')->translatedFormat('d F Y'),

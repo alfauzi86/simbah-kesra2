@@ -106,12 +106,29 @@ class ProposalKelompokTest extends TestCase
         ])));
     }
 
-    private function proposal(string $tanggalProposal, string $progres, int $nilaiRab = 0): Proposal
+    public function test_realization_percentage_uses_realization_value_when_different_from_rab(): void
     {
+        $kelompok = new ProposalKelompok(2026);
+
+        $daftar = collect([
+            $this->proposal('2026-01-10', 'Verifikasi Berkas', 100_000_000, 80_000_000),
+            $this->proposal('2026-02-10', 'Realisasi', 300_000_000, 300_000_000),
+        ]);
+
+        $this->assertSame(84, $kelompok->persentaseRealisasi($daftar));
+    }
+
+    private function proposal(
+        string $tanggalProposal,
+        string $progres,
+        int $nilaiRab = 0,
+        ?int $nilaiRealisasi = null,
+    ): Proposal {
         $proposal = new Proposal;
         $proposal->tanggal_proposal = $tanggalProposal;
         $proposal->progres = $progres;
         $proposal->nilai_rab = $nilaiRab;
+        $proposal->nilai_realisasi = $nilaiRealisasi;
 
         return $proposal;
     }

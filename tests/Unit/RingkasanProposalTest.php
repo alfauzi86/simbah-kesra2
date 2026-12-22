@@ -116,6 +116,29 @@ class RingkasanProposalTest extends TestCase
         $this->assertSame(50_000_000, $ringkasan->danaPerTahun()[$this->tahun]);
     }
 
+    public function test_realization_value_overrides_rab_in_disbursement_metrics(): void
+    {
+        $proposal = new Proposal;
+        $proposal->nomor_skt_ijop = 'SKT-999/KESRA/'.$this->tahun;
+        $proposal->tanggal_proposal = sprintf('%d-02-10', $this->tahun);
+        $proposal->progres = 'Realisasi';
+        $proposal->nilai_rab = 200_000_000;
+        $proposal->nilai_realisasi = 175_000_000;
+        $proposal->nama_lembaga = 'Lembaga Realisasi';
+        $proposal->jenis = 'Masjid';
+        $proposal->kecamatan = 'Ngasem';
+
+        $ringkasan = new RingkasanProposal(collect([$proposal]));
+        $progres = $ringkasan->progresPenyaluran($this->tahun);
+
+        $this->assertSame(175_000_000, $ringkasan->totalDana());
+        $this->assertSame(175_000_000, $ringkasan->danaPerTahun()[$this->tahun]);
+        $this->assertSame(175_000_000, $progres['totalDana']);
+        $this->assertSame(175_000_000, $progres['tersalurkan']['dana']);
+        $this->assertSame(175_000_000, $ringkasan->komposisiJenis($this->tahun)['Masjid']['dana']);
+        $this->assertSame(175_000_000, $ringkasan->sebaranKecamatan($this->tahun)['Ngasem']['dana']);
+    }
+
     private function ringkasan(): RingkasanProposal
     {
         return new RingkasanProposal(collect([

@@ -26,6 +26,7 @@
                         <th scope="col">Alamat</th>
                         <th scope="col">Ketua Lembaga</th>
                         <th scope="col" class="text-end">Nilai RAB</th>
+                        <th scope="col" class="text-end">Nilai Realisasi</th>
                         <th scope="col">Peruntukan</th>
                         <th scope="col">Progres</th>
                     </tr>
@@ -46,6 +47,9 @@
                             <td class="proposal-address">{{ $alamatLengkap($item) }}</td>
                             <td>{{ $item['ketua'] }}</td>
                             <td class="text-end amount">{{ $rupiah($item['nilai_rab']) }}</td>
+                            <td class="text-end amount" title="{{ $item->nilai_realisasi === null ? 'Mengikuti nilai RAB' : 'Nilai realisasi' }}">
+                                {{ $rupiah($item->nilaiRealisasiEfektif()) }}
+                            </td>
                             <td class="proposal-use">{{ $item['peruntukan'] }}</td>
                             <td class="proposal-progress">
                                 <span class="status-badge {{ $statusClass($item['progres']) }}">{{ $item['progres'] }}</span>
@@ -97,6 +101,10 @@
                     <div>
                         <dt>Nilai RAB</dt>
                         <dd class="amount">{{ $rupiah($item['nilai_rab']) }}</dd>
+                    </div>
+                    <div>
+                        <dt>Nilai Realisasi</dt>
+                        <dd class="amount">{{ $rupiah($item->nilaiRealisasiEfektif()) }}</dd>
                     </div>
                     <div>
                         <dt>Peruntukan</dt>

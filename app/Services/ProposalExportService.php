@@ -85,14 +85,17 @@ class ProposalExportService
         }
 
         if ($baris !== []) {
-            $kolomRab = Coordinate::stringFromColumnIndex(
-                (int) array_search('nilai_rab', array_keys($kolom), true) + 1,
-            );
             $barisTerakhir = count($baris) + 1;
 
-            $sheet->getStyle("{$kolomRab}2:{$kolomRab}{$barisTerakhir}")
-                ->getNumberFormat()
-                ->setFormatCode('#,##0');
+            foreach (['nilai_rab', 'nilai_realisasi'] as $fieldNominal) {
+                $kolomNominal = Coordinate::stringFromColumnIndex(
+                    (int) array_search($fieldNominal, array_keys($kolom), true) + 1,
+                );
+
+                $sheet->getStyle("{$kolomNominal}2:{$kolomNominal}{$barisTerakhir}")
+                    ->getNumberFormat()
+                    ->setFormatCode('#,##0');
+            }
         }
 
         $sheet->freezePane('A2');
@@ -142,6 +145,7 @@ class ProposalExportService
         return [
             ...AturanProposal::LABEL_KOLOM,
             'progres' => 'Progres',
+            'nilai_realisasi' => 'Nilai Realisasi',
         ];
     }
 
@@ -172,6 +176,7 @@ class ProposalExportService
             $proposal->penerima ?? '',
             $proposal->nomor_rekening_bank_jatim ?? '',
             $proposal->progres ?? '',
+            $proposal->nilaiRealisasiEfektif(),
         ])->all();
     }
 

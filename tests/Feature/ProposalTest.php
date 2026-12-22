@@ -846,6 +846,7 @@ class ProposalTest extends TestCase
                 ->patch(route('proposal.progres.update', $proposal), [
                     'progres' => $tahap,
                     'tanggal' => '2027-01-10',
+                    'nilai_realisasi' => 'Rp 10.000.000',
                 ])
                 ->assertRedirect(route('proposal.show', $proposal))
                 ->assertSessionHasErrors(['nomor' => "Nomor {$tahap} wajib diisi."]);
@@ -892,6 +893,7 @@ class ProposalTest extends TestCase
                 'progres' => 'NPHD',
                 'tanggal' => '2027-01-15',
                 'nomor' => ' 123/NPHD/2027 ',
+                'nilai_realisasi' => 'Rp 87.500.000',
             ])
             ->assertRedirect(route('proposal.show', $proposal))
             ->assertSessionHasNoErrors();
@@ -900,6 +902,7 @@ class ProposalTest extends TestCase
         $this->assertSame('NPHD', $proposal->progres);
         $this->assertSame('2027-01-15', $proposal->tanggal_nphd?->toDateString());
         $this->assertSame('123/NPHD/2027', $proposal->nomor_nphd);
+        $this->assertSame(87500000, $proposal->nilai_realisasi);
         $this->assertNull($proposal->tanggal_verifikasi_berkas);
 
         $this->actingAs($admin)
@@ -918,6 +921,7 @@ class ProposalTest extends TestCase
             'progres' => 'NPHD',
             'tanggal_nphd' => '2027-01-10',
             'nomor_nphd' => 'NPHD-1',
+            'nilai_realisasi' => 65000000,
         ]);
 
         $this->actingAs($admin)
@@ -925,6 +929,7 @@ class ProposalTest extends TestCase
                 'progres' => 'SPP',
                 'tanggal' => '2027-01-11',
                 'nomor' => 'SPP-1',
+                'nilai_realisasi' => 'Rp 65.000.000',
             ])
             ->assertRedirect(route('proposal.show', $proposal))
             ->assertSessionHasNoErrors();
@@ -935,6 +940,7 @@ class ProposalTest extends TestCase
         $this->assertSame('NPHD-1', $proposal->nomor_nphd);
         $this->assertSame('2027-01-11', $proposal->tanggal_spp?->toDateString());
         $this->assertSame('SPP-1', $proposal->nomor_spp);
+        $this->assertSame(65000000, $proposal->nilai_realisasi);
     }
 
     public function test_moving_progress_backward_clears_later_dates_and_numbers(): void
@@ -944,6 +950,7 @@ class ProposalTest extends TestCase
 
         $proposal->update([
             'progres' => 'SP2D',
+            'nilai_realisasi' => 72500000,
             'tanggal_berkas_masuk' => '2026-12-01',
             'tanggal_nphd' => '2027-01-10',
             'nomor_nphd' => 'NPHD-1',
@@ -963,6 +970,7 @@ class ProposalTest extends TestCase
 
         $proposal->refresh();
         $this->assertSame('Survey Lokasi', $proposal->progres);
+        $this->assertNull($proposal->nilai_realisasi);
         $this->assertSame('2026-12-01', $proposal->tanggal_berkas_masuk?->toDateString());
         $this->assertSame('2027-01-05', $proposal->tanggal_survey_lokasi?->toDateString());
         $this->assertNull($proposal->tanggal_nphd);
@@ -983,6 +991,7 @@ class ProposalTest extends TestCase
                 'progres' => 'SP2D',
                 'tanggal' => '2027-02-01',
                 'nomor' => 'SP2D-001',
+                'nilai_realisasi' => 'Rp 80.000.000',
             ])
             ->assertRedirect(route('proposal.show', $proposal))
             ->assertSessionHas('status', 'Progres proposal Masjid Al-Hikmah diubah menjadi SP2D.');
@@ -990,6 +999,7 @@ class ProposalTest extends TestCase
         $this->assertDatabaseHas('proposals', [
             'id' => $proposal->id,
             'progres' => 'SP2D',
+            'nilai_realisasi' => 80000000,
         ]);
 
         $this->actingAs($admin)
@@ -997,5 +1007,98 @@ class ProposalTest extends TestCase
             ->assertOk()
             ->assertSee('aria-valuenow="90"', false)
             ->assertSee('No. SP2D: SP2D-001');
+    }
+
+    public function test_moving_progress_to_diusulkan_requires_realization_value(): void
+    {
+        $admin = $this->createAdmin();
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+
+        $this->actingAs($admin)
+            ->from(route('proposal.show', $proposal))
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Diusulkan',
+                'tanggal' => '2027-01-05',
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasErrors([
+                'nilai_realisasi' => 'Nilai hibah/realisasi wajib diisi.',
+            ]);
+
+        $this->actingAs($admin)
+            ->from(route('proposal.show', $proposal))
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Diusulkan',
+                'tanggal' => '2027-01-05',
+                'nilai_realisasi' => '0',
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasErrors([
+                'nilai_realisasi' => 'Nilai hibah/realisasi harus lebih dari nol.',
+            ]);
+
+        $this->assertDatabaseHas('proposals', [
+            'id' => $proposal->id,
+            'progres' => 'Verifikasi Berkas',
+            'nilai_realisasi' => null,
+        ]);
+    }
+
+    public function test_admin_can_set_realization_value_different_from_rab_when_moving_to_diusulkan(): void
+    {
+        $admin = $this->createAdmin();
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+
+        $this->actingAs($admin)
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Diusulkan',
+                'tanggal' => '2027-01-05',
+                'nilai_realisasi' => 'Rp 87.500.000',
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('proposals', [
+            'id' => $proposal->id,
+            'progres' => 'Diusulkan',
+            'nilai_rab' => 95000000,
+            'nilai_realisasi' => 87500000,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('proposal.show', $proposal))
+            ->assertOk()
+            ->assertSee('Nilai RAB')
+            ->assertSee('Rp 95.000.000')
+            ->assertSee('Nilai Realisasi')
+            ->assertSee('Rp 87.500.000')
+            ->assertSee('Nilai Hibah: Rp 87.500.000');
+    }
+
+    public function test_realization_value_is_used_on_proposal_list_and_dashboard(): void
+    {
+        $admin = $this->createAdmin();
+        $proposal = $this->proposal('PRP-013/KESRA/2025');
+
+        $proposal->update(['nilai_realisasi' => 80000000]);
+
+        $this->actingAs($admin)
+            ->get(route('proposal.show', $proposal))
+            ->assertOk()
+            ->assertSee('Rp 85.000.000')
+            ->assertSee('Nilai Realisasi')
+            ->assertSee('Rp 80.000.000');
+
+        $this->actingAs($admin)
+            ->get('/proposal')
+            ->assertOk()
+            ->assertSee('Nilai Realisasi')
+            ->assertSee('Rp 80.000.000')
+            ->assertSee('Rp 120.000.000');
+
+        $this->actingAs($admin)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Rp 2.185.000.000');
     }
 }

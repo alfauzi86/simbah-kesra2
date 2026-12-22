@@ -147,7 +147,7 @@
                             </div>
                             <div class="detail-field">
                                 <dt><i class="bi bi-check2-circle" aria-hidden="true"></i> Realisasi</dt>
-                                <dd>{{ $jumlahRealisasi }} proposal &middot; {{ $rupiah($totalRabRealisasi) }}</dd>
+                                <dd>{{ $jumlahRealisasi }} proposal &middot; {{ $rupiah($totalRealisasi) }}</dd>
                             </div>
                             <div class="detail-field">
                                 <dt><i class="bi bi-hourglass-split" aria-hidden="true"></i> Masih Diproses</dt>
@@ -200,6 +200,7 @@
                                         <th scope="col">Tanggal Masuk</th>
                                         <th scope="col">Peruntukan</th>
                                         <th scope="col" class="text-end">Nilai RAB</th>
+                                        <th scope="col" class="text-end">Nilai Realisasi</th>
                                         <th scope="col">Progres</th>
                                     </tr>
                                 </thead>
@@ -220,6 +221,9 @@
                                             <td class="lembaga-date">{{ $tanggalSingkat($proposal->tanggal_masuk) }}</td>
                                             <td class="proposal-use">{{ $proposal->peruntukan }}</td>
                                             <td class="text-end amount">{{ $rupiah($proposal->nilai_rab) }}</td>
+                                            <td class="text-end amount" title="{{ $proposal->nilai_realisasi === null ? 'Mengikuti nilai RAB' : 'Nilai realisasi' }}">
+                                                {{ $rupiah($proposal->nilaiRealisasiEfektif()) }}
+                                            </td>
                                             <td class="proposal-progress">
                                                 <span class="status-badge {{ $statusClass($proposal->progres) }}">{{ $proposal->progres }}</span>
                                                 <div class="progress-track" role="progressbar"
@@ -262,6 +266,10 @@
                                     <div>
                                         <dt>Nilai RAB</dt>
                                         <dd class="amount">{{ $rupiah($proposal->nilai_rab) }}</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Nilai Realisasi</dt>
+                                        <dd class="amount">{{ $rupiah($proposal->nilaiRealisasiEfektif()) }}</dd>
                                     </div>
                                     <div>
                                         <dt>Progres</dt>

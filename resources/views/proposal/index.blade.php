@@ -22,6 +22,9 @@
 
         $jumlahGrup = fn ($daftar): string => number_format($daftar->count(), 0, ',', '.');
         $totalRabGrup = fn ($daftar): int => (int) $daftar->sum('nilai_rab');
+        $totalRealisasiGrup = fn ($daftar): int => (int) $daftar->sum(
+            fn ($item): int => $item->nilaiRealisasiEfektif(),
+        );
 
         $infoKelompok = \App\Support\ProposalKelompok::KELOMPOK;
         $cariAktif = $kataKunci !== '';
@@ -379,7 +382,7 @@
                                 </div>
                                 <div class="proposal-panel-meta">
                                     <span class="proposal-panel-count">{{ $jumlahGrup($grup['realisasi']) }} proposal</span>
-                                    <span class="proposal-panel-amount">{{ $rupiah($totalRabGrup($grup['realisasi'])) }}</span>
+                                    <span class="proposal-panel-amount">{{ $rupiah($totalRealisasiGrup($grup['realisasi'])) }}</span>
                                 </div>
                             </header>
                             <div class="proposal-panel-body">
@@ -395,7 +398,7 @@
                                             <button type="button" class="proposal-year-button"
                                                     data-tahun-filter="{{ $tahun }}" aria-pressed="false"
                                                     aria-controls="tahun-realisasi-{{ $tahun }}"
-                                                    title="{{ $rupiah($totalRabGrup($daftarTahun)) }}">
+                                                    title="{{ $rupiah($totalRealisasiGrup($daftarTahun)) }}">
                                                 Tahun {{ $tahun }}
                                                 <span class="proposal-year-button-count">{{ $jumlahGrup($daftarTahun) }}</span>
                                             </button>
@@ -414,7 +417,7 @@
                                                 </h3>
                                                 <span class="proposal-year-count">{{ $jumlahGrup($daftarTahun) }} proposal</span>
                                             </div>
-                                            <span class="proposal-year-amount">{{ $rupiah($totalRabGrup($daftarTahun)) }}</span>
+                                            <span class="proposal-year-amount">{{ $rupiah($totalRealisasiGrup($daftarTahun)) }}</span>
                                         </header>
                                         @include('proposal.partials.daftar', [
                                             'daftarProposal' => $daftarTahun,

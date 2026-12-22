@@ -166,6 +166,15 @@ class ProposalController extends Controller
     {
         $tahapDokumen = array_keys(Proposal::PROGRES_NOMOR);
         $tahapDipilih = (string) $request->input('progres');
+        $perluNilaiRealisasi = Proposal::memerlukanNilaiRealisasi($tahapDipilih);
+        $nilaiRealisasi = preg_replace('/\D+/', '', (string) $request->input('nilai_realisasi', ''));
+        $nilaiRealisasiKosong = $nilaiRealisasi === '';
+        $wajibNilaiRealisasi = $perluNilaiRealisasi
+            && ($tahapDipilih === 'Diusulkan' || ($nilaiRealisasiKosong && $proposal->nilai_realisasi === null));
+
+        $request->merge([
+            'nilai_realisasi' => $nilaiRealisasiKosong ? null : (int) $nilaiRealisasi,
+        ]);
 
         $data = $request->validate([
             'progres' => ['required', 'string', Rule::in(array_keys(Proposal::PROGRES))],
@@ -176,6 +185,13 @@ class ProposalController extends Controller
                 'string',
                 'max:100',
             ],
+            'nilai_realisasi' => [
+                Rule::requiredIf(fn (): bool => $wajibNilaiRealisasi),
+                'nullable',
+                'integer',
+                'min:1',
+                'max:999999999999',
+            ],
         ], [
             'progres.required' => 'Tahap progres wajib dipilih.',
             'progres.in' => 'Tahap progres tidak valid.',
@@ -184,13 +200,19 @@ class ProposalController extends Controller
             'nomor.required' => 'Nomor :attribute wajib diisi.',
             'nomor.string' => 'Nomor :attribute harus berupa teks.',
             'nomor.max' => 'Nomor :attribute maksimal 100 karakter.',
+            'nilai_realisasi.required' => 'Nilai hibah/realisasi wajib diisi.',
+            'nilai_realisasi.integer' => 'Nilai hibah/realisasi harus berupa angka.',
+            'nilai_realisasi.min' => 'Nilai hibah/realisasi harus lebih dari nol.',
+            'nilai_realisasi.max' => 'Nilai hibah/realisasi terlalu besar.',
         ], [
             'nomor' => $tahapDipilih,
+            'nilai_realisasi' => 'nilai hibah/realisasi',
         ]);
 
         $urutanTahap = array_keys(Proposal::PROGRES);
         $indeksTahapBaru = array_search($data['progres'], $urutanTahap, true);
         $indeksTahapLama = array_search($proposal->progres, $urutanTahap, true);
+        $indeksMulaiNilai = array_search('Diusulkan', $urutanTahap, true);
 
         $perubahan = [
             'progres' => $data['progres'],
@@ -199,6 +221,14 @@ class ProposalController extends Controller
 
         if (isset(Proposal::PROGRES_NOMOR[$data['progres']])) {
             $perubahan[Proposal::PROGRES_NOMOR[$data['progres']]] = trim((string) $data['nomor']);
+        }
+
+        if ($perluNilaiRealisasi) {
+            if (! $nilaiRealisasiKosong) {
+                $perubahan['nilai_realisasi'] = (int) $data['nilai_realisasi'];
+            }
+        } elseif ($indeksTahapBaru !== false && $indeksMulaiNilai !== false && $indeksTahapBaru < $indeksMulaiNilai) {
+            $perubahan['nilai_realisasi'] = null;
         }
 
         if ($indeksTahapLama !== false && $indeksTahapBaru < $indeksTahapLama) {

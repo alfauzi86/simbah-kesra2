@@ -110,11 +110,13 @@ class RingkasanProposal
 
     public function totalDana(?int $tahun = null): int
     {
-        return (int) $this->penyaluran($tahun)->sum('nilai_rab');
+        return (int) $this->penyaluran($tahun)->sum(
+            fn (Proposal $proposal): int => $proposal->nilaiRealisasiEfektif(),
+        );
     }
 
     /**
-     * Total nilai RAB proposal per tahun anggaran.
+     * Total nilai realisasi proposal per tahun anggaran.
      *
      * @return array<int, int>
      */
@@ -122,7 +124,9 @@ class RingkasanProposal
     {
         $perTahun = $this->penyaluran()
             ->groupBy(fn (Proposal $proposal): int => $proposal->tahunProposal())
-            ->map(fn (Collection $items): int => (int) $items->sum('nilai_rab'));
+            ->map(fn (Collection $items): int => (int) $items->sum(
+                fn (Proposal $proposal): int => $proposal->nilaiRealisasiEfektif(),
+            ));
 
         return collect($this->tahunTersedia())
             ->mapWithKeys(fn (int $tahun): array => [
@@ -172,13 +176,17 @@ class RingkasanProposal
     public function progresPenyaluran(int $tahun): array
     {
         $data = $this->penyaluran($tahun);
-        $totalDana = (int) $data->sum('nilai_rab');
+        $totalDana = (int) $data->sum(
+            fn (Proposal $proposal): int => $proposal->nilaiRealisasiEfektif(),
+        );
 
         $ringkas = function (bool $disetujui) use ($data, $totalDana): array {
             $items = $data->filter(
                 fn (Proposal $proposal): bool => ($proposal->progres === 'Realisasi') === $disetujui,
             );
-            $dana = (int) $items->sum('nilai_rab');
+            $dana = (int) $items->sum(
+                fn (Proposal $proposal): int => $proposal->nilaiRealisasiEfektif(),
+            );
 
             return [
                 'kegiatan' => $items->count(),
@@ -207,7 +215,9 @@ class RingkasanProposal
             ->groupBy(fn (Proposal $proposal): string => (string) $proposal->jenis)
             ->map(fn (Collection $items): array => [
                 'jumlah' => $items->count(),
-                'dana' => (int) $items->sum('nilai_rab'),
+                'dana' => (int) $items->sum(
+                    fn (Proposal $proposal): int => $proposal->nilaiRealisasiEfektif(),
+                ),
             ])
             ->sortByDesc('dana')
             ->all();
@@ -224,7 +234,9 @@ class RingkasanProposal
             ->groupBy(fn (Proposal $proposal): string => (string) $proposal->kecamatan)
             ->map(fn (Collection $items): array => [
                 'jumlah' => $items->count(),
-                'dana' => (int) $items->sum('nilai_rab'),
+                'dana' => (int) $items->sum(
+                    fn (Proposal $proposal): int => $proposal->nilaiRealisasiEfektif(),
+                ),
             ])
             ->sortByDesc('dana')
             ->all();
