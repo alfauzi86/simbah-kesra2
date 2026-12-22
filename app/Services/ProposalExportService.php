@@ -145,7 +145,6 @@ class ProposalExportService
         return [
             ...AturanProposal::LABEL_KOLOM,
             'progres' => 'Progres',
-            'nilai_realisasi' => 'Nilai Realisasi',
         ];
     }
 
@@ -171,12 +170,12 @@ class ProposalExportService
             $proposal->kecamatan ?? '',
             $proposal->desa ?? '',
             (int) $proposal->nilai_rab,
+            $proposal->nilaiRealisasiEfektif(),
             $proposal->peruntukan ?? '',
             $proposal->pengirim ?? '',
             $proposal->penerima ?? '',
             $proposal->nomor_rekening_bank_jatim ?? '',
             $proposal->progres ?? '',
-            $proposal->nilaiRealisasiEfektif(),
         ])->all();
     }
 

@@ -155,6 +155,8 @@ class ProposalImportTest extends TestCase
         $csv->assertOk()
             ->assertHeader('content-disposition', 'attachment; filename="template-import-proposal.csv"');
         $this->assertStringContainsString('Nomor SKT/IJOP', $csv->getContent());
+        $this->assertStringContainsString('Nilai RAB', $csv->getContent());
+        $this->assertStringContainsString('Nilai Realisasi', $csv->getContent());
         $this->assertStringContainsString('Nomor Rekening Bank Jatim', $csv->getContent());
 
         $xlsx = $this->actingAs($admin)->get(route('proposal.import.template', ['format' => 'xlsx']));
@@ -169,7 +171,10 @@ class ProposalImportTest extends TestCase
             $spreadsheet = IOFactory::load($path);
             $sheet = $spreadsheet->getActiveSheet();
             $this->assertSame('Nomor SKT/IJOP', $sheet->getCell('A1')->getValue());
-            $this->assertSame('Nomor Rekening Bank Jatim', $sheet->getCell('Q1')->getValue());
+            $this->assertSame('Nilai RAB', $sheet->getCell('M1')->getValue());
+            $this->assertSame('Nilai Realisasi', $sheet->getCell('N1')->getValue());
+            $this->assertSame('Peruntukan', $sheet->getCell('O1')->getValue());
+            $this->assertSame('Nomor Rekening Bank Jatim', $sheet->getCell('R1')->getValue());
 
             $validasiJenis = $sheet->getCell('G2')->getDataValidation();
             $this->assertSame(DataValidation::TYPE_LIST, $validasiJenis->getType());
@@ -212,6 +217,7 @@ class ProposalImportTest extends TestCase
                 'jenis' => 'Ponpes',
                 'nomor_hp' => '+62 812-3456-7890',
                 'nilai_rab' => 'Rp 25.000.000',
+                'nilai_realisasi' => 'Rp 21.500.000',
                 'nomor_rekening_bank_jatim' => '0012 3456 7890',
             ]),
             $this->dataValid([
@@ -255,6 +261,7 @@ class ProposalImportTest extends TestCase
             'tanggal_proposal' => '2023-02-15 00:00:00',
             'tanggal_masuk' => '2023-02-20 00:00:00',
             'nilai_rab' => 25000000,
+            'nilai_realisasi' => 21500000,
             'progres' => 'Berkas Masuk',
         ]);
         $this->assertDatabaseHas('proposals', [
@@ -262,6 +269,7 @@ class ProposalImportTest extends TestCase
             'nomor_proposal' => 'PRP-202/KESRA/2023',
             'tanggal_proposal' => '2023-02-15 00:00:00',
             'nilai_rab' => 15000000,
+            'nilai_realisasi' => null,
             'progres' => 'Berkas Masuk',
         ]);
         $this->assertNotNull(Proposal::query()->where('nomor_skt_ijop', 'SKT-201/KESRA/2023')->value('slug'));
@@ -371,6 +379,7 @@ class ProposalImportTest extends TestCase
             'tanggal_proposal' => ExcelDate::PHPToExcel(new \DateTime('2025-05-10')),
             'tanggal_masuk' => '20/05/2025',
             'nilai_rab' => 150000000,
+            'nilai_realisasi' => 132500000,
         ]);
 
         $baris = [array_values(AturanProposal::LABEL_KOLOM)];
@@ -398,7 +407,73 @@ class ProposalImportTest extends TestCase
             'tanggal_proposal' => '2024-05-10 00:00:00',
             'tanggal_masuk' => '2024-05-20 00:00:00',
             'nilai_rab' => 150000000,
+            'nilai_realisasi' => 132500000,
             'progres' => 'Berkas Masuk',
+        ]);
+    }
+
+    public function test_import_validates_realization_value_and_rejects_invalid_value(): void
+    {
+        $admin = $this->createAdmin();
+
+        $berkas = $this->csvFile([
+            $this->dataValid([
+                'nomor_skt_ijop' => 'SKT-901/KESRA/2023',
+                'nomor_proposal' => 'PRP-901/KESRA/2023',
+                'nilai_realisasi' => '0',
+            ]),
+        ]);
+
+        $this->actingAs($admin)
+            ->from('/proposal/create')
+            ->post('/proposal/import', [
+                'tahun' => 2023,
+                'file' => $berkas,
+            ])
+            ->assertSessionHas('import_errors');
+
+        $this->assertStringContainsString(
+            'Baris 2 (Nilai Realisasi): Nilai realisasi harus lebih dari nol.',
+            implode("\n", session('import_errors')),
+        );
+        $this->assertDatabaseMissing('lembaga', ['nomor_skt_ijop' => 'SKT-901/KESRA/2023']);
+    }
+
+    public function test_import_accepts_legacy_file_without_realization_column(): void
+    {
+        $admin = $this->createAdmin();
+        $kolom = AturanProposal::LABEL_KOLOM;
+        unset($kolom['nilai_realisasi']);
+
+        $fields = array_keys($kolom);
+        $data = $this->dataValid([
+            'nomor_skt_ijop' => 'SKT-902/KESRA/2023',
+            'nomor_proposal' => 'PRP-902/KESRA/2023',
+        ]);
+        $baris = [];
+
+        foreach ($fields as $field) {
+            $baris[] = $data[$field];
+        }
+
+        $path = tempnam(sys_get_temp_dir(), 'import-lama-');
+        $handle = fopen($path, 'w+');
+        fputcsv($handle, array_values($kolom), ';', '"', '', "\r\n");
+        fputcsv($handle, $baris, ';', '"', '', "\r\n");
+        fclose($handle);
+
+        $this->actingAs($admin)
+            ->post('/proposal/import', [
+                'tahun' => 2023,
+                'file' => new UploadedFile($path, 'proposal-lama.csv', 'text/csv', null, true),
+            ])
+            ->assertRedirect(route('proposal.index'))
+            ->assertSessionHas('status', 'Berhasil mengimpor 1 proposal untuk tahun 2023.');
+
+        $this->assertDatabaseHas('proposals', [
+            'nomor_proposal' => 'PRP-902/KESRA/2023',
+            'nilai_rab' => 25000000,
+            'nilai_realisasi' => null,
         ]);
     }
 

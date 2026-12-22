@@ -72,7 +72,7 @@ class ProposalExportTest extends TestCase
      */
     private function headerEkspor(): array
     {
-        return [...array_values(AturanProposal::LABEL_KOLOM), 'Progres', 'Nilai Realisasi'];
+        return [...array_values(AturanProposal::LABEL_KOLOM), 'Progres'];
     }
 
     private function unduhCsv(User $admin, string $kategori, array $query = []): TestResponse
@@ -128,8 +128,8 @@ class ProposalExportTest extends TestCase
         $this->assertSame('2026-11-27', $barisProposal[3]);
         $this->assertSame($proposal->nama_lembaga, $barisProposal[5]);
         $this->assertSame((string) $proposal->nilai_rab, $barisProposal[12]);
-        $this->assertSame('Berkas Masuk', $barisProposal[17]);
-        $this->assertSame((string) $proposal->nilaiRealisasiEfektif(), $barisProposal[18]);
+        $this->assertSame((string) $proposal->nilaiRealisasiEfektif(), $barisProposal[13]);
+        $this->assertSame('Berkas Masuk', $barisProposal[18]);
     }
 
     public function test_xlsx_export_for_progress_tab_contains_only_progress_proposals(): void
@@ -160,8 +160,8 @@ class ProposalExportTest extends TestCase
 
         $this->assertNotNull($barisProposal);
         $this->assertSame(95000000, $barisProposal[12]);
-        $this->assertSame('Verifikasi Berkas', $barisProposal[17]);
-        $this->assertSame(95000000, $barisProposal[18]);
+        $this->assertSame(95000000, $barisProposal[13]);
+        $this->assertSame('Verifikasi Berkas', $barisProposal[18]);
     }
 
     public function test_export_contains_realization_value_that_differs_from_rab(): void
@@ -178,7 +178,8 @@ class ProposalExportTest extends TestCase
 
         $this->assertNotNull($barisProposal);
         $this->assertSame('85000000', $barisProposal[12]);
-        $this->assertSame('80000000', $barisProposal[18]);
+        $this->assertSame('80000000', $barisProposal[13]);
+        $this->assertSame('Realisasi', $barisProposal[18]);
     }
 
     public function test_export_respects_search_keyword_and_category(): void

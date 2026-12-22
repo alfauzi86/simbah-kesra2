@@ -31,6 +31,7 @@ class AturanProposal
         'kecamatan' => 'Kecamatan',
         'desa' => 'Desa',
         'nilai_rab' => 'Nilai RAB',
+        'nilai_realisasi' => 'Nilai Realisasi',
         'peruntukan' => 'Peruntukan',
         'pengirim' => 'Pengirim',
         'penerima' => 'Penerima',
@@ -64,6 +65,7 @@ class AturanProposal
         'tanggal_masuk',
         'rekomendasi',
         'nilai_rab',
+        'nilai_realisasi',
         'peruntukan',
         'pengirim',
         'penerima',
@@ -111,8 +113,10 @@ class AturanProposal
 
         $hasil['nomor_skt_ijop'] = Lembaga::normalisasiNomor((string) ($data['nomor_skt_ijop'] ?? ''));
 
-        $nilaiRab = preg_replace('/\D+/', '', (string) ($data['nilai_rab'] ?? ''));
-        $hasil['nilai_rab'] = $nilaiRab === '' ? null : (int) $nilaiRab;
+        foreach (['nilai_rab', 'nilai_realisasi'] as $field) {
+            $nilai = preg_replace('/\D+/', '', (string) ($data[$field] ?? ''));
+            $hasil[$field] = $nilai === '' ? null : (int) $nilai;
+        }
 
         $nomorHp = preg_replace('/\D+/', '', (string) ($data['nomor_hp'] ?? ''));
 
@@ -176,6 +180,7 @@ class AturanProposal
             'tanggal_masuk' => [$wajibProposal ? 'required' : 'nullable', 'date'],
             'rekomendasi' => ['nullable', 'string', 'max:150'],
             'nilai_rab' => ['required', 'integer', 'min:1', 'max:999999999999'],
+            'nilai_realisasi' => ['nullable', 'integer', 'min:1', 'max:999999999999'],
             'peruntukan' => ['required', 'string', 'max:255'],
             'pengirim' => ['nullable', 'string', 'max:150'],
             'penerima' => ['nullable', 'string', 'max:150'],
@@ -223,6 +228,9 @@ class AturanProposal
             'nilai_rab.required' => 'Nilai RAB wajib diisi.',
             'nilai_rab.integer' => 'Nilai RAB harus berupa angka.',
             'nilai_rab.min' => 'Nilai RAB harus lebih dari nol.',
+            'nilai_realisasi.integer' => 'Nilai realisasi harus berupa angka.',
+            'nilai_realisasi.min' => 'Nilai realisasi harus lebih dari nol.',
+            'nilai_realisasi.max' => 'Nilai realisasi terlalu besar.',
             'peruntukan.required' => 'Peruntukan wajib diisi.',
         ];
     }
@@ -249,6 +257,7 @@ class AturanProposal
             'tanggal_masuk' => 'tanggal masuk',
             'rekomendasi' => 'rekomendasi',
             'nilai_rab' => 'nilai RAB',
+            'nilai_realisasi' => 'nilai realisasi',
             'peruntukan' => 'peruntukan',
             'pengirim' => 'pengirim',
             'penerima' => 'penerima',

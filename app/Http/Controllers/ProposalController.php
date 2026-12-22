@@ -227,7 +227,13 @@ class ProposalController extends Controller
             if (! $nilaiRealisasiKosong) {
                 $perubahan['nilai_realisasi'] = (int) $data['nilai_realisasi'];
             }
-        } elseif ($indeksTahapBaru !== false && $indeksMulaiNilai !== false && $indeksTahapBaru < $indeksMulaiNilai) {
+        } elseif (
+            $indeksTahapBaru !== false
+            && $indeksTahapLama !== false
+            && $indeksMulaiNilai !== false
+            && $indeksTahapBaru < $indeksMulaiNilai
+            && $indeksTahapLama >= $indeksMulaiNilai
+        ) {
             $perubahan['nilai_realisasi'] = null;
         }
 

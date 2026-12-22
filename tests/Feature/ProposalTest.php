@@ -981,6 +981,29 @@ class ProposalTest extends TestCase
         $this->assertNull($proposal->nomor_sp2d);
     }
 
+    public function test_moving_progress_forward_before_diusulkan_keeps_imported_realization_value(): void
+    {
+        $admin = $this->createAdmin();
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+
+        $proposal->update([
+            'progres' => 'Berkas Masuk',
+            'nilai_realisasi' => 78000000,
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Verifikasi Berkas',
+                'tanggal' => '2027-01-05',
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasNoErrors();
+
+        $proposal->refresh();
+        $this->assertSame('Verifikasi Berkas', $proposal->progres);
+        $this->assertSame(78000000, $proposal->nilai_realisasi);
+    }
+
     public function test_admin_can_update_proposal_progress_to_sp2d(): void
     {
         $admin = $this->createAdmin();
