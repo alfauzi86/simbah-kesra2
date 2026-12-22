@@ -129,7 +129,7 @@ class ProposalExportTest extends TestCase
         $this->assertSame($proposal->nama_lembaga, $barisProposal[5]);
         $this->assertSame((string) $proposal->nilai_rab, $barisProposal[12]);
         $this->assertSame((string) $proposal->nilaiRealisasiEfektif(), $barisProposal[13]);
-        $this->assertSame('Berkas Masuk', $barisProposal[18]);
+        $this->assertSame('Berkas Masuk', $barisProposal[24]);
     }
 
     public function test_xlsx_export_for_progress_tab_contains_only_progress_proposals(): void
@@ -161,7 +161,7 @@ class ProposalExportTest extends TestCase
         $this->assertNotNull($barisProposal);
         $this->assertSame(95000000, $barisProposal[12]);
         $this->assertSame(95000000, $barisProposal[13]);
-        $this->assertSame('Verifikasi Berkas', $barisProposal[18]);
+        $this->assertSame('Verifikasi Berkas', $barisProposal[24]);
     }
 
     public function test_export_contains_realization_value_that_differs_from_rab(): void
@@ -179,7 +179,36 @@ class ProposalExportTest extends TestCase
         $this->assertNotNull($barisProposal);
         $this->assertSame('85000000', $barisProposal[12]);
         $this->assertSame('80000000', $barisProposal[13]);
-        $this->assertSame('Realisasi', $barisProposal[18]);
+        $this->assertSame('Realisasi', $barisProposal[24]);
+    }
+
+    public function test_export_includes_document_dates_and_numbers(): void
+    {
+        $proposal = Proposal::query()
+            ->where('nomor_proposal', 'PRP-013/KESRA/2025')
+            ->firstOrFail();
+
+        $proposal->update([
+            'tanggal_nphd' => '2025-06-01',
+            'nomor_nphd' => 'NPHD-013/KESRA/2025',
+            'tanggal_spp' => '2025-07-01',
+            'nomor_spp' => 'SPP-013/KESRA/2025',
+            'tanggal_sp2d' => '2025-08-01',
+            'nomor_sp2d' => 'SP2D-013/KESRA/2025',
+        ]);
+
+        $baris = $this->bacaCsv($this->unduhCsv($this->createAdmin(), 'realisasi')->getContent());
+        $barisProposal = collect(array_slice($baris, 1))
+            ->first(fn (array $row): bool => $row[1] === 'PRP-013/KESRA/2025');
+
+        $this->assertNotNull($barisProposal);
+        $this->assertSame('2025-06-01', $barisProposal[18]);
+        $this->assertSame('NPHD-013/KESRA/2025', $barisProposal[19]);
+        $this->assertSame('2025-07-01', $barisProposal[20]);
+        $this->assertSame('SPP-013/KESRA/2025', $barisProposal[21]);
+        $this->assertSame('2025-08-01', $barisProposal[22]);
+        $this->assertSame('SP2D-013/KESRA/2025', $barisProposal[23]);
+        $this->assertSame('Realisasi', $barisProposal[24]);
     }
 
     public function test_export_respects_search_keyword_and_category(): void

@@ -126,6 +126,9 @@ class ProposalImportService
 
             $mentah['tanggal_proposal'] = $this->normalisasiTanggal($mentah['tanggal_proposal'] ?? null, $tahun);
             $mentah['tanggal_masuk'] = $this->normalisasiTanggal($mentah['tanggal_masuk'] ?? null, $tahun);
+            $mentah['tanggal_nphd'] = $this->normalisasiTanggal($mentah['tanggal_nphd'] ?? null, $tahun);
+            $mentah['tanggal_spp'] = $this->normalisasiTanggal($mentah['tanggal_spp'] ?? null, $tahun);
+            $mentah['tanggal_sp2d'] = $this->normalisasiTanggal($mentah['tanggal_sp2d'] ?? null, $tahun);
 
             $data = AturanProposal::normalisasi($mentah);
             $nomorSkt = (string) ($data['nomor_skt_ijop'] ?? '');
@@ -229,6 +232,12 @@ class ProposalImportService
                     'peruntukan' => $data['peruntukan'],
                     'pengirim' => $data['pengirim'],
                     'penerima' => $data['penerima'],
+                    'tanggal_nphd' => $data['tanggal_nphd'],
+                    'nomor_nphd' => $data['nomor_nphd'],
+                    'tanggal_spp' => $data['tanggal_spp'],
+                    'nomor_spp' => $data['nomor_spp'],
+                    'tanggal_sp2d' => $data['tanggal_sp2d'],
+                    'nomor_sp2d' => $data['nomor_sp2d'],
                     'progres' => 'Berkas Masuk',
                 ]);
             }

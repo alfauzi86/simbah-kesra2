@@ -175,6 +175,12 @@ class ProposalExportService
             $proposal->pengirim ?? '',
             $proposal->penerima ?? '',
             $proposal->nomor_rekening_bank_jatim ?? '',
+            $proposal->tanggal_nphd?->format('Y-m-d') ?? '',
+            $proposal->nomor_nphd ?? '',
+            $proposal->tanggal_spp?->format('Y-m-d') ?? '',
+            $proposal->nomor_spp ?? '',
+            $proposal->tanggal_sp2d?->format('Y-m-d') ?? '',
+            $proposal->nomor_sp2d ?? '',
             $proposal->progres ?? '',
         ])->all();
     }

@@ -71,6 +71,12 @@ class ProposalImportTest extends TestCase
             'pengirim' => 'Ahmad Fauzi',
             'penerima' => 'Rina Kusumawardani',
             'nomor_rekening_bank_jatim' => '001234567890',
+            'tanggal_nphd' => '',
+            'nomor_nphd' => '',
+            'tanggal_spp' => '',
+            'nomor_spp' => '',
+            'tanggal_sp2d' => '',
+            'nomor_sp2d' => '',
             ...$overrides,
         ];
     }
@@ -158,6 +164,12 @@ class ProposalImportTest extends TestCase
         $this->assertStringContainsString('Nilai RAB', $csv->getContent());
         $this->assertStringContainsString('Nilai Realisasi', $csv->getContent());
         $this->assertStringContainsString('Nomor Rekening Bank Jatim', $csv->getContent());
+        $this->assertStringContainsString('Tanggal NPHD', $csv->getContent());
+        $this->assertStringContainsString('Nomor NPHD', $csv->getContent());
+        $this->assertStringContainsString('Tanggal SPP', $csv->getContent());
+        $this->assertStringContainsString('Nomor SPP', $csv->getContent());
+        $this->assertStringContainsString('Tanggal SP2D', $csv->getContent());
+        $this->assertStringContainsString('Nomor SP2D', $csv->getContent());
 
         $xlsx = $this->actingAs($admin)->get(route('proposal.import.template', ['format' => 'xlsx']));
         $xlsx->assertOk()
@@ -175,6 +187,12 @@ class ProposalImportTest extends TestCase
             $this->assertSame('Nilai Realisasi', $sheet->getCell('N1')->getValue());
             $this->assertSame('Peruntukan', $sheet->getCell('O1')->getValue());
             $this->assertSame('Nomor Rekening Bank Jatim', $sheet->getCell('R1')->getValue());
+            $this->assertSame('Tanggal NPHD', $sheet->getCell('S1')->getValue());
+            $this->assertSame('Nomor NPHD', $sheet->getCell('T1')->getValue());
+            $this->assertSame('Tanggal SPP', $sheet->getCell('U1')->getValue());
+            $this->assertSame('Nomor SPP', $sheet->getCell('V1')->getValue());
+            $this->assertSame('Tanggal SP2D', $sheet->getCell('W1')->getValue());
+            $this->assertSame('Nomor SP2D', $sheet->getCell('X1')->getValue());
 
             $validasiJenis = $sheet->getCell('G2')->getDataValidation();
             $this->assertSame(DataValidation::TYPE_LIST, $validasiJenis->getType());
@@ -275,6 +293,41 @@ class ProposalImportTest extends TestCase
         $this->assertNotNull(Proposal::query()->where('nomor_skt_ijop', 'SKT-201/KESRA/2023')->value('slug'));
     }
 
+    public function test_import_stores_optional_document_dates_and_numbers_with_selected_year(): void
+    {
+        $admin = $this->createAdmin();
+
+        $berkas = $this->csvFile([
+            $this->dataValid([
+                'nomor_skt_ijop' => 'SKT-210/KESRA/2025',
+                'nomor_proposal' => 'PRP-210/KESRA/2025',
+                'tanggal_nphd' => '10/03/2026',
+                'nomor_nphd' => 'NPHD-001/KESRA/2026',
+                'tanggal_spp' => '2026-04-15',
+                'nomor_spp' => 'SPP-002/KESRA/2026',
+                'tanggal_sp2d' => '20-05-2026',
+                'nomor_sp2d' => 'SP2D-003/KESRA/2026',
+            ]),
+        ]);
+
+        $this->actingAs($admin)
+            ->post('/proposal/import', [
+                'tahun' => 2025,
+                'file' => $berkas,
+            ])
+            ->assertRedirect(route('proposal.index'))
+            ->assertSessionHas('status', 'Berhasil mengimpor 1 proposal untuk tahun 2025.');
+
+        $proposal = Proposal::query()->where('nomor_proposal', 'PRP-210/KESRA/2025')->sole();
+
+        $this->assertSame('2025-03-10', $proposal->tanggal_nphd?->toDateString());
+        $this->assertSame('NPHD-001/KESRA/2026', $proposal->nomor_nphd);
+        $this->assertSame('2025-04-15', $proposal->tanggal_spp?->toDateString());
+        $this->assertSame('SPP-002/KESRA/2026', $proposal->nomor_spp);
+        $this->assertSame('2025-05-20', $proposal->tanggal_sp2d?->toDateString());
+        $this->assertSame('SP2D-003/KESRA/2026', $proposal->nomor_sp2d);
+    }
+
     public function test_import_allows_blank_proposal_number_dates_and_optional_fields(): void
     {
         $admin = $this->createAdmin();
@@ -326,6 +379,12 @@ class ProposalImportTest extends TestCase
         $this->assertNull($pertama->nomor_proposal);
         $this->assertNull($pertama->tanggal_proposal);
         $this->assertNull($pertama->tanggal_masuk);
+        $this->assertNull($pertama->tanggal_nphd);
+        $this->assertNull($pertama->nomor_nphd);
+        $this->assertNull($pertama->tanggal_spp);
+        $this->assertNull($pertama->nomor_spp);
+        $this->assertNull($pertama->tanggal_sp2d);
+        $this->assertNull($pertama->nomor_sp2d);
         $this->assertNull($pertama->rekomendasi);
         $this->assertNull($pertama->pengirim);
         $this->assertNull($pertama->penerima);
@@ -365,6 +424,32 @@ class ProposalImportTest extends TestCase
             implode("\n", session('import_errors')),
         );
         $this->assertDatabaseMissing('lembaga', ['nomor_skt_ijop' => 'SKT-801/KESRA/2023']);
+    }
+
+    public function test_import_rejects_invalid_nphd_date_when_filled(): void
+    {
+        $admin = $this->createAdmin();
+
+        $berkas = $this->csvFile([
+            $this->dataValid([
+                'nomor_skt_ijop' => 'SKT-802/KESRA/2023',
+                'tanggal_nphd' => 'bukan-tanggal',
+            ]),
+        ]);
+
+        $this->actingAs($admin)
+            ->from('/proposal/create')
+            ->post('/proposal/import', [
+                'tahun' => 2023,
+                'file' => $berkas,
+            ])
+            ->assertSessionHas('import_errors');
+
+        $this->assertStringContainsString(
+            'Baris 2 (Tanggal NPHD): Tanggal NPHD tidak valid.',
+            implode("\n", session('import_errors')),
+        );
+        $this->assertDatabaseMissing('lembaga', ['nomor_skt_ijop' => 'SKT-802/KESRA/2023']);
     }
 
     public function test_xlsx_import_stores_proposal_with_excel_date_and_numeric_rab(): void
@@ -475,6 +560,50 @@ class ProposalImportTest extends TestCase
             'nilai_rab' => 25000000,
             'nilai_realisasi' => null,
         ]);
+    }
+
+    public function test_import_accepts_legacy_file_without_document_columns(): void
+    {
+        $admin = $this->createAdmin();
+        $kolom = AturanProposal::LABEL_KOLOM;
+
+        foreach (['tanggal_nphd', 'nomor_nphd', 'tanggal_spp', 'nomor_spp', 'tanggal_sp2d', 'nomor_sp2d'] as $field) {
+            unset($kolom[$field]);
+        }
+
+        $fields = array_keys($kolom);
+        $data = $this->dataValid([
+            'nomor_skt_ijop' => 'SKT-903/KESRA/2023',
+            'nomor_proposal' => 'PRP-903/KESRA/2023',
+        ]);
+        $baris = [];
+
+        foreach ($fields as $field) {
+            $baris[] = $data[$field] ?? '';
+        }
+
+        $path = tempnam(sys_get_temp_dir(), 'import-tanpa-dokumen-');
+        $handle = fopen($path, 'w+');
+        fputcsv($handle, array_values($kolom), ';', '"', '', "\r\n");
+        fputcsv($handle, $baris, ';', '"', '', "\r\n");
+        fclose($handle);
+
+        $this->actingAs($admin)
+            ->post('/proposal/import', [
+                'tahun' => 2023,
+                'file' => new UploadedFile($path, 'proposal-tanpa-dokumen.csv', 'text/csv', null, true),
+            ])
+            ->assertRedirect(route('proposal.index'))
+            ->assertSessionHas('status', 'Berhasil mengimpor 1 proposal untuk tahun 2023.');
+
+        $proposal = Proposal::query()->where('nomor_proposal', 'PRP-903/KESRA/2023')->sole();
+
+        $this->assertNull($proposal->tanggal_nphd);
+        $this->assertNull($proposal->nomor_nphd);
+        $this->assertNull($proposal->tanggal_spp);
+        $this->assertNull($proposal->nomor_spp);
+        $this->assertNull($proposal->tanggal_sp2d);
+        $this->assertNull($proposal->nomor_sp2d);
     }
 
     public function test_import_rejects_year_outside_allowed_range_and_invalid_file_extension(): void

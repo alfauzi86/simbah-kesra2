@@ -36,6 +36,12 @@ class AturanProposal
         'pengirim' => 'Pengirim',
         'penerima' => 'Penerima',
         'nomor_rekening_bank_jatim' => 'Nomor Rekening Bank Jatim',
+        'tanggal_nphd' => 'Tanggal NPHD',
+        'nomor_nphd' => 'Nomor NPHD',
+        'tanggal_spp' => 'Tanggal SPP',
+        'nomor_spp' => 'Nomor SPP',
+        'tanggal_sp2d' => 'Tanggal SP2D',
+        'nomor_sp2d' => 'Nomor SP2D',
     ];
 
     /**
@@ -69,6 +75,12 @@ class AturanProposal
         'peruntukan',
         'pengirim',
         'penerima',
+        'tanggal_nphd',
+        'nomor_nphd',
+        'tanggal_spp',
+        'nomor_spp',
+        'tanggal_sp2d',
+        'nomor_sp2d',
     ];
 
     /**
@@ -88,6 +100,9 @@ class AturanProposal
         'peruntukan',
         'pengirim',
         'penerima',
+        'nomor_nphd',
+        'nomor_spp',
+        'nomor_sp2d',
     ];
 
     /**
@@ -106,7 +121,7 @@ class AturanProposal
             $hasil[$field] = $nilai === '' ? null : $nilai;
         }
 
-        foreach (['tanggal_proposal', 'tanggal_masuk'] as $field) {
+        foreach (['tanggal_proposal', 'tanggal_masuk', 'tanggal_nphd', 'tanggal_spp', 'tanggal_sp2d'] as $field) {
             $nilai = $data[$field] ?? null;
             $hasil[$field] = is_string($nilai) && trim($nilai) === '' ? null : $nilai;
         }
@@ -178,6 +193,12 @@ class AturanProposal
             ],
             'tanggal_proposal' => [$wajibProposal ? 'required' : 'nullable', 'date'],
             'tanggal_masuk' => [$wajibProposal ? 'required' : 'nullable', 'date'],
+            'tanggal_nphd' => ['nullable', 'date'],
+            'tanggal_spp' => ['nullable', 'date'],
+            'tanggal_sp2d' => ['nullable', 'date'],
+            'nomor_nphd' => ['nullable', 'string', 'max:100'],
+            'nomor_spp' => ['nullable', 'string', 'max:100'],
+            'nomor_sp2d' => ['nullable', 'string', 'max:100'],
             'rekomendasi' => ['nullable', 'string', 'max:150'],
             'nilai_rab' => ['required', 'integer', 'min:1', 'max:999999999999'],
             'nilai_realisasi' => ['nullable', 'integer', 'min:1', 'max:999999999999'],
@@ -225,6 +246,12 @@ class AturanProposal
             'tanggal_proposal.date' => 'Tanggal proposal tidak valid.',
             'tanggal_masuk.required' => 'Tanggal masuk wajib diisi.',
             'tanggal_masuk.date' => 'Tanggal masuk tidak valid.',
+            'tanggal_nphd.date' => 'Tanggal NPHD tidak valid.',
+            'tanggal_spp.date' => 'Tanggal SPP tidak valid.',
+            'tanggal_sp2d.date' => 'Tanggal SP2D tidak valid.',
+            'nomor_nphd.max' => 'Nomor NPHD maksimal 100 karakter.',
+            'nomor_spp.max' => 'Nomor SPP maksimal 100 karakter.',
+            'nomor_sp2d.max' => 'Nomor SP2D maksimal 100 karakter.',
             'nilai_rab.required' => 'Nilai RAB wajib diisi.',
             'nilai_rab.integer' => 'Nilai RAB harus berupa angka.',
             'nilai_rab.min' => 'Nilai RAB harus lebih dari nol.',
@@ -255,6 +282,12 @@ class AturanProposal
             'nomor_proposal' => 'nomor proposal',
             'tanggal_proposal' => 'tanggal proposal',
             'tanggal_masuk' => 'tanggal masuk',
+            'tanggal_nphd' => 'tanggal NPHD',
+            'nomor_nphd' => 'nomor NPHD',
+            'tanggal_spp' => 'tanggal SPP',
+            'nomor_spp' => 'nomor SPP',
+            'tanggal_sp2d' => 'tanggal SP2D',
+            'nomor_sp2d' => 'nomor SP2D',
             'rekomendasi' => 'rekomendasi',
             'nilai_rab' => 'nilai RAB',
             'nilai_realisasi' => 'nilai realisasi',
