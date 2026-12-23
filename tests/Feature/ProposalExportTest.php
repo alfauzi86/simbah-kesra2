@@ -108,13 +108,14 @@ class ProposalExportTest extends TestCase
 
         $baris = $this->bacaCsv($isi);
         $this->assertSame($this->headerEkspor(), $baris[0]);
-        $this->assertCount(3, $baris);
+        $this->assertCount(9, $baris);
 
         $nama = array_column(array_slice($baris, 1), 5);
         $this->assertContains('Musholla Nurul Huda', $nama);
         $this->assertContains('Yayasan Al-Falah', $nama);
-        $this->assertNotContains('Masjid Al-Hikmah', $nama);
+        $this->assertContains('Masjid Al-Hikmah', $nama);
         $this->assertNotContains('Masjid Baitul Muttaqin', $nama);
+        $this->assertNotContains('Panti Asuhan Muhammadiyah', $nama);
 
         $proposal = Proposal::query()
             ->where('nomor_proposal', 'PRP-002/KESRA/2026')
@@ -148,20 +149,20 @@ class ProposalExportTest extends TestCase
 
         $baris = $this->bacaXlsx($response->getContent());
         $this->assertSame($this->headerEkspor(), $baris[0]);
-        $this->assertCount(11, $baris);
+        $this->assertCount(5, $baris);
 
         $nama = array_column(array_slice($baris, 1), 5);
-        $this->assertContains('Masjid Al-Hikmah', $nama);
+        $this->assertContains('BAZNAS Kab. Kediri', $nama);
+        $this->assertContains('Panti Asuhan Muhammadiyah', $nama);
         $this->assertNotContains('Musholla Nurul Huda', $nama);
         $this->assertNotContains('Masjid Baitul Muttaqin', $nama);
 
         $barisProposal = collect(array_slice($baris, 1))
-            ->first(fn (array $row): bool => $row[1] === 'PRP-001/KESRA/2026');
+            ->first(fn (array $row): bool => $row[1] === 'PRP-006/KESRA/2026');
 
         $this->assertNotNull($barisProposal);
-        $this->assertSame(95000000, $barisProposal[12]);
-        $this->assertSame(95000000, $barisProposal[13]);
-        $this->assertSame('Verifikasi Berkas', $barisProposal[24]);
+        $this->assertSame(300000000, $barisProposal[12]);
+        $this->assertSame('Diusulkan', $barisProposal[24]);
     }
 
     public function test_export_contains_realization_value_that_differs_from_rab(): void
@@ -254,7 +255,7 @@ class ProposalExportTest extends TestCase
         $this->assertCount(11, $semuaRealisasi);
 
         $masukDenganTahun = $this->bacaCsv($this->unduhCsv($admin, 'masuk', ['tahun' => '2023'])->getContent());
-        $this->assertCount(3, $masukDenganTahun);
+        $this->assertCount(9, $masukDenganTahun);
     }
 
     public function test_export_rejects_unknown_category_or_format(): void

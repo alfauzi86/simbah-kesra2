@@ -137,8 +137,8 @@ class ProposalTest extends TestCase
             ->assertSee('Rencana 2 Tahun Mendatang')
             ->assertSee('Tahun 2026')
             ->assertSee('Realisasi 2021')
-            ->assertSee('47%')
-            ->assertSee('Rp 1.220.000.000')
+            ->assertSee('67%')
+            ->assertSee('Rp 520.000.000')
             ->assertSee('Rp 150.000.000')
             ->assertSee('Rp 450.000.000')
             ->assertSee('proposal-item', false)
@@ -261,18 +261,54 @@ class ProposalTest extends TestCase
             ->assertDontSee('id="tab-realisasi"', false);
     }
 
+    public function test_verification_and_survey_progress_keep_proposal_in_incoming_group(): void
+    {
+        $admin = $this->createAdmin();
+        $proposal = $this->proposal('PRP-002/KESRA/2026');
+
+        $this->actingAs($admin)
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Verifikasi Berkas',
+                'tanggal' => '2026-12-21',
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasNoErrors();
+
+        $grup = (new ProposalKelompok(2026))->bagi(Proposal::query()->get());
+        $this->assertTrue($grup['masuk']->contains('id', $proposal->id));
+        $this->assertFalse($grup['progres']->contains('id', $proposal->id));
+
+        $this->actingAs($admin)
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Survey Lokasi',
+                'tanggal' => '2026-12-22',
+                'tindak_lanjut_survey' => 'lanjut',
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasNoErrors();
+
+        $grup = (new ProposalKelompok(2026))->bagi(Proposal::query()->get());
+        $this->assertTrue($grup['masuk']->contains('id', $proposal->id));
+        $this->assertFalse($grup['progres']->contains('id', $proposal->id));
+    }
+
     public function test_each_proposal_category_has_placeholder_data(): void
     {
         $kelompok = new ProposalKelompok(2026);
         $grup = $kelompok->bagi(Proposal::query()->get());
 
-        $this->assertSame(2, $grup['masuk']->count());
-        $this->assertSame(10, $grup['progres']->count());
+        $this->assertSame(8, $grup['masuk']->count());
+        $this->assertSame(4, $grup['progres']->count());
         $this->assertSame(4, $grup['mendatang']->count());
         $this->assertSame(10, $grup['realisasi']->count());
 
-        $this->assertTrue($grup['masuk']->every(fn (Proposal $proposal): bool => $proposal->progres === 'Berkas Masuk'));
-        $this->assertTrue($grup['mendatang']->every(fn (Proposal $proposal): bool => $proposal->progres !== 'Berkas Masuk'));
+        $this->assertTrue($grup['masuk']->every(fn (Proposal $proposal): bool => ! $proposal->sudahDiusulkan()));
+        $this->assertTrue($grup['progres']->every(fn (Proposal $proposal): bool => $proposal->sudahDiusulkan()));
+        $this->assertTrue($grup['mendatang']->every(fn (Proposal $proposal): bool => in_array(
+            $proposal->tahunProposal(),
+            [2027, 2028],
+            true,
+        )));
         $this->assertTrue($grup['realisasi']->every(fn (Proposal $proposal): bool => $proposal->progres === 'Realisasi'));
     }
 

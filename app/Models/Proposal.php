@@ -196,6 +196,20 @@ class Proposal extends Model
     }
 
     /**
+     * Apakah progres proposal sudah mencapai tahap Diusulkan atau sesudahnya.
+     */
+    public function sudahDiusulkan(): bool
+    {
+        $urutanTahap = array_keys(self::PROGRES);
+        $indeksTahap = array_search($this->progres, $urutanTahap, true);
+        $indeksDiusulkan = array_search('Diusulkan', $urutanTahap, true);
+
+        return $indeksTahap !== false
+            && $indeksDiusulkan !== false
+            && $indeksTahap >= $indeksDiusulkan;
+    }
+
+    /**
      * Pilihan tahun penempatan saat memilih tahap Diusulkan.
      *
      * @return array<int, int>

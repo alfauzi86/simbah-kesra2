@@ -52,7 +52,7 @@ class ProposalExportController extends Controller
                 ->values();
         }
 
-        $judul = ProposalKelompok::KELOMPOK[$kategori]['judul'];
+        $judul = $kelompok->judul($kategori);
         $isi = $format === 'csv'
             ? $service->csv($daftar)
             : $service->xlsx($daftar, $judul);

@@ -16,6 +16,9 @@ class ProposalKelompokTest extends TestCase
             $this->proposal('2026-11-20', 'Berkas Masuk'),
             $this->proposal('2024-07-01', 'Berkas Masuk'),
             $this->proposal('2026-08-11', 'Verifikasi Berkas'),
+            $this->proposal('2026-07-01', 'Survey Lokasi'),
+            $this->proposal('2026-05-12', 'Diusulkan'),
+            $this->proposal('2026-04-07', 'NPHD'),
             $this->proposal('2025-09-12', 'Realisasi'),
             $this->proposal('2021-03-01', 'Realisasi'),
             $this->proposal('2020-12-01', 'Realisasi'),
@@ -24,14 +27,17 @@ class ProposalKelompokTest extends TestCase
             $this->proposal('2029-01-10', 'Berkas Masuk'),
         ]));
 
-        $this->assertCount(2, $hasil['masuk']);
+        $this->assertCount(4, $hasil['masuk']);
         $this->assertSame(
-            ['2026-11-20', '2024-07-01'],
+            ['2026-11-20', '2024-07-01', '2026-08-11', '2026-07-01'],
             $hasil['masuk']->map(fn (Proposal $proposal): string => $proposal->tanggal_proposal->toDateString())->all(),
         );
 
-        $this->assertCount(1, $hasil['progres']);
-        $this->assertSame('2026-08-11', $hasil['progres']->first()->tanggal_proposal->toDateString());
+        $this->assertCount(2, $hasil['progres']);
+        $this->assertSame(
+            ['2026-05-12', '2026-04-07'],
+            $hasil['progres']->map(fn (Proposal $proposal): string => $proposal->tanggal_proposal->toDateString())->all(),
+        );
 
         $this->assertCount(2, $hasil['mendatang']);
         $this->assertSame(
@@ -43,6 +49,78 @@ class ProposalKelompokTest extends TestCase
         $this->assertSame(
             ['2025-09-12', '2021-03-01'],
             $hasil['realisasi']->map(fn (Proposal $proposal): string => $proposal->tanggal_proposal->toDateString())->all(),
+        );
+    }
+
+    public function test_progress_rolls_over_to_current_year_and_past_year_moves_to_realization(): void
+    {
+        $diusulkan2027 = $this->proposal('2026-11-20', 'Diusulkan');
+        $diusulkan2027->tahun_diusulkan = 2027;
+        $progres2026 = $this->proposal('2026-08-11', 'NPHD');
+        $belumDiusulkan2026 = $this->proposal('2026-07-01', 'Survey Lokasi');
+        $diusulkan2028 = $this->proposal('2026-06-01', 'Diusulkan');
+        $diusulkan2028->tahun_diusulkan = 2028;
+
+        $daftar = collect([
+            $diusulkan2027,
+            $progres2026,
+            $belumDiusulkan2026,
+            $diusulkan2028,
+        ]);
+
+        $hasil2026 = (new ProposalKelompok(2026))->bagi($daftar);
+        $this->assertSame(
+            ['2026-07-01'],
+            $hasil2026['masuk']->map(fn (Proposal $proposal): string => $proposal->tanggal_proposal->toDateString())->all(),
+        );
+        $this->assertSame(
+            ['2026-08-11'],
+            $hasil2026['progres']->map(fn (Proposal $proposal): string => $proposal->tanggal_proposal->toDateString())->all(),
+        );
+        $this->assertSame(
+            ['2026-11-20', '2026-06-01'],
+            $hasil2026['mendatang']->map(fn (Proposal $proposal): string => $proposal->tanggal_proposal->toDateString())->all(),
+        );
+
+        $kelompok2027 = new ProposalKelompok(2027);
+        $hasil2027 = $kelompok2027->bagi($daftar);
+        $this->assertSame(
+            ['2026-07-01'],
+            $hasil2027['masuk']->map(fn (Proposal $proposal): string => $proposal->tanggal_proposal->toDateString())->all(),
+        );
+        $this->assertSame(
+            ['2026-11-20'],
+            $hasil2027['progres']->map(fn (Proposal $proposal): string => $proposal->tanggal_proposal->toDateString())->all(),
+        );
+        $this->assertSame(
+            ['2026-06-01'],
+            $hasil2027['mendatang']->map(fn (Proposal $proposal): string => $proposal->tanggal_proposal->toDateString())->all(),
+        );
+        $this->assertSame(
+            ['2026-08-11'],
+            $hasil2027['realisasi']->map(fn (Proposal $proposal): string => $proposal->tanggal_proposal->toDateString())->all(),
+        );
+        $this->assertSame('Realisasi 2021–2026', $kelompok2027->judul('realisasi'));
+    }
+
+    public function test_past_year_progress_moves_to_realization_on_year_rollover(): void
+    {
+        $daftar = collect([
+            $this->proposal('2026-08-11', 'NPHD'),
+            $this->proposal('2025-09-12', 'Realisasi'),
+        ]);
+
+        $hasil = (new ProposalKelompok(2027))->bagi($daftar);
+
+        $this->assertCount(0, $hasil['masuk']);
+        $this->assertCount(0, $hasil['progres']);
+        $this->assertSame(
+            ['2026-08-11', '2025-09-12'],
+            $hasil['realisasi']
+                ->sortByDesc(fn (Proposal $proposal): string => $proposal->tanggal_proposal->toDateString())
+                ->map(fn (Proposal $proposal): string => $proposal->tanggal_proposal->toDateString())
+                ->values()
+                ->all(),
         );
     }
 

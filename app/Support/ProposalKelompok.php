@@ -9,10 +9,10 @@ use Illuminate\Support\Collection;
  * Mengelompokkan proposal untuk halaman data proposal.
  *
  * Aturan kelompok:
- * - Masuk: proposal sampai tahun berjalan yang belum ditindaklanjuti.
- * - Progres: proposal tahun berjalan yang sudah ditindaklanjuti.
+ * - Masuk: proposal sampai tahun berjalan yang belum mencapai tahap Diusulkan.
+ * - Progres: proposal tahun berjalan yang sudah mencapai tahap Diusulkan.
  * - Mendatang: proposal untuk dua tahun setelah tahun berjalan.
- * - Realisasi: proposal 2021 sampai sebelum tahun berjalan yang sudah ditindaklanjuti.
+ * - Realisasi: proposal 2021 sampai sebelum tahun berjalan yang sudah mencapai tahap Diusulkan.
  */
 class ProposalKelompok
 {
@@ -37,7 +37,7 @@ class ProposalKelompok
             'deskripsi' => 'Usulan proposal untuk dua tahun mendatang.',
         ],
         'realisasi' => [
-            'judul' => 'Realisasi 2021–2025',
+            'judul' => 'Realisasi',
             'deskripsi' => 'Proposal yang sudah direalisasikan pada rentang tahun tersebut.',
         ],
     ];
@@ -71,6 +71,18 @@ class ProposalKelompok
     }
 
     /**
+     * Judul kelompok yang mengikuti tahun berjalan.
+     */
+    public function judul(string $kategori): string
+    {
+        if ($kategori === 'realisasi') {
+            return 'Realisasi '.$this->tahunAwal().'–'.$this->tahunAkhirRealisasi();
+        }
+
+        return self::KELOMPOK[$kategori]['judul'] ?? '';
+    }
+
+    /**
      * @param  Collection<int, Proposal>  $proposals
      * @return array{masuk: Collection<int, Proposal>, progres: Collection<int, Proposal>, mendatang: Collection<int, Proposal>, realisasi: Collection<int, Proposal>}
      */
@@ -92,7 +104,7 @@ class ProposalKelompok
     {
         return $proposals
             ->filter(fn (Proposal $proposal): bool => $proposal->tahunProposal() <= $this->tahunBerjalan()
-                && $proposal->progres === 'Berkas Masuk')
+                && ! $proposal->sudahDiusulkan())
             ->values();
     }
 
@@ -104,7 +116,7 @@ class ProposalKelompok
     {
         return $proposals
             ->filter(fn (Proposal $proposal): bool => $proposal->tahunProposal() === $this->tahunBerjalan()
-                && $proposal->progres !== 'Berkas Masuk')
+                && $proposal->sudahDiusulkan())
             ->values();
     }
 
@@ -132,7 +144,7 @@ class ProposalKelompok
         return $proposals
             ->filter(fn (Proposal $proposal): bool => $proposal->tahunProposal() >= self::TAHUN_AWAL
                 && $proposal->tahunProposal() < $this->tahunBerjalan()
-                && $proposal->progres !== 'Berkas Masuk')
+                && $proposal->sudahDiusulkan())
             ->values();
     }
 
