@@ -267,6 +267,21 @@ class ProposalController extends Controller
             ]);
         }
 
+        if ($tahapDiusulkan && ! ($proposal->lembaga?->bebasAturanBerurutan() ?? false)) {
+            $tahunDipilih = (int) $data['tahun_diusulkan'];
+            $tahunBentrok = Proposal::tahunBerurutanBentrok(
+                (string) $proposal->nomor_skt_ijop,
+                $tahunDipilih,
+                (int) $proposal->getKey(),
+            );
+
+            if ($tahunBentrok !== null) {
+                throw ValidationException::withMessages([
+                    'tahun_diusulkan' => "Lembaga ini sudah menerima dana hibah pada tahun {$tahunBentrok}. Hibah tidak dapat diberikan secara berurutan pada tahun {$tahunDipilih}.",
+                ]);
+            }
+        }
+
         $perubahan = [
             'progres' => $data['progres'],
             Proposal::PROGRES_TANGGAL[$data['progres']] => Carbon::parse($data['tanggal'])->toDateString(),

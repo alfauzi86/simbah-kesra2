@@ -53,6 +53,27 @@ class ProposalTest extends TestCase
 
     /**
      * @param  array<string, mixed>  $overrides
+     */
+    private function proposalLainUntukLembaga(
+        Proposal $acuan,
+        string $nomorProposal,
+        string $progres = 'Realisasi',
+        array $overrides = [],
+    ): Proposal {
+        return Proposal::query()->create([
+            'nomor_skt_ijop' => $acuan->nomor_skt_ijop,
+            'nomor_proposal' => $nomorProposal,
+            'tanggal_proposal' => '2026-05-10',
+            'tanggal_masuk' => '2026-05-11',
+            'nilai_rab' => 50_000_000,
+            'peruntukan' => 'Kegiatan uji aturan berurutan',
+            'progres' => $progres,
+            ...$overrides,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
      * @return array<string, mixed>
      */
     private function validProposalData(array $overrides = []): array
@@ -1263,6 +1284,222 @@ class ProposalTest extends TestCase
             ->assertOk()
             ->assertSee('aria-valuenow="90"', false)
             ->assertSee('No. SP2D: SP2D-001');
+    }
+
+    public function test_consecutive_year_award_is_blocked_for_regular_lembaga(): void
+    {
+        $admin = $this->createAdmin();
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+        $tahunIni = (int) now()->year;
+
+        $this->proposalLainUntukLembaga($proposal, 'PRP-901/KESRA/2026', 'Realisasi', [
+            'tahun_diusulkan' => $tahunIni,
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('proposal.show', $proposal))
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Diusulkan',
+                'tanggal' => '2027-01-05',
+                'nilai_realisasi' => 'Rp 80.000.000',
+                'tahun_diusulkan' => $tahunIni + 1,
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasErrors([
+                'tahun_diusulkan' => "Lembaga ini sudah menerima dana hibah pada tahun {$tahunIni}. Hibah tidak dapat diberikan secara berurutan pada tahun ".($tahunIni + 1).'.',
+            ]);
+
+        $this->assertDatabaseHas('proposals', [
+            'id' => $proposal->id,
+            'progres' => 'Verifikasi Berkas',
+            'tahun_diusulkan' => null,
+        ]);
+    }
+
+    public function test_consecutive_year_award_is_blocked_when_existing_year_is_after_selected_year(): void
+    {
+        $admin = $this->createAdmin();
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+        $tahunIni = (int) now()->year;
+
+        $this->proposalLainUntukLembaga($proposal, 'PRP-902/KESRA/2026', 'NPHD', [
+            'tahun_diusulkan' => $tahunIni + 2,
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('proposal.show', $proposal))
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Diusulkan',
+                'tanggal' => '2027-01-05',
+                'nilai_realisasi' => 'Rp 80.000.000',
+                'tahun_diusulkan' => $tahunIni + 1,
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasErrors([
+                'tahun_diusulkan' => 'Lembaga ini sudah menerima dana hibah pada tahun '.($tahunIni + 2).'. Hibah tidak dapat diberikan secara berurutan pada tahun '.($tahunIni + 1).'.',
+            ]);
+    }
+
+    public function test_award_with_gap_year_is_allowed(): void
+    {
+        $admin = $this->createAdmin();
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+        $tahunIni = (int) now()->year;
+
+        $this->proposalLainUntukLembaga($proposal, 'PRP-903/KESRA/2026', 'Realisasi', [
+            'tahun_diusulkan' => $tahunIni,
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Diusulkan',
+                'tanggal' => '2027-01-05',
+                'nilai_realisasi' => 'Rp 80.000.000',
+                'tahun_diusulkan' => $tahunIni + 2,
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('proposals', [
+            'id' => $proposal->id,
+            'progres' => 'Diusulkan',
+            'tahun_diusulkan' => $tahunIni + 2,
+        ]);
+    }
+
+    public function test_badan_lembaga_can_receive_award_every_year(): void
+    {
+        $admin = $this->createAdmin();
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+        $tahunIni = (int) now()->year;
+
+        Lembaga::query()
+            ->whereKey($proposal->nomor_skt_ijop)
+            ->update(['jenis' => 'Badan/Lembaga']);
+
+        $this->proposalLainUntukLembaga($proposal, 'PRP-904/KESRA/2026', 'Realisasi', [
+            'tahun_diusulkan' => $tahunIni,
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Diusulkan',
+                'tanggal' => '2027-01-05',
+                'nilai_realisasi' => 'Rp 80.000.000',
+                'tahun_diusulkan' => $tahunIni + 1,
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('proposals', [
+            'id' => $proposal->id,
+            'progres' => 'Diusulkan',
+            'tahun_diusulkan' => $tahunIni + 1,
+        ]);
+    }
+
+    public function test_other_lembaga_award_does_not_block_consecutive_year_choice(): void
+    {
+        $admin = $this->createAdmin();
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+        $lembagaLain = $this->proposal('PRP-002/KESRA/2026');
+        $tahunIni = (int) now()->year;
+
+        $this->proposalLainUntukLembaga($lembagaLain, 'PRP-907/KESRA/2026', 'Realisasi', [
+            'tahun_diusulkan' => $tahunIni,
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Diusulkan',
+                'tanggal' => '2027-01-05',
+                'nilai_realisasi' => 'Rp 80.000.000',
+                'tahun_diusulkan' => $tahunIni + 1,
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('proposals', [
+            'id' => $proposal->id,
+            'progres' => 'Diusulkan',
+            'tahun_diusulkan' => $tahunIni + 1,
+        ]);
+    }
+
+    public function test_unprocessed_adjacent_proposal_does_not_block_award(): void
+    {
+        $admin = $this->createAdmin();
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+        $tahunIni = (int) now()->year;
+
+        $this->proposalLainUntukLembaga($proposal, 'PRP-905/KESRA/2026', 'Survey Lokasi', [
+            'tanggal_proposal' => $tahunIni.'-05-10',
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Diusulkan',
+                'tanggal' => '2027-01-05',
+                'nilai_realisasi' => 'Rp 80.000.000',
+                'tahun_diusulkan' => $tahunIni + 1,
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('proposals', [
+            'id' => $proposal->id,
+            'progres' => 'Diusulkan',
+            'tahun_diusulkan' => $tahunIni + 1,
+        ]);
+    }
+
+    public function test_changing_diusulkan_year_ignores_own_proposal_and_checks_others(): void
+    {
+        $admin = $this->createAdmin();
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+        $tahunIni = (int) now()->year;
+
+        $this->actingAs($admin)
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Diusulkan',
+                'tanggal' => '2027-01-05',
+                'nilai_realisasi' => 'Rp 80.000.000',
+                'tahun_diusulkan' => $tahunIni + 1,
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($admin)
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Diusulkan',
+                'tanggal' => '2027-01-05',
+                'nilai_realisasi' => 'Rp 80.000.000',
+                'tahun_diusulkan' => $tahunIni + 2,
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('proposals', [
+            'id' => $proposal->id,
+            'tahun_diusulkan' => $tahunIni + 2,
+        ]);
+
+        $this->proposalLainUntukLembaga($proposal, 'PRP-906/KESRA/2026', 'Realisasi', [
+            'tahun_diusulkan' => $tahunIni,
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('proposal.show', $proposal))
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Diusulkan',
+                'tanggal' => '2027-01-05',
+                'nilai_realisasi' => 'Rp 80.000.000',
+                'tahun_diusulkan' => $tahunIni + 1,
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasErrors([
+                'tahun_diusulkan' => "Lembaga ini sudah menerima dana hibah pada tahun {$tahunIni}. Hibah tidak dapat diberikan secara berurutan pada tahun ".($tahunIni + 1).'.',
+            ]);
     }
 
     public function test_moving_progress_to_diusulkan_requires_valid_placement_year(): void

@@ -39,6 +39,15 @@ class Lembaga extends Model
     ];
 
     /**
+     * Jenis lembaga yang boleh menerima hibah setiap tahun tanpa jeda.
+     *
+     * @var array<int, string>
+     */
+    public const JENIS_BEBAS_BERURUTAN = [
+        'Badan/Lembaga',
+    ];
+
+    /**
      * Nama tabel lembaga.
      *
      * @var string
@@ -100,6 +109,14 @@ class Lembaga extends Model
         }
 
         return $dasar.'-'.substr(sha1($nomor), 0, 6);
+    }
+
+    /**
+     * Apakah lembaga dikecualikan dari aturan hibah tidak berurutan.
+     */
+    public function bebasAturanBerurutan(): bool
+    {
+        return in_array($this->jenis, self::JENIS_BEBAS_BERURUTAN, true);
     }
 
     /**

@@ -177,6 +177,25 @@ class Proposal extends Model
     }
 
     /**
+     * Cari tahun hibah berurutan milik lembaga yang sudah mencapai Diusulkan.
+     */
+    public static function tahunBerurutanBentrok(
+        string $nomorSktIjop,
+        int $tahun,
+        ?int $kecualiId = null,
+    ): ?int {
+        return self::query()
+            ->where('nomor_skt_ijop', Lembaga::normalisasiNomor($nomorSktIjop))
+            ->when($kecualiId !== null, fn (Builder $query) => $query->whereKeyNot($kecualiId))
+            ->get()
+            ->filter(fn (Proposal $proposal): bool => $proposal->sudahDiusulkan()
+                && abs($proposal->tahunProposal() - $tahun) === 1)
+            ->map(fn (Proposal $proposal): int => $proposal->tahunProposal())
+            ->sort()
+            ->first();
+    }
+
+    /**
      * Tahun proposal untuk pengelompokan. Tahun penempatan saat Diusulkan
      * dipakai lebih dulu, lalu fallback ke tanggal proposal, tanggal masuk,
      * atau waktu data dibuat.
