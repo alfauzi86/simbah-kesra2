@@ -21,8 +21,11 @@
         $nilaiAtauStrip = fn ($nilai): string => filled($nilai) ? (string) $nilai : '—';
 
         $tahapProgres = array_keys(\App\Models\Proposal::PROGRES);
+        $indeksTahapSurvey = array_search('Survey Lokasi', $tahapProgres, true);
         $status = $proposal['progres'];
         $statusClassValue = $statusClass($status);
+        $surveyDitolak = $proposal->surveyLokasiDitolak();
+        $labelTindakLanjutSurvey = $proposal->labelTindakLanjutSurvey();
         $nilaiRealisasiEfektif = $proposal->nilaiRealisasiEfektif();
         $nilaiRealisasiMengikutiRab = $proposal->nilai_realisasi === null;
         $tahapSudahDiusulkan = \App\Models\Proposal::memerlukanNilaiRealisasi($status);
@@ -220,7 +223,12 @@
                         @enderror
 
                         <div class="detail-progress-head">
-                            <span class="status-badge {{ $statusClassValue }}">{{ $status }}</span>
+                            <div class="detail-progress-badges">
+                                <span class="status-badge {{ $statusClassValue }}">{{ $status }}</span>
+                                @if ($surveyDitolak)
+                                    <span class="status-badge is-danger">Ditolak</span>
+                                @endif
+                            </div>
                             <span class="progress-value">{{ $proposal['persen'] }}%</span>
                         </div>
 
@@ -232,13 +240,31 @@
                                   style="width: {{ $proposal['persen'] }}%"></span>
                         </div>
 
+                        @if ($surveyDitolak)
+                            <div class="detail-progress-lock" id="progressLockNote" role="alert">
+                                <i class="bi bi-lock-fill" aria-hidden="true"></i>
+                                <div>
+                                    <strong>Progres tidak dapat dilanjutkan</strong>
+                                    <p>Survey lokasi ditolak: {{ $proposal->alasan_survey_ditolak }}</p>
+                                </div>
+                            </div>
+                        @endif
+
                         <ol class="progress-steps">
                             @foreach ($tahapProgres as $tahap)
                                 @php
+                                    $indeksTahap = array_search($tahap, $tahapProgres, true);
+                                    $setelahSurvey = $indeksTahapSurvey !== false
+                                        && $indeksTahap !== false
+                                        && $indeksTahap > $indeksTahapSurvey;
+                                    $terkunci = $surveyDitolak && $setelahSurvey;
                                     $selesai = $proposal['persen'] >= \App\Models\Proposal::PROGRES[$tahap];
                                     $aktif = $tahap === $status;
                                     $tanggalTahap = $proposal->tanggalProgres($tahap);
                                     $nomorTahap = $proposal->nomorProgres($tahap);
+                                    $tindakLanjutTahap = $tahap === 'Survey Lokasi'
+                                        ? $labelTindakLanjutSurvey
+                                        : null;
                                 @endphp
                                 <li class="progress-step {{ $selesai ? 'is-done' : '' }} {{ $aktif ? 'is-current' : '' }}"
                                     @if ($aktif) aria-current="step" @endif>
@@ -248,7 +274,7 @@
                                         </span>
                                         <span class="progress-step-copy">
                                             <span class="progress-step-label">{{ $tahap }}</span>
-                                            @if ($tanggalTahap || $nomorTahap || ($tahap === 'Diusulkan' && $tahapSudahDiusulkan))
+                                            @if ($tanggalTahap || $nomorTahap || $tindakLanjutTahap || ($tahap === 'Diusulkan' && $tahapSudahDiusulkan))
                                                 <span class="progress-step-meta">
                                                     @if ($tanggalTahap)
                                                         <span class="progress-step-date">
@@ -259,6 +285,11 @@
                                                     @if ($nomorTahap)
                                                         <span class="progress-step-nomor">No. {{ $tahap }}: {{ $nomorTahap }}</span>
                                                     @endif
+                                                    @if ($tindakLanjutTahap)
+                                                        <span class="progress-step-tindak-lanjut {{ $surveyDitolak ? 'is-ditolak' : '' }}">
+                                                            Tindak Lanjut: {{ $tindakLanjutTahap }}
+                                                        </span>
+                                                    @endif
                                                     @if ($tahap === 'Diusulkan' && $tahapSudahDiusulkan)
                                                         <span class="progress-step-nilai">Nilai Hibah: {{ $rupiah($nilaiRealisasiEfektif) }}</span>
                                                     @endif
@@ -266,17 +297,39 @@
                                             @endif
                                         </span>
                                     </span>
-                                    @unless ($aktif)
+                                    @if ($aktif && $tahap === 'Survey Lokasi')
                                         <button type="button" class="progress-step-action"
-                                                aria-label="Ubah progres ke tahap {{ $tahap }}"
+                                                aria-label="Ubah tindak lanjut survey lokasi"
                                                 data-pilih-progres
                                                 data-progres="{{ $tahap }}"
                                                 data-tanggal="{{ $tanggalTahap?->format('Y-m-d') ?? now()->toDateString() }}"
-                                                data-nomor="{{ $nomorTahap ?? '' }}"
-                                                data-nilai="{{ $nilaiRealisasiEfektif }}">
-                                            Pilih
+                                                data-nomor=""
+                                                data-nilai="{{ $nilaiRealisasiEfektif }}"
+                                                data-tindak-lanjut="{{ $proposal->tindak_lanjut_survey ?? '' }}"
+                                                data-alasan="{{ $proposal->alasan_survey_ditolak ?? '' }}">
+                                            Ubah Tindak Lanjut
                                         </button>
-                                    @endunless
+                                    @elseif (! $aktif)
+                                        @if ($terkunci)
+                                            <button type="button" class="progress-step-action" disabled
+                                                    aria-label="Progres ke tahap {{ $tahap }} terkunci karena survey lokasi ditolak"
+                                                    aria-describedby="progressLockNote">
+                                                Terkunci
+                                            </button>
+                                        @else
+                                            <button type="button" class="progress-step-action"
+                                                    aria-label="Ubah progres ke tahap {{ $tahap }}"
+                                                    data-pilih-progres
+                                                    data-progres="{{ $tahap }}"
+                                                    data-tanggal="{{ $tanggalTahap?->format('Y-m-d') ?? now()->toDateString() }}"
+                                                    data-nomor="{{ $nomorTahap ?? '' }}"
+                                                    data-nilai="{{ $nilaiRealisasiEfektif }}"
+                                                    data-tindak-lanjut=""
+                                                    data-alasan="">
+                                                Pilih
+                                            </button>
+                                        @endif
+                                    @endif
                                 </li>
                             @endforeach
                         </ol>
@@ -298,7 +351,9 @@
          data-awal-progres="{{ $adaGalatProgres ? old('progres', '') : '' }}"
          data-awal-tanggal="{{ $adaGalatProgres ? old('tanggal', '') : '' }}"
          data-awal-nomor="{{ $adaGalatProgres ? old('nomor', '') : '' }}"
-         data-awal-nilai="{{ $adaGalatProgres ? $nilaiModalTampil : '' }}">
+         data-awal-nilai="{{ $adaGalatProgres ? $nilaiModalTampil : '' }}"
+         data-awal-tindak-lanjut="{{ $adaGalatProgres ? old('tindak_lanjut_survey', '') : '' }}"
+         data-awal-alasan="{{ $adaGalatProgres ? old('alasan_survey_ditolak', '') : '' }}">
         <div class="progress-backdrop" data-tutup-progres></div>
         <div class="progress-dialog" role="dialog" aria-modal="true"
              aria-labelledby="progressModalTitle" aria-describedby="progressModalDeskripsi" tabindex="-1">
@@ -339,6 +394,42 @@
                     <input type="date" class="progress-dialog-input @error('tanggal') is-invalid @enderror"
                            id="progresTanggal" name="tanggal" value="{{ old('tanggal', '') }}" required>
                     @error('tanggal')
+                        <div class="progress-dialog-error">{{ $message }}</div>
+                    @enderror
+                </div>
+
+                <div class="progress-dialog-field" id="progresTindakLanjutField" hidden>
+                    <fieldset class="progress-dialog-fieldset">
+                        <legend class="progress-dialog-label">
+                            Tindak Lanjut <span class="progress-dialog-required" aria-hidden="true">*</span>
+                        </legend>
+                        <div class="progress-dialog-options">
+                            <label class="progress-dialog-option">
+                                <input type="radio" name="tindak_lanjut_survey" value="lanjut"
+                                       @checked(old('tindak_lanjut_survey') === 'lanjut') disabled>
+                                <span>Lanjut</span>
+                            </label>
+                            <label class="progress-dialog-option">
+                                <input type="radio" name="tindak_lanjut_survey" value="ditolak"
+                                       @checked(old('tindak_lanjut_survey') === 'ditolak') disabled>
+                                <span>Ditolak</span>
+                            </label>
+                        </div>
+                        <p class="progress-dialog-help">Pilih Lanjut agar progres dapat diteruskan, atau Ditolak untuk menghentikan progres.</p>
+                        @error('tindak_lanjut_survey')
+                            <div class="progress-dialog-error">{{ $message }}</div>
+                        @enderror
+                    </fieldset>
+                </div>
+
+                <div class="progress-dialog-field" id="progresAlasanField" hidden>
+                    <label for="progresAlasan" class="progress-dialog-label">
+                        Alasan Ditolak <span class="progress-dialog-required" aria-hidden="true">*</span>
+                    </label>
+                    <textarea class="progress-dialog-input progress-dialog-textarea @error('alasan_survey_ditolak') is-invalid @enderror"
+                              id="progresAlasan" name="alasan_survey_ditolak" rows="3" maxlength="1000"
+                              placeholder="Tuliskan alasan survey lokasi ditolak" disabled>{{ old('alasan_survey_ditolak', '') }}</textarea>
+                    @error('alasan_survey_ditolak')
                         <div class="progress-dialog-error">{{ $message }}</div>
                     @enderror
                 </div>
@@ -399,6 +490,13 @@
                 const nomorLabel = document.getElementById('progresNomorLabel');
                 const nilaiField = document.getElementById('progresNilaiField');
                 const nilaiInput = document.getElementById('progresNilai');
+                const tindakLanjutField = document.getElementById('progresTindakLanjutField');
+                const tindakLanjutInputs = Array.from(
+                    form.querySelectorAll('input[name="tindak_lanjut_survey"]')
+                );
+                const alasanField = document.getElementById('progresAlasanField');
+                const alasanInput = document.getElementById('progresAlasan');
+                const tahapSurvey = 'Survey Lokasi';
                 const tahapBernomor = (modal.getAttribute('data-tahap-bernomor') || '')
                     .split(',')
                     .filter(Boolean);
@@ -413,7 +511,35 @@
                     return angka === '' ? '' : angka.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
                 }
 
-                function bukaDialog(tahap, tanggal, nomor, nilai) {
+                function aturAlasanDitolak() {
+                    const perluSurvey = tahapInput.value === tahapSurvey;
+                    const terpilih = tindakLanjutInputs.find(function (input) {
+                        return input.checked;
+                    });
+                    const perluAlasan = perluSurvey
+                        && terpilih !== undefined
+                        && terpilih.value === 'ditolak';
+
+                    alasanField.hidden = !perluAlasan;
+                    alasanInput.disabled = !perluAlasan;
+                    alasanInput.required = perluAlasan;
+                }
+
+                function aturTindakLanjut(tahap, tindakLanjut, alasan) {
+                    const perluSurvey = tahap === tahapSurvey;
+
+                    tindakLanjutField.hidden = !perluSurvey;
+                    tindakLanjutInputs.forEach(function (input) {
+                        input.disabled = !perluSurvey;
+                        input.required = perluSurvey;
+                        input.checked = perluSurvey && input.value === tindakLanjut;
+                    });
+                    alasanInput.value = perluSurvey ? (alasan || '') : '';
+                    alasanInput.disabled = !perluSurvey;
+                    aturAlasanDitolak();
+                }
+
+                function bukaDialog(tahap, tanggal, nomor, nilai, tindakLanjut, alasan) {
                     const perluNomor = tahapBernomor.includes(tahap);
                     const perluNilai = tahapBernilai.includes(tahap);
 
@@ -427,6 +553,7 @@
                     nilaiField.hidden = !perluNilai;
                     nilaiInput.required = perluNilai;
                     nilaiInput.value = perluNilai ? formatRupiah(nilai) : '';
+                    aturTindakLanjut(tahap, tindakLanjut || '', alasan || '');
 
                     modal.hidden = false;
                     document.body.classList.add('progress-terbuka');
@@ -450,7 +577,9 @@
                             tombol.getAttribute('data-progres') || '',
                             tombol.getAttribute('data-tanggal') || '',
                             tombol.getAttribute('data-nomor') || '',
-                            tombol.getAttribute('data-nilai') || ''
+                            tombol.getAttribute('data-nilai') || '',
+                            tombol.getAttribute('data-tindak-lanjut') || '',
+                            tombol.getAttribute('data-alasan') || ''
                         );
                     });
                 });
@@ -469,6 +598,10 @@
                     nilaiInput.value = formatRupiah(nilaiInput.value);
                 });
 
+                tindakLanjutInputs.forEach(function (input) {
+                    input.addEventListener('change', aturAlasanDitolak);
+                });
+
                 form.addEventListener('submit', function (event) {
                     if (!tanggalInput.value) {
                         event.preventDefault();
@@ -479,6 +612,24 @@
                     if (nilaiInput.required && !nilaiInput.value.trim()) {
                         event.preventDefault();
                         nilaiInput.reportValidity();
+                        return;
+                    }
+
+                    if (tahapInput.value === tahapSurvey) {
+                        const terpilih = tindakLanjutInputs.find(function (input) {
+                            return input.checked;
+                        });
+
+                        if (terpilih === undefined) {
+                            event.preventDefault();
+                            tindakLanjutInputs[0].reportValidity();
+                            return;
+                        }
+
+                        if (terpilih.value === 'ditolak' && !alasanInput.value.trim()) {
+                            event.preventDefault();
+                            alasanInput.reportValidity();
+                        }
                     }
                 });
 
@@ -489,7 +640,9 @@
                         awalProgres,
                         modal.getAttribute('data-awal-tanggal') || '',
                         modal.getAttribute('data-awal-nomor') || '',
-                        modal.getAttribute('data-awal-nilai') || ''
+                        modal.getAttribute('data-awal-nilai') || '',
+                        modal.getAttribute('data-awal-tindak-lanjut') || '',
+                        modal.getAttribute('data-awal-alasan') || ''
                     );
                 } else if (!modal.hidden) {
                     tanggalInput.focus();

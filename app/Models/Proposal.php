@@ -25,6 +25,8 @@ use Illuminate\Support\Str;
     'tanggal_berkas_masuk',
     'tanggal_verifikasi_berkas',
     'tanggal_survey_lokasi',
+    'tindak_lanjut_survey',
+    'alasan_survey_ditolak',
     'tanggal_diusulkan',
     'tanggal_nphd',
     'tanggal_spp',
@@ -50,6 +52,16 @@ class Proposal extends Model
         'SPP' => 85,
         'SP2D' => 90,
         'Realisasi' => 100,
+    ];
+
+    /**
+     * Pilihan tindak lanjut setelah survey lokasi.
+     *
+     * @var array<string, string>
+     */
+    public const TINDAK_LANJUT_SURVEY = [
+        'lanjut' => 'Lanjut',
+        'ditolak' => 'Ditolak',
     ];
 
     /**
@@ -294,6 +306,23 @@ class Proposal extends Model
     public function nilaiRealisasiEfektif(): int
     {
         return (int) ($this->nilai_realisasi ?? $this->nilai_rab);
+    }
+
+    /**
+     * Apakah tahap Survey Lokasi sudah ditolak sehingga progres terkunci.
+     */
+    public function surveyLokasiDitolak(): bool
+    {
+        return $this->progres === 'Survey Lokasi'
+            && $this->tindak_lanjut_survey === 'ditolak';
+    }
+
+    /**
+     * Label tindak lanjut survey lokasi yang tersimpan.
+     */
+    public function labelTindakLanjutSurvey(): ?string
+    {
+        return self::TINDAK_LANJUT_SURVEY[$this->tindak_lanjut_survey] ?? null;
     }
 
     /**

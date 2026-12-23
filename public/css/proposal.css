@@ -972,6 +972,11 @@
     color: #5b7186;
 }
 
+.status-badge.is-danger {
+    background: #fdecec;
+    color: #b02a2a;
+}
+
 .progress-track {
     width: 100%;
     height: 0.3rem;
@@ -1585,6 +1590,42 @@
     padding: 1.1rem 1.15rem 0.1rem;
 }
 
+.detail-progress-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.detail-progress-lock {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    margin: 0.85rem 1.15rem 0;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid #f2c4c4;
+    border-radius: 0.65rem;
+    background: #fdf1f1;
+    color: #9b2c2c;
+}
+
+.detail-progress-lock > i {
+    margin-top: 0.12rem;
+    flex: 0 0 auto;
+}
+
+.detail-progress-lock strong {
+    display: block;
+    font-size: 0.78rem;
+}
+
+.detail-progress-lock p {
+    margin: 0.18rem 0 0;
+    font-size: 0.74rem;
+    line-height: 1.5;
+    white-space: pre-line;
+}
+
 .detail-progress-head .progress-value {
     margin: 0;
 }
@@ -1696,6 +1737,15 @@
     color: #486581;
 }
 
+.progress-step-tindak-lanjut {
+    color: #1f6a43;
+    font-weight: 700;
+}
+
+.progress-step-tindak-lanjut.is-ditolak {
+    color: #b02a2a;
+}
+
 .progress-step-nilai {
     color: #486581;
     font-weight: 600;
@@ -1727,6 +1777,19 @@
 .progress-step-action:focus-visible {
     outline: 2px solid var(--kesra-blue);
     outline-offset: 2px;
+}
+
+.progress-step-action:disabled {
+    border-color: #dbe4ee;
+    background: #f5f8fb;
+    color: #829ab1;
+    cursor: not-allowed;
+}
+
+.progress-step-action:disabled:hover {
+    border-color: #dbe4ee;
+    background: #f5f8fb;
+    color: #829ab1;
 }
 
 .detail-progress-error {
@@ -1902,6 +1965,65 @@ body.progress-terbuka {
 
 .progress-dialog-input.is-invalid:focus {
     box-shadow: 0 0 0 3px rgba(214, 69, 69, 0.15);
+}
+
+.progress-dialog-textarea {
+    min-height: 5.5rem;
+    resize: vertical;
+    line-height: 1.5;
+}
+
+.progress-dialog-fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.progress-dialog-fieldset legend {
+    margin-bottom: 0.4rem;
+    padding: 0;
+}
+
+.progress-dialog-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+}
+
+.progress-dialog-option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--kesra-line);
+    border-radius: 0.6rem;
+    background: #fff;
+    color: #334e68;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.progress-dialog-option:hover {
+    border-color: #c9d9e8;
+}
+
+.progress-dialog-option:has(input:checked) {
+    border-color: var(--kesra-blue);
+    background: #eef4f9;
+    box-shadow: 0 0 0 2px rgba(20, 108, 148, 0.08);
+}
+
+.progress-dialog-option:has(input:focus-visible) {
+    outline: 2px solid rgba(20, 108, 148, 0.45);
+    outline-offset: 2px;
+}
+
+.progress-dialog-option input {
+    margin: 0;
+    accent-color: var(--kesra-blue);
 }
 
 .progress-dialog-currency {

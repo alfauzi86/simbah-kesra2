@@ -790,6 +790,7 @@ class ProposalTest extends TestCase
             ->patch(route('proposal.progres.update', $proposal), [
                 'progres' => 'Survey Lokasi',
                 'tanggal' => '2026-12-21',
+                'tindak_lanjut_survey' => 'lanjut',
             ]);
 
         $response->assertRedirect(route('proposal.show', $proposal));
@@ -797,6 +798,8 @@ class ProposalTest extends TestCase
         $this->assertDatabaseHas('proposals', [
             'id' => $proposal->id,
             'progres' => 'Survey Lokasi',
+            'tindak_lanjut_survey' => 'lanjut',
+            'alasan_survey_ditolak' => null,
         ]);
 
         $proposal->refresh();
@@ -808,6 +811,192 @@ class ProposalTest extends TestCase
             ->assertSee('aria-valuenow="40"', false)
             ->assertSee('aria-current="step"', false)
             ->assertSee('21 Desember 2026');
+    }
+
+    public function test_survey_stage_requires_valid_follow_up_choice(): void
+    {
+        $admin = $this->createAdmin();
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+
+        $this->actingAs($admin)
+            ->from(route('proposal.show', $proposal))
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Survey Lokasi',
+                'tanggal' => '2026-12-21',
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasErrors([
+                'tindak_lanjut_survey' => 'Tindak lanjut survey lokasi wajib dipilih.',
+            ]);
+
+        $this->actingAs($admin)
+            ->from(route('proposal.show', $proposal))
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Survey Lokasi',
+                'tanggal' => '2026-12-21',
+                'tindak_lanjut_survey' => 'tidak-dikenal',
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasErrors([
+                'tindak_lanjut_survey' => 'Tindak lanjut survey lokasi tidak valid.',
+            ]);
+
+        $this->assertDatabaseHas('proposals', [
+            'id' => $proposal->id,
+            'progres' => 'Verifikasi Berkas',
+            'tindak_lanjut_survey' => null,
+        ]);
+    }
+
+    public function test_rejected_survey_requires_reason(): void
+    {
+        $admin = $this->createAdmin();
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+
+        $this->actingAs($admin)
+            ->from(route('proposal.show', $proposal))
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Survey Lokasi',
+                'tanggal' => '2026-12-21',
+                'tindak_lanjut_survey' => 'ditolak',
+                'alasan_survey_ditolak' => '   ',
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasErrors([
+                'alasan_survey_ditolak' => 'Alasan ditolak wajib diisi.',
+            ]);
+
+        $this->assertDatabaseHas('proposals', [
+            'id' => $proposal->id,
+            'progres' => 'Verifikasi Berkas',
+            'tindak_lanjut_survey' => null,
+            'alasan_survey_ditolak' => null,
+        ]);
+    }
+
+    public function test_rejected_survey_saves_reason_and_blocks_later_stages(): void
+    {
+        $admin = $this->createAdmin();
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+
+        $this->actingAs($admin)
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Survey Lokasi',
+                'tanggal' => '2026-12-21',
+                'tindak_lanjut_survey' => 'ditolak',
+                'alasan_survey_ditolak' => 'Lokasi tidak sesuai peruntukan.',
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('proposals', [
+            'id' => $proposal->id,
+            'progres' => 'Survey Lokasi',
+            'tindak_lanjut_survey' => 'ditolak',
+            'alasan_survey_ditolak' => 'Lokasi tidak sesuai peruntukan.',
+        ]);
+
+        $proposal->refresh();
+        $this->assertSame('2026-12-21', $proposal->tanggal_survey_lokasi?->toDateString());
+
+        $this->actingAs($admin)
+            ->get(route('proposal.show', $proposal))
+            ->assertOk()
+            ->assertSee('Survey lokasi ditolak: Lokasi tidak sesuai peruntukan.')
+            ->assertSee('Tindak Lanjut: Ditolak')
+            ->assertSee('Ubah Tindak Lanjut')
+            ->assertSee('aria-label="Progres ke tahap Diusulkan terkunci karena survey lokasi ditolak"', false)
+            ->assertSee('aria-label="Ubah progres ke tahap Berkas Masuk"', false);
+
+        $this->actingAs($admin)
+            ->from(route('proposal.show', $proposal))
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Diusulkan',
+                'tanggal' => '2027-01-05',
+                'nilai_realisasi' => 'Rp 80.000.000',
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasErrors([
+                'progres' => 'Progres tidak dapat dilanjutkan karena survey lokasi ditolak.',
+            ]);
+
+        $this->assertDatabaseHas('proposals', [
+            'id' => $proposal->id,
+            'progres' => 'Survey Lokasi',
+            'tanggal_diusulkan' => null,
+            'nilai_realisasi' => null,
+        ]);
+    }
+
+    public function test_rejected_survey_can_be_changed_to_lanjut_and_unlocks_progress(): void
+    {
+        $admin = $this->createAdmin();
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+
+        $proposal->update([
+            'progres' => 'Survey Lokasi',
+            'tanggal_survey_lokasi' => '2026-12-21',
+            'tindak_lanjut_survey' => 'ditolak',
+            'alasan_survey_ditolak' => 'Lokasi tidak sesuai peruntukan.',
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Survey Lokasi',
+                'tanggal' => '2026-12-21',
+                'tindak_lanjut_survey' => 'lanjut',
+                'alasan_survey_ditolak' => 'Alasan lama harus diabaikan.',
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('proposals', [
+            'id' => $proposal->id,
+            'progres' => 'Survey Lokasi',
+            'tindak_lanjut_survey' => 'lanjut',
+            'alasan_survey_ditolak' => null,
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Diusulkan',
+                'tanggal' => '2027-01-05',
+                'nilai_realisasi' => 'Rp 80.000.000',
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('proposals', [
+            'id' => $proposal->id,
+            'progres' => 'Diusulkan',
+            'nilai_realisasi' => 80000000,
+        ]);
+    }
+
+    public function test_moving_progress_before_survey_clears_follow_up_and_reason(): void
+    {
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+
+        $proposal->update([
+            'progres' => 'Survey Lokasi',
+            'tanggal_survey_lokasi' => '2026-12-21',
+            'tindak_lanjut_survey' => 'ditolak',
+            'alasan_survey_ditolak' => 'Lokasi tidak sesuai peruntukan.',
+        ]);
+
+        $this->actingAs($this->createAdmin())
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Verifikasi Berkas',
+                'tanggal' => '2026-12-20',
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasNoErrors();
+
+        $proposal->refresh();
+        $this->assertSame('Verifikasi Berkas', $proposal->progres);
+        $this->assertNull($proposal->tanggal_survey_lokasi);
+        $this->assertNull($proposal->tindak_lanjut_survey);
+        $this->assertNull($proposal->alasan_survey_ditolak);
     }
 
     public function test_updating_proposal_progress_rejects_unknown_stage(): void
@@ -836,7 +1025,10 @@ class ProposalTest extends TestCase
 
         $this->actingAs($admin)
             ->from(route('proposal.show', $proposal))
-            ->patch(route('proposal.progres.update', $proposal), ['progres' => 'Survey Lokasi'])
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Survey Lokasi',
+                'tindak_lanjut_survey' => 'lanjut',
+            ])
             ->assertRedirect(route('proposal.show', $proposal))
             ->assertSessionHasErrors(['tanggal' => 'Tanggal progres wajib diisi.']);
 
@@ -869,6 +1061,8 @@ class ProposalTest extends TestCase
             ->assertSee('id="progressModal"', false)
             ->assertSee('name="tanggal"', false)
             ->assertSee('name="nomor"', false)
+            ->assertSee('name="tindak_lanjut_survey"', false)
+            ->assertSee('name="alasan_survey_ditolak"', false)
             ->assertSee('aria-label="Ubah progres ke tahap Survey Lokasi"', false)
             ->assertSee('aria-label="Ubah progres ke tahap SP2D"', false)
             ->assertSeeInOrder([
@@ -964,6 +1158,7 @@ class ProposalTest extends TestCase
             ->patch(route('proposal.progres.update', $proposal), [
                 'progres' => 'Survey Lokasi',
                 'tanggal' => '2027-01-05',
+                'tindak_lanjut_survey' => 'lanjut',
             ])
             ->assertRedirect(route('proposal.show', $proposal))
             ->assertSessionHasNoErrors();
