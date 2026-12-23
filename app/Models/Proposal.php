@@ -28,6 +28,7 @@ use Illuminate\Support\Str;
     'tindak_lanjut_survey',
     'alasan_survey_ditolak',
     'tanggal_diusulkan',
+    'tahun_diusulkan',
     'tanggal_nphd',
     'tanggal_spp',
     'tanggal_sp2d',
@@ -125,6 +126,7 @@ class Proposal extends Model
             'tanggal_verifikasi_berkas' => 'date',
             'tanggal_survey_lokasi' => 'date',
             'tanggal_diusulkan' => 'date',
+            'tahun_diusulkan' => 'integer',
             'tanggal_nphd' => 'date',
             'tanggal_spp' => 'date',
             'tanggal_sp2d' => 'date',
@@ -175,17 +177,34 @@ class Proposal extends Model
     }
 
     /**
-     * Tahun proposal untuk pengelompokan, dengan fallback ke tanggal masuk
-     * atau waktu data dibuat bila tanggal proposal kosong.
+     * Tahun proposal untuk pengelompokan. Tahun penempatan saat Diusulkan
+     * dipakai lebih dulu, lalu fallback ke tanggal proposal, tanggal masuk,
+     * atau waktu data dibuat.
      */
     public function tahunProposal(): int
     {
+        if ($this->tahun_diusulkan !== null) {
+            return (int) $this->tahun_diusulkan;
+        }
+
         $tanggal = $this->tanggal_proposal
             ?? $this->tanggal_masuk
             ?? $this->created_at
             ?? now();
 
         return (int) $tanggal->year;
+    }
+
+    /**
+     * Pilihan tahun penempatan saat memilih tahap Diusulkan.
+     *
+     * @return array<int, int>
+     */
+    public static function pilihanTahunDiusulkan(): array
+    {
+        $tahunIni = (int) now()->year;
+
+        return [$tahunIni + 1, $tahunIni + 2];
     }
 
     /**

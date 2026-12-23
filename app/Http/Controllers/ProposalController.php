@@ -168,11 +168,15 @@ class ProposalController extends Controller
         $tahapDokumen = array_keys(Proposal::PROGRES_NOMOR);
         $tahapDipilih = (string) $request->input('progres');
         $tahapSurvey = $tahapDipilih === 'Survey Lokasi';
+        $tahapDiusulkan = $tahapDipilih === 'Diusulkan';
         $tindakLanjutSurvey = $tahapSurvey
             ? trim((string) $request->input('tindak_lanjut_survey', ''))
             : '';
         $alasanSurveyDitolak = $tahapSurvey && $tindakLanjutSurvey === 'ditolak'
             ? trim((string) $request->input('alasan_survey_ditolak', ''))
+            : '';
+        $tahunDiusulkan = $tahapDiusulkan
+            ? trim((string) $request->input('tahun_diusulkan', ''))
             : '';
         $perluNilaiRealisasi = Proposal::memerlukanNilaiRealisasi($tahapDipilih);
         $nilaiRealisasi = preg_replace('/\D+/', '', (string) $request->input('nilai_realisasi', ''));
@@ -184,6 +188,7 @@ class ProposalController extends Controller
             'nilai_realisasi' => $nilaiRealisasiKosong ? null : (int) $nilaiRealisasi,
             'tindak_lanjut_survey' => $tindakLanjutSurvey !== '' ? $tindakLanjutSurvey : null,
             'alasan_survey_ditolak' => $alasanSurveyDitolak !== '' ? $alasanSurveyDitolak : null,
+            'tahun_diusulkan' => $tahunDiusulkan !== '' ? $tahunDiusulkan : null,
         ]);
 
         $data = $request->validate([
@@ -214,6 +219,12 @@ class ProposalController extends Controller
                 'string',
                 'max:1000',
             ],
+            'tahun_diusulkan' => [
+                Rule::requiredIf(fn (): bool => $tahapDiusulkan),
+                'nullable',
+                'integer',
+                Rule::in(Proposal::pilihanTahunDiusulkan()),
+            ],
         ], [
             'progres.required' => 'Tahap progres wajib dipilih.',
             'progres.in' => 'Tahap progres tidak valid.',
@@ -230,9 +241,13 @@ class ProposalController extends Controller
             'tindak_lanjut_survey.in' => 'Tindak lanjut survey lokasi tidak valid.',
             'alasan_survey_ditolak.required' => 'Alasan ditolak wajib diisi.',
             'alasan_survey_ditolak.max' => 'Alasan ditolak maksimal 1000 karakter.',
+            'tahun_diusulkan.required' => 'Tahun penempatan proposal wajib dipilih.',
+            'tahun_diusulkan.integer' => 'Tahun penempatan proposal tidak valid.',
+            'tahun_diusulkan.in' => 'Tahun penempatan proposal tidak valid.',
         ], [
             'nomor' => $tahapDipilih,
             'nilai_realisasi' => 'nilai hibah/realisasi',
+            'tahun_diusulkan' => 'tahun penempatan',
         ]);
 
         $urutanTahap = array_keys(Proposal::PROGRES);
@@ -262,6 +277,10 @@ class ProposalController extends Controller
             $perubahan['alasan_survey_ditolak'] = $data['tindak_lanjut_survey'] === 'ditolak'
                 ? trim((string) $data['alasan_survey_ditolak'])
                 : null;
+        }
+
+        if ($tahapDiusulkan) {
+            $perubahan['tahun_diusulkan'] = (int) $data['tahun_diusulkan'];
         }
 
         if (isset(Proposal::PROGRES_NOMOR[$data['progres']])) {
@@ -294,6 +313,10 @@ class ProposalController extends Controller
             if ($indeksSurvey !== false && $indeksTahapBaru < $indeksSurvey) {
                 $perubahan['tindak_lanjut_survey'] = null;
                 $perubahan['alasan_survey_ditolak'] = null;
+            }
+
+            if ($indeksMulaiNilai !== false && $indeksTahapBaru < $indeksMulaiNilai) {
+                $perubahan['tahun_diusulkan'] = null;
             }
         }
 

@@ -90,6 +90,21 @@ class ProposalKelompokTest extends TestCase
         $this->assertSame([2026], $kelompok->perTahun($daftar)->keys()->all());
     }
 
+    public function test_tahun_diusulkan_overrides_proposal_year_for_grouping(): void
+    {
+        $kelompok = new ProposalKelompok(2026);
+        $proposal = $this->proposal('2026-11-20', 'Diusulkan');
+        $proposal->tahun_diusulkan = 2028;
+
+        $hasil = $kelompok->bagi(collect([$proposal]));
+
+        $this->assertSame(2028, $proposal->tahunProposal());
+        $this->assertCount(0, $hasil['masuk']);
+        $this->assertCount(0, $hasil['progres']);
+        $this->assertCount(1, $hasil['mendatang']);
+        $this->assertSame([2028], $kelompok->perTahun(collect([$proposal]))->keys()->all());
+    }
+
     public function test_realization_percentage_is_weighted_by_approved_budget(): void
     {
         $kelompok = new ProposalKelompok(2026);

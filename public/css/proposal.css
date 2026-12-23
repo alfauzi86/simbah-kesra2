@@ -1746,6 +1746,11 @@
     color: #b02a2a;
 }
 
+.progress-step-tahun {
+    color: #1f5fa8;
+    font-weight: 700;
+}
+
 .progress-step-nilai {
     color: #486581;
     font-weight: 600;
@@ -2024,6 +2029,14 @@ body.progress-terbuka {
 .progress-dialog-option input {
     margin: 0;
     accent-color: var(--kesra-blue);
+}
+
+.progress-dialog-option small {
+    display: block;
+    margin-top: 0.1rem;
+    color: #627d98;
+    font-size: 0.68rem;
+    font-weight: 600;
 }
 
 .progress-dialog-currency {

@@ -22,6 +22,7 @@
 
         $tahapProgres = array_keys(\App\Models\Proposal::PROGRES);
         $indeksTahapSurvey = array_search('Survey Lokasi', $tahapProgres, true);
+        $pilihanTahunDiusulkan = \App\Models\Proposal::pilihanTahunDiusulkan();
         $status = $proposal['progres'];
         $statusClassValue = $statusClass($status);
         $surveyDitolak = $proposal->surveyLokasiDitolak();
@@ -265,6 +266,9 @@
                                     $tindakLanjutTahap = $tahap === 'Survey Lokasi'
                                         ? $labelTindakLanjutSurvey
                                         : null;
+                                    $tahunDiusulkanTahap = $tahap === 'Diusulkan'
+                                        ? $proposal->tahun_diusulkan
+                                        : null;
                                 @endphp
                                 <li class="progress-step {{ $selesai ? 'is-done' : '' }} {{ $aktif ? 'is-current' : '' }}"
                                     @if ($aktif) aria-current="step" @endif>
@@ -274,7 +278,7 @@
                                         </span>
                                         <span class="progress-step-copy">
                                             <span class="progress-step-label">{{ $tahap }}</span>
-                                            @if ($tanggalTahap || $nomorTahap || $tindakLanjutTahap || ($tahap === 'Diusulkan' && $tahapSudahDiusulkan))
+                                            @if ($tanggalTahap || $nomorTahap || $tindakLanjutTahap || $tahunDiusulkanTahap || ($tahap === 'Diusulkan' && $tahapSudahDiusulkan))
                                                 <span class="progress-step-meta">
                                                     @if ($tanggalTahap)
                                                         <span class="progress-step-date">
@@ -289,6 +293,9 @@
                                                         <span class="progress-step-tindak-lanjut {{ $surveyDitolak ? 'is-ditolak' : '' }}">
                                                             Tindak Lanjut: {{ $tindakLanjutTahap }}
                                                         </span>
+                                                    @endif
+                                                    @if ($tahunDiusulkanTahap)
+                                                        <span class="progress-step-tahun">Tahun Penempatan: {{ $tahunDiusulkanTahap }}</span>
                                                     @endif
                                                     @if ($tahap === 'Diusulkan' && $tahapSudahDiusulkan)
                                                         <span class="progress-step-nilai">Nilai Hibah: {{ $rupiah($nilaiRealisasiEfektif) }}</span>
@@ -306,8 +313,22 @@
                                                 data-nomor=""
                                                 data-nilai="{{ $nilaiRealisasiEfektif }}"
                                                 data-tindak-lanjut="{{ $proposal->tindak_lanjut_survey ?? '' }}"
-                                                data-alasan="{{ $proposal->alasan_survey_ditolak ?? '' }}">
+                                                data-alasan="{{ $proposal->alasan_survey_ditolak ?? '' }}"
+                                                data-tahun-diusulkan="">
                                             Ubah Tindak Lanjut
+                                        </button>
+                                    @elseif ($aktif && $tahap === 'Diusulkan')
+                                        <button type="button" class="progress-step-action"
+                                                aria-label="Ubah tahun penempatan proposal"
+                                                data-pilih-progres
+                                                data-progres="{{ $tahap }}"
+                                                data-tanggal="{{ $tanggalTahap?->format('Y-m-d') ?? now()->toDateString() }}"
+                                                data-nomor=""
+                                                data-nilai="{{ $nilaiRealisasiEfektif }}"
+                                                data-tindak-lanjut=""
+                                                data-alasan=""
+                                                data-tahun-diusulkan="{{ $proposal->tahun_diusulkan ?? '' }}">
+                                            Ubah Tahun
                                         </button>
                                     @elseif (! $aktif)
                                         @if ($terkunci)
@@ -325,7 +346,8 @@
                                                     data-nomor="{{ $nomorTahap ?? '' }}"
                                                     data-nilai="{{ $nilaiRealisasiEfektif }}"
                                                     data-tindak-lanjut=""
-                                                    data-alasan="">
+                                                    data-alasan=""
+                                                    data-tahun-diusulkan="{{ $tahap === 'Diusulkan' ? ($proposal->tahun_diusulkan ?? '') : '' }}">
                                                 Pilih
                                             </button>
                                         @endif
@@ -353,7 +375,8 @@
          data-awal-nomor="{{ $adaGalatProgres ? old('nomor', '') : '' }}"
          data-awal-nilai="{{ $adaGalatProgres ? $nilaiModalTampil : '' }}"
          data-awal-tindak-lanjut="{{ $adaGalatProgres ? old('tindak_lanjut_survey', '') : '' }}"
-         data-awal-alasan="{{ $adaGalatProgres ? old('alasan_survey_ditolak', '') : '' }}">
+         data-awal-alasan="{{ $adaGalatProgres ? old('alasan_survey_ditolak', '') : '' }}"
+         data-awal-tahun-diusulkan="{{ $adaGalatProgres ? old('tahun_diusulkan', '') : '' }}">
         <div class="progress-backdrop" data-tutup-progres></div>
         <div class="progress-dialog" role="dialog" aria-modal="true"
              aria-labelledby="progressModalTitle" aria-describedby="progressModalDeskripsi" tabindex="-1">
@@ -396,6 +419,30 @@
                     @error('tanggal')
                         <div class="progress-dialog-error">{{ $message }}</div>
                     @enderror
+                </div>
+
+                <div class="progress-dialog-field" id="progresTahunField" hidden>
+                    <fieldset class="progress-dialog-fieldset">
+                        <legend class="progress-dialog-label">
+                            Tempatkan Proposal di Tahun <span class="progress-dialog-required" aria-hidden="true">*</span>
+                        </legend>
+                        <div class="progress-dialog-options">
+                            @foreach ($pilihanTahunDiusulkan as $opsiTahun)
+                                <label class="progress-dialog-option">
+                                    <input type="radio" name="tahun_diusulkan" value="{{ $opsiTahun }}"
+                                           @checked((string) old('tahun_diusulkan', '') === (string) $opsiTahun) disabled>
+                                    <span>
+                                        Tahun {{ $opsiTahun }}
+                                        <small>Tahun ini + {{ $opsiTahun - (int) now()->year }}</small>
+                                    </span>
+                                </label>
+                            @endforeach
+                        </div>
+                        <p class="progress-dialog-help">Proposal akan ditempatkan pada kelompok tahun yang dipilih.</p>
+                        @error('tahun_diusulkan')
+                            <div class="progress-dialog-error">{{ $message }}</div>
+                        @enderror
+                    </fieldset>
                 </div>
 
                 <div class="progress-dialog-field" id="progresTindakLanjutField" hidden>
@@ -496,7 +543,12 @@
                 );
                 const alasanField = document.getElementById('progresAlasanField');
                 const alasanInput = document.getElementById('progresAlasan');
+                const tahunField = document.getElementById('progresTahunField');
+                const tahunInputs = Array.from(
+                    form.querySelectorAll('input[name="tahun_diusulkan"]')
+                );
                 const tahapSurvey = 'Survey Lokasi';
+                const tahapDiusulkan = 'Diusulkan';
                 const tahapBernomor = (modal.getAttribute('data-tahap-bernomor') || '')
                     .split(',')
                     .filter(Boolean);
@@ -539,7 +591,18 @@
                     aturAlasanDitolak();
                 }
 
-                function bukaDialog(tahap, tanggal, nomor, nilai, tindakLanjut, alasan) {
+                function aturTahunDiusulkan(tahap, tahun) {
+                    const perluTahun = tahap === tahapDiusulkan;
+
+                    tahunField.hidden = !perluTahun;
+                    tahunInputs.forEach(function (input) {
+                        input.disabled = !perluTahun;
+                        input.required = perluTahun;
+                        input.checked = perluTahun && input.value === String(tahun || '');
+                    });
+                }
+
+                function bukaDialog(tahap, tanggal, nomor, nilai, tindakLanjut, alasan, tahunDiusulkan) {
                     const perluNomor = tahapBernomor.includes(tahap);
                     const perluNilai = tahapBernilai.includes(tahap);
 
@@ -554,6 +617,7 @@
                     nilaiInput.required = perluNilai;
                     nilaiInput.value = perluNilai ? formatRupiah(nilai) : '';
                     aturTindakLanjut(tahap, tindakLanjut || '', alasan || '');
+                    aturTahunDiusulkan(tahap, tahunDiusulkan || '');
 
                     modal.hidden = false;
                     document.body.classList.add('progress-terbuka');
@@ -579,7 +643,8 @@
                             tombol.getAttribute('data-nomor') || '',
                             tombol.getAttribute('data-nilai') || '',
                             tombol.getAttribute('data-tindak-lanjut') || '',
-                            tombol.getAttribute('data-alasan') || ''
+                            tombol.getAttribute('data-alasan') || '',
+                            tombol.getAttribute('data-tahun-diusulkan') || ''
                         );
                     });
                 });
@@ -629,6 +694,18 @@
                         if (terpilih.value === 'ditolak' && !alasanInput.value.trim()) {
                             event.preventDefault();
                             alasanInput.reportValidity();
+                            return;
+                        }
+                    }
+
+                    if (tahapInput.value === tahapDiusulkan) {
+                        const tahunTerpilih = tahunInputs.find(function (input) {
+                            return input.checked;
+                        });
+
+                        if (tahunTerpilih === undefined) {
+                            event.preventDefault();
+                            tahunInputs[0].reportValidity();
                         }
                     }
                 });
@@ -642,7 +719,8 @@
                         modal.getAttribute('data-awal-nomor') || '',
                         modal.getAttribute('data-awal-nilai') || '',
                         modal.getAttribute('data-awal-tindak-lanjut') || '',
-                        modal.getAttribute('data-awal-alasan') || ''
+                        modal.getAttribute('data-awal-alasan') || '',
+                        modal.getAttribute('data-awal-tahun-diusulkan') || ''
                     );
                 } else if (!modal.hidden) {
                     tanggalInput.focus();

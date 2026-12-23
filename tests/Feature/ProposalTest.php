@@ -914,6 +914,7 @@ class ProposalTest extends TestCase
                 'progres' => 'Diusulkan',
                 'tanggal' => '2027-01-05',
                 'nilai_realisasi' => 'Rp 80.000.000',
+                'tahun_diusulkan' => now()->year + 1,
             ])
             ->assertRedirect(route('proposal.show', $proposal))
             ->assertSessionHasErrors([
@@ -962,6 +963,7 @@ class ProposalTest extends TestCase
                 'progres' => 'Diusulkan',
                 'tanggal' => '2027-01-05',
                 'nilai_realisasi' => 'Rp 80.000.000',
+                'tahun_diusulkan' => now()->year + 1,
             ])
             ->assertRedirect(route('proposal.show', $proposal))
             ->assertSessionHasNoErrors();
@@ -1227,6 +1229,129 @@ class ProposalTest extends TestCase
             ->assertSee('No. SP2D: SP2D-001');
     }
 
+    public function test_moving_progress_to_diusulkan_requires_valid_placement_year(): void
+    {
+        $admin = $this->createAdmin();
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+        $tahunIni = (int) now()->year;
+
+        $this->actingAs($admin)
+            ->get(route('proposal.show', $proposal))
+            ->assertOk()
+            ->assertSee('Tempatkan Proposal di Tahun')
+            ->assertSee('Tahun '.($tahunIni + 1))
+            ->assertSee('Tahun '.($tahunIni + 2));
+
+        $this->actingAs($admin)
+            ->from(route('proposal.show', $proposal))
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Diusulkan',
+                'tanggal' => '2027-01-05',
+                'nilai_realisasi' => 'Rp 80.000.000',
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasErrors([
+                'tahun_diusulkan' => 'Tahun penempatan proposal wajib dipilih.',
+            ]);
+
+        foreach ([$tahunIni, $tahunIni + 3, 'tidak-valid'] as $tahun) {
+            $this->actingAs($admin)
+                ->from(route('proposal.show', $proposal))
+                ->patch(route('proposal.progres.update', $proposal), [
+                    'progres' => 'Diusulkan',
+                    'tanggal' => '2027-01-05',
+                    'nilai_realisasi' => 'Rp 80.000.000',
+                    'tahun_diusulkan' => $tahun,
+                ])
+                ->assertRedirect(route('proposal.show', $proposal))
+                ->assertSessionHasErrors([
+                    'tahun_diusulkan' => 'Tahun penempatan proposal tidak valid.',
+                ]);
+        }
+
+        $this->assertDatabaseHas('proposals', [
+            'id' => $proposal->id,
+            'progres' => 'Verifikasi Berkas',
+            'tahun_diusulkan' => null,
+        ]);
+    }
+
+    public function test_diusulkan_placement_year_is_stored_shown_retained_and_cleared(): void
+    {
+        $admin = $this->createAdmin();
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+        $tahunDipilih = (int) now()->year + 1;
+
+        $this->actingAs($admin)
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Diusulkan',
+                'tanggal' => '2027-01-05',
+                'nilai_realisasi' => 'Rp 80.000.000',
+                'tahun_diusulkan' => $tahunDipilih,
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('proposals', [
+            'id' => $proposal->id,
+            'progres' => 'Diusulkan',
+            'tahun_diusulkan' => $tahunDipilih,
+            'nilai_realisasi' => 80000000,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('proposal.show', $proposal))
+            ->assertOk()
+            ->assertSee('Tahun Penempatan: '.$tahunDipilih)
+            ->assertSee('Ubah Tahun');
+
+        $this->actingAs($admin)
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Diusulkan',
+                'tanggal' => '2027-01-05',
+                'nilai_realisasi' => 'Rp 80.000.000',
+                'tahun_diusulkan' => $tahunDipilih + 1,
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('proposals', [
+            'id' => $proposal->id,
+            'tahun_diusulkan' => $tahunDipilih + 1,
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'NPHD',
+                'tanggal' => '2027-02-01',
+                'nomor' => 'NPHD-001',
+                'nilai_realisasi' => 'Rp 80.000.000',
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('proposals', [
+            'id' => $proposal->id,
+            'progres' => 'NPHD',
+            'tahun_diusulkan' => $tahunDipilih + 1,
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('proposal.progres.update', $proposal), [
+                'progres' => 'Survey Lokasi',
+                'tanggal' => '2027-01-03',
+                'tindak_lanjut_survey' => 'lanjut',
+            ])
+            ->assertRedirect(route('proposal.show', $proposal))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('proposals', [
+            'id' => $proposal->id,
+            'progres' => 'Survey Lokasi',
+            'tahun_diusulkan' => null,
+        ]);
+    }
+
     public function test_moving_progress_to_diusulkan_requires_realization_value(): void
     {
         $admin = $this->createAdmin();
@@ -1237,6 +1362,7 @@ class ProposalTest extends TestCase
             ->patch(route('proposal.progres.update', $proposal), [
                 'progres' => 'Diusulkan',
                 'tanggal' => '2027-01-05',
+                'tahun_diusulkan' => now()->year + 1,
             ])
             ->assertRedirect(route('proposal.show', $proposal))
             ->assertSessionHasErrors([
@@ -1249,6 +1375,7 @@ class ProposalTest extends TestCase
                 'progres' => 'Diusulkan',
                 'tanggal' => '2027-01-05',
                 'nilai_realisasi' => '0',
+                'tahun_diusulkan' => now()->year + 1,
             ])
             ->assertRedirect(route('proposal.show', $proposal))
             ->assertSessionHasErrors([
@@ -1272,6 +1399,7 @@ class ProposalTest extends TestCase
                 'progres' => 'Diusulkan',
                 'tanggal' => '2027-01-05',
                 'nilai_realisasi' => 'Rp 87.500.000',
+                'tahun_diusulkan' => now()->year + 1,
             ])
             ->assertRedirect(route('proposal.show', $proposal))
             ->assertSessionHasNoErrors();
@@ -1281,6 +1409,7 @@ class ProposalTest extends TestCase
             'progres' => 'Diusulkan',
             'nilai_rab' => 95000000,
             'nilai_realisasi' => 87500000,
+            'tahun_diusulkan' => now()->year + 1,
         ]);
 
         $this->actingAs($admin)

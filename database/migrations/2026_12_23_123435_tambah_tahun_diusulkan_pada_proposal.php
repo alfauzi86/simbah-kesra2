@@ -1,0 +1,28 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Simpan tahun penempatan proposal saat tahap Diusulkan.
+     */
+    public function up(): void
+    {
+        Schema::table('proposals', function (Blueprint $table) {
+            $table->unsignedSmallInteger('tahun_diusulkan')->nullable()->after('tanggal_diusulkan');
+        });
+    }
+
+    /**
+     * Hapus kolom tahun penempatan proposal.
+     */
+    public function down(): void
+    {
+        Schema::table('proposals', function (Blueprint $table) {
+            $table->dropColumn('tahun_diusulkan');
+        });
+    }
+};
