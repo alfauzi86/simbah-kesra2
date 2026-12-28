@@ -1,0 +1,239 @@
+/* =========================================================
+   Halaman Kelola Pengguna
+   ========================================================= */
+
+.pengguna-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    align-items: start;
+    margin-bottom: 1rem;
+}
+
+.pengguna-grid .form-card {
+    height: 100%;
+}
+
+.pengguna-grid .form-card > form {
+    display: flex;
+    flex-direction: column;
+    height: calc(100% - 4.4rem);
+}
+
+.pengguna-grid .form-grid {
+    flex: 1 1 auto;
+}
+
+.form-step i {
+    font-size: 0.95rem;
+}
+
+.pengguna-form-alert {
+    padding: 1rem 1.25rem 0;
+}
+
+.pengguna-form-alert .form-alert {
+    margin-bottom: 0;
+}
+
+.pengguna-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 1.25rem 1.25rem;
+}
+
+/* Daftar pengguna ------------------------------------------ */
+
+.pengguna-card {
+    margin-top: 0;
+}
+
+.pengguna-table {
+    width: 100%;
+    min-width: 620px;
+    margin: 0;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.pengguna-table thead th {
+    padding: 0.7rem 0.9rem;
+    border-bottom: 1px solid var(--kesra-line);
+    background: #f7fafc;
+    color: var(--kesra-muted);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.pengguna-table thead th.text-end {
+    text-align: right;
+}
+
+.pengguna-table tbody td {
+    padding: 0.8rem 0.9rem;
+    border-bottom: 1px solid #edf2f7;
+    color: #334e68;
+    vertical-align: middle;
+}
+
+.pengguna-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.pengguna-table tbody tr:hover {
+    background: #fafcfe;
+}
+
+.pengguna-col-no {
+    width: 3rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.pengguna-name {
+    font-weight: 600;
+    color: var(--kesra-ink);
+}
+
+.pengguna-badge {
+    display: inline-block;
+    margin-left: 0.4rem;
+    padding: 0.12rem 0.45rem;
+    border-radius: 999px;
+    background: #eef4f9;
+    color: var(--kesra-blue);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    vertical-align: middle;
+}
+
+.pengguna-username {
+    color: #486581;
+    font-weight: 500;
+}
+
+.pengguna-row-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+}
+
+.pengguna-hint {
+    color: #829ab1;
+    font-size: 0.72rem;
+    line-height: 1.4;
+}
+
+.pengguna-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 2.1rem;
+    padding: 0.35rem 0.7rem;
+    border: 1px solid var(--kesra-line);
+    border-radius: 0.5rem;
+    background: #fff;
+    font-size: 0.76rem;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.pengguna-btn i {
+    font-size: 0.82rem;
+}
+
+.pengguna-btn-ubah {
+    border-color: #c9dcf0;
+    color: var(--kesra-navy);
+}
+
+.pengguna-btn-ubah:hover,
+.pengguna-btn-ubah:focus-visible {
+    border-color: #a9cbe8;
+    background: #eef6fd;
+    color: var(--kesra-blue);
+}
+
+.pengguna-btn-hapus {
+    border-color: #f3c6c6;
+    color: #b02a2a;
+}
+
+.pengguna-btn-hapus:hover,
+.pengguna-btn-hapus:focus-visible {
+    border-color: #e7a9a9;
+    background: #fdf2f2;
+    color: #8f2727;
+}
+
+.pengguna-btn:focus-visible {
+    outline: 2px solid rgba(20, 108, 148, 0.45);
+    outline-offset: 2px;
+}
+
+/* Modal ubah pengguna -------------------------------------- */
+
+.pengguna-modal {
+    overflow: hidden;
+    border: 0;
+    border-radius: 0.95rem;
+    box-shadow: 0 24px 60px -30px rgba(11, 59, 96, 0.55);
+}
+
+.pengguna-modal .modal-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--kesra-line);
+    background:
+        radial-gradient(600px 160px at 100% -60%, rgba(20, 108, 148, 0.1), transparent 70%),
+        #fbfdff;
+}
+
+.pengguna-modal .modal-title {
+    color: var(--kesra-navy);
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.pengguna-modal .modal-body {
+    padding: 1.25rem;
+}
+
+.pengguna-modal .modal-footer {
+    padding: 0.9rem 1.25rem;
+    border-top: 1px solid var(--kesra-line);
+    background: #fbfdff;
+}
+
+.pengguna-modal-grid {
+    padding: 0;
+}
+
+@media (max-width: 991.98px) {
+    .pengguna-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pengguna-grid .form-card > form {
+        height: auto;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .pengguna-form-actions {
+        padding: 0 1rem 1rem;
+    }
+
+    .pengguna-form-actions .btn-form-primary {
+        width: 100%;
+    }
+}

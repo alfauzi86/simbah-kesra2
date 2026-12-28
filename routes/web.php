@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LembagaController;
+use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\ProposalController;
 use App\Http\Controllers\ProposalExportController;
 use App\Http\Controllers\ProposalImportController;
@@ -47,6 +48,11 @@ Route::middleware('auth')->group(function () {
     Route::get('wilayah/desa/{kode}', [WilayahController::class, 'desa'])
         ->where('kode', '3506[0-9]{3}')
         ->name('wilayah.desa');
+
+    Route::get('pengguna', [PenggunaController::class, 'index'])->name('pengguna.index');
+    Route::post('pengguna', [PenggunaController::class, 'store'])->name('pengguna.store');
+    Route::patch('pengguna/{user}', [PenggunaController::class, 'update'])->name('pengguna.update');
+    Route::delete('pengguna/{user}', [PenggunaController::class, 'destroy'])->name('pengguna.destroy');
 
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
 });

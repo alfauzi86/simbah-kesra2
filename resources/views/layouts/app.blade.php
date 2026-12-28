@@ -85,6 +85,11 @@
                                 <span class="d-block small text-secondary">{{ auth()->user()->username }}</span>
                             </span>
                         </li>
+                        <li>
+                            <a class="dropdown-item" href="{{ route('pengguna.index') }}">
+                                <i class="bi bi-people me-2" aria-hidden="true"></i>Kelola Pengguna
+                            </a>
+                        </li>
                         <li><hr class="dropdown-divider"></li>
                         <li>
                             <form method="POST" action="{{ route('logout') }}">
