@@ -43,6 +43,8 @@ Route::middleware('auth')->group(function () {
             ->name('nphd.bendahara.store');
         Route::patch('nphd/bendahara-pengeluaran-pembantu/{bendahara}', [NphdController::class, 'updateBendahara'])
             ->name('nphd.bendahara.update');
+        Route::post('nphd/sk', [NphdController::class, 'storeDataSk'])->name('nphd.sk.store');
+        Route::patch('nphd/sk/{dataSk}', [NphdController::class, 'updateDataSk'])->name('nphd.sk.update');
         Route::patch('nphd/kode-rekening/perangkat-daerah', [KodeRekeningController::class, 'updateKodePerangkatDaerah'])
             ->name('nphd.kode-rekening.perangkat-daerah.update');
         Route::patch('nphd/kode-rekening/belanja', [KodeRekeningController::class, 'updateKodeRekeningBelanja'])

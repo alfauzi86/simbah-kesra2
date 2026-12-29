@@ -13,6 +13,10 @@
         $isAdmin = auth()->user()->isAdmin();
         $formKepalaBagian = $modeEditKepalaBagian || $kepalaBagian === null;
         $formBendahara = $isAdmin && ($modeEditBendahara || $bendahara === null);
+        $formDataSk = $isAdmin && ($modeEditDataSk || $dataSk === null);
+        $tanggalSk = $dataSk?->tanggal_sk
+            ?->locale('id')
+            ->translatedFormat('d F Y');
         $pesanPerangkatDaerah = $errors->kodePerangkatDaerah;
         $pesanRekeningBelanja = $errors->kodeRekeningBelanja;
         $formPerangkatDaerah = $isAdmin
@@ -351,6 +355,120 @@
                         </dl>
                     @else
                         <p class="nphd-empty">Belum ada data bendahara pengeluaran pembantu.</p>
+                    @endif
+                </section>
+
+                <section class="form-card nphd-card" id="data-sk" aria-labelledby="data-sk-title">
+                    <header class="form-card-head">
+                        <span class="form-step" aria-hidden="true">
+                            <i class="bi bi-file-earmark-text"></i>
+                        </span>
+                        <div>
+                            <h2 id="data-sk-title">Data SK</h2>
+                            <p>Nomor, tanggal, dan perihal surat keputusan yang digunakan untuk dokumen NPHD.</p>
+                        </div>
+                        @if ($isAdmin && $dataSk && ! $formDataSk)
+                            <a class="nphd-edit-button"
+                               href="{{ route('nphd.index', ['edit' => 'sk']) }}#data-sk">
+                                <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                Edit
+                            </a>
+                        @endif
+                    </header>
+
+                    @if ($formDataSk)
+                        @php
+                            $pesanDataSk = $errors->dataSk;
+                        @endphp
+                        <form class="proposal-form" method="POST"
+                              action="{{ $dataSk ? route('nphd.sk.update', $dataSk) : route('nphd.sk.store') }}"
+                              novalidate>
+                            @csrf
+                            @if ($dataSk)
+                                @method('PATCH')
+                            @endif
+
+                            <div class="form-grid">
+                                <div class="form-field">
+                                    <label for="data-sk-nomor" class="form-label">
+                                        Nomor SK <span class="required-mark" aria-hidden="true">*</span>
+                                    </label>
+                                    <input type="text"
+                                           class="form-control @if ($pesanDataSk->has('nomor_sk')) is-invalid @endif"
+                                           id="data-sk-nomor"
+                                           name="nomor_sk"
+                                           value="{{ $pesanDataSk->has('nomor_sk') ? old('nomor_sk') : $dataSk?->nomor_sk }}"
+                                           maxlength="100"
+                                           autocomplete="off"
+                                           required>
+                                    @if ($pesanDataSk->has('nomor_sk'))
+                                        <p class="form-error">{{ $pesanDataSk->first('nomor_sk') }}</p>
+                                    @endif
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="data-sk-tanggal" class="form-label">
+                                        Tanggal SK <span class="required-mark" aria-hidden="true">*</span>
+                                    </label>
+                                    <input type="date"
+                                           class="form-control @if ($pesanDataSk->has('tanggal_sk')) is-invalid @endif"
+                                           id="data-sk-tanggal"
+                                           name="tanggal_sk"
+                                           value="{{ $pesanDataSk->has('tanggal_sk') ? old('tanggal_sk') : $dataSk?->tanggal_sk?->format('Y-m-d') }}"
+                                           required>
+                                    @if ($pesanDataSk->has('tanggal_sk'))
+                                        <p class="form-error">{{ $pesanDataSk->first('tanggal_sk') }}</p>
+                                    @endif
+                                </div>
+
+                                <div class="form-field is-wide">
+                                    <label for="data-sk-tentang" class="form-label">
+                                        Tentang SK <span class="required-mark" aria-hidden="true">*</span>
+                                    </label>
+                                    <input type="text"
+                                           class="form-control @if ($pesanDataSk->has('tentang_sk')) is-invalid @endif"
+                                           id="data-sk-tentang"
+                                           name="tentang_sk"
+                                           value="{{ $pesanDataSk->has('tentang_sk') ? old('tentang_sk') : $dataSk?->tentang_sk }}"
+                                           maxlength="255"
+                                           autocomplete="off"
+                                           required>
+                                    @if ($pesanDataSk->has('tentang_sk'))
+                                        <p class="form-error">{{ $pesanDataSk->first('tentang_sk') }}</p>
+                                    @endif
+                                </div>
+                            </div>
+
+                            <div class="nphd-form-actions">
+                                <button type="submit" class="btn-form-primary">
+                                    <i class="bi bi-check2" aria-hidden="true"></i>
+                                    Simpan
+                                </button>
+                                @if ($dataSk)
+                                    <a class="btn-form-secondary"
+                                       href="{{ route('nphd.index') }}#data-sk">
+                                        Batal
+                                    </a>
+                                @endif
+                            </div>
+                        </form>
+                    @elseif ($dataSk)
+                        <dl class="detail-fields nphd-details">
+                            <div class="detail-field">
+                                <dt><i class="bi bi-hash" aria-hidden="true"></i> Nomor SK</dt>
+                                <dd>{{ $dataSk->nomor_sk }}</dd>
+                            </div>
+                            <div class="detail-field">
+                                <dt><i class="bi bi-calendar3" aria-hidden="true"></i> Tanggal SK</dt>
+                                <dd>{{ $tanggalSk ?? '—' }}</dd>
+                            </div>
+                            <div class="detail-field">
+                                <dt><i class="bi bi-card-text" aria-hidden="true"></i> Tentang SK</dt>
+                                <dd>{{ $dataSk->tentang_sk }}</dd>
+                            </div>
+                        </dl>
+                    @else
+                        <p class="nphd-empty">Belum ada data SK.</p>
                     @endif
                 </section>
 

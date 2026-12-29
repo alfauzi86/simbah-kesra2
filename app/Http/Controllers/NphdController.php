@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SimpanBendaharaRequest;
+use App\Http\Requests\SimpanDataSkRequest;
 use App\Http\Requests\SimpanKepalaBagianRequest;
 use App\Models\Bendahara;
+use App\Models\DataSk;
 use App\Models\KepalaBagian;
 use App\Models\KodeRekening;
 use App\Models\Pptk;
@@ -26,6 +28,8 @@ class NphdController extends Controller
         $modeEditKode = $request->query('edit');
         $bendahara = Bendahara::query()->first();
         $modeEditBendahara = $modeEditKode === 'bendahara' || $bendahara === null;
+        $dataSk = DataSk::query()->first();
+        $modeEditDataSk = $modeEditKode === 'sk' || $dataSk === null;
 
         return view('nphd.index', [
             'kepalaBagian' => $kepalaBagian,
@@ -33,6 +37,8 @@ class NphdController extends Controller
             'daftarPptk' => Pptk::query()->orderBy('nama')->orderBy('id')->get(),
             'bendahara' => $bendahara,
             'modeEditBendahara' => $modeEditBendahara,
+            'dataSk' => $dataSk,
+            'modeEditDataSk' => $modeEditDataSk,
             'kodeRekening' => $kodeRekening,
             'modeEditPerangkatDaerah' => $modeEditKode === 'perangkat-daerah',
             'modeEditRekeningBelanja' => $modeEditKode === 'belanja',
@@ -105,5 +111,40 @@ class NphdController extends Controller
             ->route('nphd.index')
             ->withFragment('bendahara')
             ->with('status', 'Data bendahara pengeluaran pembantu berhasil diperbarui.');
+    }
+
+    /**
+     * Simpan data SK.
+     */
+    public function storeDataSk(SimpanDataSkRequest $request): RedirectResponse
+    {
+        if (DataSk::query()->exists()) {
+            return redirect()
+                ->route('nphd.index')
+                ->withFragment('data-sk')
+                ->with('galat', 'Data SK sudah tersimpan. Gunakan tombol Edit untuk mengubahnya.');
+        }
+
+        DataSk::query()->create($request->validated());
+
+        return redirect()
+            ->route('nphd.index')
+            ->withFragment('data-sk')
+            ->with('status', 'Data SK berhasil disimpan.');
+    }
+
+    /**
+     * Perbarui data SK.
+     */
+    public function updateDataSk(
+        SimpanDataSkRequest $request,
+        DataSk $dataSk,
+    ): RedirectResponse {
+        $dataSk->update($request->validated());
+
+        return redirect()
+            ->route('nphd.index')
+            ->withFragment('data-sk')
+            ->with('status', 'Data SK berhasil diperbarui.');
     }
 }
