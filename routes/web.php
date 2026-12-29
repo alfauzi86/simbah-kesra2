@@ -30,13 +30,15 @@ Route::middleware('auth')->group(function () {
     Route::get('proposal', [ProposalController::class, 'index'])->name('proposal.index');
     Route::get('proposal/create', [ProposalController::class, 'create'])->name('proposal.create');
     Route::get('proposal/cek-skt', [ProposalController::class, 'cekSkt'])->name('proposal.cek-skt');
-    Route::post('proposal/import', [ProposalImportController::class, 'store'])->name('proposal.import');
-    Route::get('proposal/import/template/{format}', [ProposalImportController::class, 'template'])
-        ->whereIn('format', ['xlsx', 'csv'])
-        ->name('proposal.import.template');
-    Route::get('proposal/export/{format}', [ProposalExportController::class, 'export'])
-        ->whereIn('format', ['xlsx', 'csv'])
-        ->name('proposal.export');
+    Route::middleware('can:admin')->group(function () {
+        Route::post('proposal/import', [ProposalImportController::class, 'store'])->name('proposal.import');
+        Route::get('proposal/import/template/{format}', [ProposalImportController::class, 'template'])
+            ->whereIn('format', ['xlsx', 'csv'])
+            ->name('proposal.import.template');
+        Route::get('proposal/export/{format}', [ProposalExportController::class, 'export'])
+            ->whereIn('format', ['xlsx', 'csv'])
+            ->name('proposal.export');
+    });
     Route::post('proposal', [ProposalController::class, 'store'])->name('proposal.store');
     Route::get('proposal/{proposal}', [ProposalController::class, 'show'])
         ->where('proposal', '[a-z0-9\-]+')
@@ -49,10 +51,12 @@ Route::middleware('auth')->group(function () {
         ->where('kode', '3506[0-9]{3}')
         ->name('wilayah.desa');
 
-    Route::get('pengguna', [PenggunaController::class, 'index'])->name('pengguna.index');
-    Route::post('pengguna', [PenggunaController::class, 'store'])->name('pengguna.store');
-    Route::patch('pengguna/{user}', [PenggunaController::class, 'update'])->name('pengguna.update');
-    Route::delete('pengguna/{user}', [PenggunaController::class, 'destroy'])->name('pengguna.destroy');
+    Route::middleware('can:admin')->group(function () {
+        Route::get('pengguna', [PenggunaController::class, 'index'])->name('pengguna.index');
+        Route::post('pengguna', [PenggunaController::class, 'store'])->name('pengguna.store');
+        Route::patch('pengguna/{user}', [PenggunaController::class, 'update'])->name('pengguna.update');
+        Route::delete('pengguna/{user}', [PenggunaController::class, 'destroy'])->name('pengguna.destroy');
+    });
 
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
 });

@@ -31,6 +31,7 @@ class UserFactory extends Factory
             'username' => $username,
             'username_hash' => User::hashUsername($username),
             'password' => static::$password ??= Hash::make('password'),
+            'role' => User::ROLE_USER,
             'remember_token' => Str::random(10),
         ];
     }

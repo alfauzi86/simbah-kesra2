@@ -169,6 +169,7 @@
                                 'q' => $kataKunci !== '' ? $kataKunci : null,
                             ], fn ($nilai): bool => $nilai !== null && $nilai !== '');
                         @endphp
+                        @can('admin')
                         <div class="proposal-export" data-export>
                             <button type="button" class="proposal-export-toggle" id="tombolExport"
                                     aria-haspopup="true" aria-expanded="false" aria-controls="menuExport">
@@ -195,6 +196,7 @@
                                 </a>
                             </div>
                         </div>
+                        @endcan
                     @endif
                 </div>
             </section>

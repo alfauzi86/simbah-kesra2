@@ -18,6 +18,7 @@ class PenggunaTest extends TestCase
             'name' => 'Administrator',
             'username' => 'admin@kesra',
             'password' => 'hibah@kesra86',
+            'role' => 'admin',
         ]);
     }
 
@@ -137,6 +138,7 @@ class PenggunaTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame('Operator Hibah', $baru->name);
+        $this->assertSame(User::ROLE_USER, $baru->role);
         $this->assertTrue(Hash::check('rahasia123', $baru->password));
 
         $this->actingAs($admin)

@@ -24,6 +24,11 @@
         $indeksTahapSurvey = array_search('Survey Lokasi', $tahapProgres, true);
         $pilihanTahunDiusulkan = \App\Models\Proposal::pilihanTahunDiusulkan();
         $status = $proposal['progres'];
+        $isAdmin = auth()->user()->isAdmin();
+        $indeksStatus = array_search($status, $tahapProgres, true);
+        $progresLewatSurvey = $indeksStatus !== false
+            && $indeksTahapSurvey !== false
+            && $indeksStatus > $indeksTahapSurvey;
         $statusClassValue = $statusClass($status);
         $surveyDitolak = $proposal->surveyLokasiDitolak();
         $labelTindakLanjutSurvey = $proposal->labelTindakLanjutSurvey();
@@ -223,6 +228,17 @@
                             <p class="detail-progress-error" role="alert">{{ $message }}</p>
                         @enderror
 
+                        @unless ($isAdmin)
+                            <p class="detail-progress-info">
+                                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                                @if ($progresLewatSurvey)
+                                    Progres proposal ini sudah melewati tahap Survey Lokasi dan hanya dapat diubah oleh admin.
+                                @else
+                                    Anda dapat mengubah progres hingga tahap Survey Lokasi.
+                                @endif
+                            </p>
+                        @endunless
+
                         <div class="detail-progress-head">
                             <div class="detail-progress-badges">
                                 <span class="status-badge {{ $statusClassValue }}">{{ $status }}</span>
@@ -259,6 +275,7 @@
                                         && $indeksTahap !== false
                                         && $indeksTahap > $indeksTahapSurvey;
                                     $terkunci = $surveyDitolak && $setelahSurvey;
+                                    $khususAdmin = ! $isAdmin && ($setelahSurvey || $progresLewatSurvey);
                                     $selesai = $proposal['persen'] >= \App\Models\Proposal::PROGRES[$tahap];
                                     $aktif = $tahap === $status;
                                     $tanggalTahap = $proposal->tanggalProgres($tahap);
@@ -304,7 +321,7 @@
                                             @endif
                                         </span>
                                     </span>
-                                    @if ($aktif && $tahap === 'Survey Lokasi')
+                                    @if ($aktif && $tahap === 'Survey Lokasi' && ! $khususAdmin)
                                         <button type="button" class="progress-step-action"
                                                 aria-label="Ubah tindak lanjut survey lokasi"
                                                 data-pilih-progres
@@ -317,7 +334,7 @@
                                                 data-tahun-diusulkan="">
                                             Ubah Tindak Lanjut
                                         </button>
-                                    @elseif ($aktif && $tahap === 'Diusulkan')
+                                    @elseif ($aktif && $tahap === 'Diusulkan' && ! $khususAdmin)
                                         <button type="button" class="progress-step-action"
                                                 aria-label="Ubah tahun penempatan proposal"
                                                 data-pilih-progres
@@ -336,6 +353,11 @@
                                                     aria-label="Progres ke tahap {{ $tahap }} terkunci karena survey lokasi ditolak"
                                                     aria-describedby="progressLockNote">
                                                 Terkunci
+                                            </button>
+                                        @elseif ($khususAdmin)
+                                            <button type="button" class="progress-step-action" disabled
+                                                    aria-label="Progres ke tahap {{ $tahap }} hanya dapat diubah oleh admin">
+                                                Khusus admin
                                             </button>
                                         @else
                                             <button type="button" class="progress-step-action"

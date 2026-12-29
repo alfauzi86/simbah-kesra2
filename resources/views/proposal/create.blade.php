@@ -41,11 +41,13 @@
                     </p>
                 </div>
                 <div class="form-head-actions">
-                    <button type="button" class="btn-input-massal" id="bukaImportMassal"
-                            aria-haspopup="dialog" aria-controls="importModal">
-                        <i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i>
-                        Input Massal
-                    </button>
+                    @can('admin')
+                        <button type="button" class="btn-input-massal" id="bukaImportMassal"
+                                aria-haspopup="dialog" aria-controls="importModal">
+                            <i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i>
+                            Input Massal
+                        </button>
+                    @endcan
                     <a class="back-link" href="{{ route('proposal.index') }}">
                         <i class="bi bi-arrow-left" aria-hidden="true"></i>
                         Kembali ke Data Proposal
@@ -53,6 +55,7 @@
                 </div>
             </header>
 
+            @can('admin')
             <div class="import-modal" id="importModal" @if (! $importTerbuka) hidden @endif>
                 <div class="import-backdrop" data-tutup-import></div>
                 <div class="import-dialog" role="dialog" aria-modal="true"
@@ -184,6 +187,7 @@
                     </form>
                 </div>
             </div>
+            @endcan
 
             @if ($errors->any() && old('_form') !== 'import')
                 <div class="form-alert is-error" role="alert">

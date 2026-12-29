@@ -33,6 +33,7 @@ class PenggunaController extends Controller
             'name' => $data['name'],
             'username' => $data['username'],
             'password' => $data['password'],
+            'role' => User::ROLE_USER,
         ]);
 
         return redirect()

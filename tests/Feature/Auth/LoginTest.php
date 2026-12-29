@@ -17,6 +17,7 @@ class LoginTest extends TestCase
             'name' => 'Administrator',
             'username' => 'admin@kesra',
             'password' => 'hibah@kesra86',
+            'role' => 'admin',
         ]);
     }
 
@@ -52,6 +53,7 @@ class LoginTest extends TestCase
         $response = $this->post('/login', [
             'username' => 'admin@kesra',
             'password' => 'hibah@kesra86',
+            'role' => 'admin',
         ]);
 
         $response->assertRedirect('/dashboard');
@@ -96,6 +98,7 @@ class LoginTest extends TestCase
         $response = $this->post('/login', [
             'username' => 'admin@kesra',
             'password' => 'hibah@kesra86',
+            'role' => 'admin',
         ]);
 
         $response->assertSessionHasErrors('username');

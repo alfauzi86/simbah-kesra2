@@ -17,6 +17,7 @@ class WilayahTest extends TestCase
             'name' => 'Administrator',
             'username' => 'admin@kesra',
             'password' => 'hibah@kesra86',
+            'role' => 'admin',
         ]);
     }
 

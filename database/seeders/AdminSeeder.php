@@ -24,6 +24,7 @@ class AdminSeeder extends Seeder
                 'name' => (string) config('kesra.admin.name'),
                 'username' => $username,
                 'password' => $password,
+                'role' => User::ROLE_ADMIN,
             ],
         );
     }

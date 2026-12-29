@@ -184,6 +184,35 @@ class ProposalController extends Controller
         $wajibNilaiRealisasi = $perluNilaiRealisasi
             && ($tahapDipilih === 'Diusulkan' || ($nilaiRealisasiKosong && $proposal->nilai_realisasi === null));
 
+        $urutanTahap = array_keys(Proposal::PROGRES);
+        $indeksSurvey = array_search('Survey Lokasi', $urutanTahap, true);
+        $indeksTahapDipilih = array_search($tahapDipilih, $urutanTahap, true);
+
+        // Pengguna non-admin hanya boleh mengelola progres sampai Survey Lokasi.
+        if (! $request->user()?->isAdmin()) {
+            $indeksTahapSaatIni = array_search($proposal->progres, $urutanTahap, true);
+
+            if (
+                $indeksTahapSaatIni !== false
+                && $indeksSurvey !== false
+                && $indeksTahapSaatIni > $indeksSurvey
+            ) {
+                throw ValidationException::withMessages([
+                    'progres' => 'Progres proposal yang sudah melewati Survey Lokasi hanya dapat diubah oleh admin.',
+                ]);
+            }
+
+            if (
+                $indeksTahapDipilih !== false
+                && $indeksSurvey !== false
+                && $indeksTahapDipilih > $indeksSurvey
+            ) {
+                throw ValidationException::withMessages([
+                    'progres' => 'Anda hanya dapat mengubah progres hingga tahap Survey Lokasi.',
+                ]);
+            }
+        }
+
         $request->merge([
             'nilai_realisasi' => $nilaiRealisasiKosong ? null : (int) $nilaiRealisasi,
             'tindak_lanjut_survey' => $tindakLanjutSurvey !== '' ? $tindakLanjutSurvey : null,
@@ -250,11 +279,9 @@ class ProposalController extends Controller
             'tahun_diusulkan' => 'tahun penempatan',
         ]);
 
-        $urutanTahap = array_keys(Proposal::PROGRES);
         $indeksTahapBaru = array_search($data['progres'], $urutanTahap, true);
         $indeksTahapLama = array_search($proposal->progres, $urutanTahap, true);
         $indeksMulaiNilai = array_search('Diusulkan', $urutanTahap, true);
-        $indeksSurvey = array_search('Survey Lokasi', $urutanTahap, true);
 
         if (
             $proposal->surveyLokasiDitolak()
