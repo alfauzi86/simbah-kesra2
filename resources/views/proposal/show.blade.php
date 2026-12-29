@@ -360,18 +360,29 @@
                                                 Khusus admin
                                             </button>
                                         @else
-                                            <button type="button" class="progress-step-action"
-                                                    aria-label="Ubah progres ke tahap {{ $tahap }}"
-                                                    data-pilih-progres
-                                                    data-progres="{{ $tahap }}"
-                                                    data-tanggal="{{ $tanggalTahap?->format('Y-m-d') ?? now()->toDateString() }}"
-                                                    data-nomor="{{ $nomorTahap ?? '' }}"
-                                                    data-nilai="{{ $nilaiRealisasiEfektif }}"
-                                                    data-tindak-lanjut=""
-                                                    data-alasan=""
-                                                    data-tahun-diusulkan="{{ $tahap === 'Diusulkan' ? ($proposal->tahun_diusulkan ?? '') : '' }}">
-                                                Pilih
-                                            </button>
+                                            <div class="progress-step-actions">
+                                                <button type="button" class="progress-step-action"
+                                                        aria-label="Ubah progres ke tahap {{ $tahap }}"
+                                                        data-pilih-progres
+                                                        data-progres="{{ $tahap }}"
+                                                        data-tanggal="{{ $tanggalTahap?->format('Y-m-d') ?? now()->toDateString() }}"
+                                                        data-nomor="{{ $nomorTahap ?? '' }}"
+                                                        data-nilai="{{ $nilaiRealisasiEfektif }}"
+                                                        data-tindak-lanjut=""
+                                                        data-alasan=""
+                                                        data-tahun-diusulkan="{{ $tahap === 'Diusulkan' ? ($proposal->tahun_diusulkan ?? '') : '' }}">
+                                                    Pilih
+                                                </button>
+                                                @if ($tahap === 'NPHD')
+                                                    <button type="button" class="progress-step-action is-primary"
+                                                            aria-label="Buat NPHD"
+                                                            aria-haspopup="dialog"
+                                                            aria-controls="nphdModal"
+                                                            data-buat-nphd>
+                                                        Buat NPHD
+                                                    </button>
+                                                @endif
+                                            </div>
                                         @endif
                                     @endif
                                 </li>
@@ -537,6 +548,25 @@
                     <button type="submit" class="progress-dialog-submit">OK</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <div class="progress-modal" id="nphdModal" hidden>
+        <div class="progress-backdrop" data-tutup-nphd></div>
+        <div class="progress-dialog nphd-dialog" role="dialog" aria-modal="true"
+             aria-labelledby="nphdModalTitle" tabindex="-1">
+            <header class="progress-dialog-head">
+                <span class="progress-dialog-icon" aria-hidden="true">
+                    <i class="bi bi-file-earmark-plus"></i>
+                </span>
+                <div>
+                    <h2 id="nphdModalTitle">Buat NPHD</h2>
+                </div>
+                <button type="button" class="progress-dialog-close" data-tutup-nphd aria-label="Tutup dialog">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+            </header>
+            <div class="nphd-dialog-body" id="nphdModalBody"></div>
         </div>
     </div>
 
@@ -747,6 +777,51 @@
                 } else if (!modal.hidden) {
                     tanggalInput.focus();
                 }
+            })();
+
+            (function () {
+                const modal = document.getElementById('nphdModal');
+
+                if (!modal) {
+                    return;
+                }
+
+                const dialog = modal.querySelector('.progress-dialog');
+                const tombolBuka = document.querySelectorAll('[data-buat-nphd]');
+                let pemicu = null;
+
+                function bukaDialog(tombol) {
+                    pemicu = tombol;
+                    modal.hidden = false;
+                    document.body.classList.add('progress-terbuka');
+                    dialog.focus();
+                }
+
+                function tutupDialog() {
+                    modal.hidden = true;
+                    document.body.classList.remove('progress-terbuka');
+
+                    if (pemicu) {
+                        pemicu.focus();
+                        pemicu = null;
+                    }
+                }
+
+                tombolBuka.forEach(function (tombol) {
+                    tombol.addEventListener('click', function () {
+                        bukaDialog(tombol);
+                    });
+                });
+
+                modal.querySelectorAll('[data-tutup-nphd]').forEach(function (tombol) {
+                    tombol.addEventListener('click', tutupDialog);
+                });
+
+                document.addEventListener('keydown', function (event) {
+                    if (event.key === 'Escape' && !modal.hidden) {
+                        tutupDialog();
+                    }
+                });
             })();
         </script>
     @endpush

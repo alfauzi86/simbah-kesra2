@@ -1125,16 +1125,38 @@ class ProposalTest extends TestCase
             ->assertSee('name="alasan_survey_ditolak"', false)
             ->assertSee('aria-label="Ubah progres ke tahap Survey Lokasi"', false)
             ->assertSee('aria-label="Ubah progres ke tahap SP2D"', false)
+            ->assertSee('id="nphdModal"', false)
             ->assertSeeInOrder([
                 'class="progress-step-action"',
                 'aria-label="Ubah progres ke tahap Survey Lokasi"',
                 'data-progres="Survey Lokasi"',
                 'Pilih',
             ], false)
+            ->assertSeeInOrder([
+                'data-progres="NPHD"',
+                'Pilih',
+                'aria-label="Buat NPHD"',
+                'aria-controls="nphdModal"',
+                'Buat NPHD',
+            ], false)
             ->assertDontSee('aria-label="Ubah progres ke tahap Verifikasi Berkas"', false)
             ->assertDontSee('progress-step-button', false);
 
         $this->assertSame(7, substr_count($response->getContent(), 'class="progress-step-action"'));
+    }
+
+    public function test_create_nphd_button_is_hidden_when_nphd_is_the_active_stage(): void
+    {
+        $admin = $this->createAdmin();
+        $proposal = $this->proposal('PRP-001/KESRA/2026');
+        $proposal->update(['progres' => 'NPHD']);
+
+        $this->actingAs($admin)
+            ->get(route('proposal.show', $proposal))
+            ->assertOk()
+            ->assertSee('aria-current="step"', false)
+            ->assertDontSee('aria-label="Buat NPHD"', false)
+            ->assertDontSee('aria-controls="nphdModal"', false);
     }
 
     public function test_admin_can_save_progress_date_and_document_number(): void

@@ -1756,6 +1756,15 @@
     font-weight: 600;
 }
 
+.progress-step-actions {
+    display: inline-flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.35rem;
+}
+
 .progress-step-action {
     display: inline-flex;
     align-items: center;
@@ -1795,6 +1804,18 @@
     border-color: #dbe4ee;
     background: #f5f8fb;
     color: #829ab1;
+}
+
+.progress-step-action.is-primary {
+    border-color: var(--kesra-blue);
+    background: var(--kesra-blue);
+    color: #fff;
+}
+
+.progress-step-action.is-primary:hover {
+    border-color: var(--kesra-navy);
+    background: var(--kesra-navy);
+    color: #fff;
 }
 
 .detail-progress-error {
@@ -1868,6 +1889,15 @@ body.progress-terbuka {
     background: #fff;
     box-shadow: 0 30px 70px -28px rgba(11, 35, 56, 0.65);
     outline: none;
+}
+
+.nphd-dialog {
+    width: min(100%, 30rem);
+}
+
+.nphd-dialog-body {
+    min-height: 10rem;
+    padding: 1.15rem 1.2rem;
 }
 
 .progress-dialog-head {

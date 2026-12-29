@@ -236,7 +236,8 @@ class HakAksesTest extends TestCase
             ->assertOk()
             ->assertSee('Anda dapat mengubah progres hingga tahap Survey Lokasi.')
             ->assertSee('aria-label="Progres ke tahap Diusulkan hanya dapat diubah oleh admin"', false)
-            ->assertDontSee('aria-label="Ubah progres ke tahap Diusulkan"', false);
+            ->assertDontSee('aria-label="Ubah progres ke tahap Diusulkan"', false)
+            ->assertDontSee('aria-label="Buat NPHD"', false);
     }
 
     public function test_non_admin_progress_ui_is_locked_when_proposal_already_past_survey(): void
