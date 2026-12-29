@@ -12,6 +12,7 @@
     @php
         $isAdmin = auth()->user()->isAdmin();
         $formKepalaBagian = $modeEditKepalaBagian || $kepalaBagian === null;
+        $formBendahara = $isAdmin && ($modeEditBendahara || $bendahara === null);
         $pesanPerangkatDaerah = $errors->kodePerangkatDaerah;
         $pesanRekeningBelanja = $errors->kodeRekeningBelanja;
         $formPerangkatDaerah = $isAdmin
@@ -87,7 +88,7 @@
                                            class="form-control @error('nama') is-invalid @enderror"
                                            id="kepala-nama"
                                            name="nama"
-                                           value="{{ old('nama', $kepalaBagian?->nama) }}"
+                                           value="{{ $errors->default->has('nama') ? old('nama') : $kepalaBagian?->nama }}"
                                            maxlength="150"
                                            autocomplete="off"
                                            required>
@@ -104,7 +105,7 @@
                                            class="form-control @error('nip') is-invalid @enderror"
                                            id="kepala-nip"
                                            name="nip"
-                                           value="{{ old('nip', $kepalaBagian?->nip) }}"
+                                           value="{{ $errors->default->has('nip') ? old('nip') : $kepalaBagian?->nip }}"
                                            maxlength="30"
                                            autocomplete="off"
                                            required>
@@ -121,7 +122,7 @@
                                            class="form-control @error('golongan_pangkat') is-invalid @enderror"
                                            id="kepala-golongan-pangkat"
                                            name="golongan_pangkat"
-                                           value="{{ old('golongan_pangkat', $kepalaBagian?->golongan_pangkat) }}"
+                                           value="{{ $errors->default->has('golongan_pangkat') ? old('golongan_pangkat') : $kepalaBagian?->golongan_pangkat }}"
                                            maxlength="100"
                                            autocomplete="off"
                                            required>
@@ -138,7 +139,7 @@
                                            class="form-control @error('jabatan') is-invalid @enderror"
                                            id="kepala-jabatan"
                                            name="jabatan"
-                                           value="{{ old('jabatan', $kepalaBagian?->jabatan) }}"
+                                           value="{{ $errors->default->has('jabatan') ? old('jabatan') : $kepalaBagian?->jabatan }}"
                                            maxlength="150"
                                            autocomplete="off"
                                            required>
@@ -255,6 +256,101 @@
                                 </tbody>
                             </table>
                         </div>
+                    @endif
+                </section>
+
+                <section class="form-card nphd-card" id="bendahara" aria-labelledby="bendahara-title">
+                    <header class="form-card-head">
+                        <span class="form-step" aria-hidden="true">
+                            <i class="bi bi-cash-coin"></i>
+                        </span>
+                        <div>
+                            <h2 id="bendahara-title">Bendahara Pengeluaran Pembantu</h2>
+                            <p>Data bendahara pengeluaran pembantu yang digunakan untuk dokumen NPHD.</p>
+                        </div>
+                        @if ($isAdmin && $bendahara && ! $formBendahara)
+                            <a class="nphd-edit-button"
+                               href="{{ route('nphd.index', ['edit' => 'bendahara']) }}#bendahara">
+                                <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                Edit
+                            </a>
+                        @endif
+                    </header>
+
+                    @if ($formBendahara)
+                        @php
+                            $pesanBendahara = $errors->bendahara;
+                        @endphp
+                        <form class="proposal-form" method="POST"
+                              action="{{ $bendahara ? route('nphd.bendahara.update', $bendahara) : route('nphd.bendahara.store') }}"
+                              novalidate>
+                            @csrf
+                            @if ($bendahara)
+                                @method('PATCH')
+                            @endif
+
+                            <div class="form-grid">
+                                <div class="form-field">
+                                    <label for="bendahara-nama" class="form-label">
+                                        Nama <span class="required-mark" aria-hidden="true">*</span>
+                                    </label>
+                                    <input type="text"
+                                           class="form-control @if ($pesanBendahara->has('nama')) is-invalid @endif"
+                                           id="bendahara-nama"
+                                           name="nama"
+                                           value="{{ $pesanBendahara->has('nama') ? old('nama') : $bendahara?->nama }}"
+                                           maxlength="150"
+                                           autocomplete="off"
+                                           required>
+                                    @if ($pesanBendahara->has('nama'))
+                                        <p class="form-error">{{ $pesanBendahara->first('nama') }}</p>
+                                    @endif
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="bendahara-nip" class="form-label">
+                                        NIP <span class="required-mark" aria-hidden="true">*</span>
+                                    </label>
+                                    <input type="text"
+                                           class="form-control @if ($pesanBendahara->has('nip')) is-invalid @endif"
+                                           id="bendahara-nip"
+                                           name="nip"
+                                           value="{{ $pesanBendahara->has('nip') ? old('nip') : $bendahara?->nip }}"
+                                           maxlength="30"
+                                           autocomplete="off"
+                                           required>
+                                    @if ($pesanBendahara->has('nip'))
+                                        <p class="form-error">{{ $pesanBendahara->first('nip') }}</p>
+                                    @endif
+                                </div>
+                            </div>
+
+                            <div class="nphd-form-actions">
+                                <button type="submit" class="btn-form-primary">
+                                    <i class="bi bi-check2" aria-hidden="true"></i>
+                                    Simpan
+                                </button>
+                                @if ($bendahara)
+                                    <a class="btn-form-secondary"
+                                       href="{{ route('nphd.index') }}#bendahara">
+                                        Batal
+                                    </a>
+                                @endif
+                            </div>
+                        </form>
+                    @elseif ($bendahara)
+                        <dl class="detail-fields nphd-details">
+                            <div class="detail-field">
+                                <dt><i class="bi bi-person" aria-hidden="true"></i> Nama</dt>
+                                <dd>{{ $bendahara->nama }}</dd>
+                            </div>
+                            <div class="detail-field">
+                                <dt><i class="bi bi-person-vcard" aria-hidden="true"></i> NIP</dt>
+                                <dd>{{ $bendahara->nip }}</dd>
+                            </div>
+                        </dl>
+                    @else
+                        <p class="nphd-empty">Belum ada data bendahara pengeluaran pembantu.</p>
                     @endif
                 </section>
 
