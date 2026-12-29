@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -256,6 +257,38 @@ class Proposal extends Model
     public function lembaga(): BelongsTo
     {
         return $this->belongsTo(Lembaga::class, 'nomor_skt_ijop', 'nomor_skt_ijop');
+    }
+
+    /**
+     * Riwayat perubahan progres proposal, terbaru lebih dulu.
+     *
+     * @return HasMany<RiwayatProgres, $this>
+     */
+    public function riwayatProgres(): HasMany
+    {
+        return $this->hasMany(RiwayatProgres::class)->latest('created_at')->latest('id');
+    }
+
+    /**
+     * Catat satu kejadian progres beserta pengguna yang melakukannya.
+     */
+    public function catatRiwayatProgres(
+        string $tahap,
+        Carbon|string|null $tanggal = null,
+        ?string $tahapSebelumnya = null,
+        ?User $pengguna = null,
+    ): RiwayatProgres {
+        $pengguna ??= auth()->user();
+
+        return $this->riwayatProgres()->create([
+            'user_id' => $pengguna?->getKey(),
+            'nama_pengguna' => $pengguna?->name ?? 'Sistem',
+            'tahap' => $tahap,
+            'tahap_sebelumnya' => $tahapSebelumnya,
+            'tanggal' => $tanggal === null
+                ? now()->toDateString()
+                : Carbon::parse($tanggal)->toDateString(),
+        ]);
     }
 
     /**

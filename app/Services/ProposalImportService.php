@@ -233,7 +233,7 @@ class ProposalImportService
             }
 
             foreach ($daftar as $data) {
-                Proposal::query()->create([
+                $proposal = Proposal::query()->create([
                     'nomor_skt_ijop' => $data['nomor_skt_ijop'],
                     'nomor_proposal' => $data['nomor_proposal'],
                     'tanggal_proposal' => $data['tanggal_proposal'],
@@ -252,6 +252,13 @@ class ProposalImportService
                     'nomor_sp2d' => $data['nomor_sp2d'],
                     'progres' => 'Berkas Masuk',
                 ]);
+
+                $proposal->catatRiwayatProgres(
+                    'Berkas Masuk',
+                    $data['tanggal_masuk'] ?? null,
+                    null,
+                    auth()->user(),
+                );
             }
         });
 

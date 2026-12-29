@@ -1733,6 +1733,18 @@
     font-size: 0.72rem;
 }
 
+.progress-step-pengguna {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: #486581;
+    font-weight: 600;
+}
+
+.progress-step-pengguna i {
+    font-size: 0.72rem;
+}
+
 .progress-step-nomor {
     color: #486581;
 }
@@ -1847,6 +1859,102 @@
     margin-top: 0.1rem;
     color: var(--kesra-blue);
     font-size: 0.9rem;
+}
+
+.progress-history {
+    margin: 1rem 1.15rem 1.15rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid #e3ebf3;
+}
+
+.progress-history-title {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0 0 0.6rem;
+    color: var(--kesra-navy);
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.progress-history-title i {
+    color: var(--kesra-blue);
+    font-size: 0.9rem;
+}
+
+.progress-history-empty {
+    margin: 0;
+    padding: 0.55rem 0.7rem;
+    border: 1px dashed #dbe4ee;
+    border-radius: 0.55rem;
+    background: #f8fafc;
+    color: #627d98;
+    font-size: 0.75rem;
+}
+
+.progress-history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.progress-history-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.55rem 0.65rem;
+    border: 1px solid #e3ebf3;
+    border-radius: 0.6rem;
+    background: #f8fafd;
+}
+
+.progress-history-icon {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background: #e8f1fb;
+    color: var(--kesra-blue);
+    font-size: 0.75rem;
+}
+
+.progress-history-copy {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 0.12rem;
+    min-width: 0;
+}
+
+.progress-history-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.15rem 0.5rem;
+    color: var(--kesra-navy);
+    font-size: 0.78rem;
+}
+
+.progress-history-date {
+    color: #627d98;
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+.progress-history-note {
+    color: #486581;
+    font-size: 0.72rem;
+    line-height: 1.45;
+}
+
+.progress-history-note strong {
+    color: var(--kesra-navy);
 }
 
 /* Dialog progres ------------------------------------------ */

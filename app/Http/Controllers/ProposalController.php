@@ -85,7 +85,7 @@ class ProposalController extends Controller
         $data = $request->validated();
         $nomorSkt = Lembaga::normalisasiNomor((string) $data['nomor_skt_ijop']);
 
-        $proposal = DB::transaction(function () use ($data, $nomorSkt): Proposal {
+        $proposal = DB::transaction(function () use ($data, $nomorSkt, $request): Proposal {
             $lembaga = Lembaga::query()->find($nomorSkt);
 
             if ($lembaga === null) {
@@ -95,7 +95,7 @@ class ProposalController extends Controller
                 ]);
             }
 
-            return Proposal::query()->create([
+            $proposal = Proposal::query()->create([
                 'nomor_skt_ijop' => $lembaga->nomor_skt_ijop,
                 'nomor_proposal' => $data['nomor_proposal'],
                 'tanggal_proposal' => $data['tanggal_proposal'],
@@ -107,6 +107,15 @@ class ProposalController extends Controller
                 'penerima' => $data['penerima'] ?? null,
                 'progres' => 'Berkas Masuk',
             ]);
+
+            $proposal->catatRiwayatProgres(
+                'Berkas Masuk',
+                $data['tanggal_masuk'] ?? null,
+                null,
+                $request->user(),
+            );
+
+            return $proposal;
         });
 
         return redirect()
@@ -154,6 +163,8 @@ class ProposalController extends Controller
      */
     public function show(Proposal $proposal): View
     {
+        $proposal->load('riwayatProgres');
+
         return view('proposal.show', [
             'proposal' => $proposal,
             'tanggal' => now()->locale('id')->translatedFormat('d F Y'),
@@ -362,7 +373,18 @@ class ProposalController extends Controller
             }
         }
 
-        $proposal->update($perubahan);
+        $tahapSebelumnya = $proposal->progres;
+
+        DB::transaction(function () use ($proposal, $perubahan, $data, $tahapSebelumnya, $request): void {
+            $proposal->update($perubahan);
+
+            $proposal->catatRiwayatProgres(
+                $data['progres'],
+                $data['tanggal'],
+                $tahapSebelumnya,
+                $request->user(),
+            );
+        });
 
         $status = $proposal->surveyLokasiDitolak()
             ? "Progres proposal {$proposal->nama_lembaga} diubah menjadi Survey Lokasi dengan tindak lanjut Ditolak."

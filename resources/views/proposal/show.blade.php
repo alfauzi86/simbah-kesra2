@@ -37,6 +37,8 @@
         $tahapSudahDiusulkan = \App\Models\Proposal::memerlukanNilaiRealisasi($status);
         $nilaiModalLama = preg_replace('/\D+/', '', (string) old('nilai_realisasi', ''));
         $nilaiModalTampil = $nilaiModalLama === '' ? '' : number_format((int) $nilaiModalLama, 0, ',', '.');
+        $riwayatProgres = $proposal->riwayatProgres;
+        $riwayatTerbaruTahap = $riwayatProgres->groupBy('tahap')->map->first();
 
         $nomorRekening = $proposal['nomor_rekening_bank_jatim'];
         $rekeningTampil = $nomorRekening
@@ -278,6 +280,9 @@
                                     $khususAdmin = ! $isAdmin && ($setelahSurvey || $progresLewatSurvey);
                                     $selesai = $proposal['persen'] >= \App\Models\Proposal::PROGRES[$tahap];
                                     $aktif = $tahap === $status;
+                                    $pembuatTahap = ($selesai || $aktif)
+                                        ? $riwayatTerbaruTahap->get($tahap)?->nama_pengguna
+                                        : null;
                                     $tanggalTahap = $proposal->tanggalProgres($tahap);
                                     $nomorTahap = $proposal->nomorProgres($tahap);
                                     $tindakLanjutTahap = $tahap === 'Survey Lokasi'
@@ -295,12 +300,18 @@
                                         </span>
                                         <span class="progress-step-copy">
                                             <span class="progress-step-label">{{ $tahap }}</span>
-                                            @if ($tanggalTahap || $nomorTahap || $tindakLanjutTahap || $tahunDiusulkanTahap || ($tahap === 'Diusulkan' && $tahapSudahDiusulkan))
+                                            @if ($tanggalTahap || $nomorTahap || $tindakLanjutTahap || $tahunDiusulkanTahap || ($tahap === 'Diusulkan' && $tahapSudahDiusulkan) || $pembuatTahap)
                                                 <span class="progress-step-meta">
                                                     @if ($tanggalTahap)
                                                         <span class="progress-step-date">
                                                             <i class="bi bi-calendar-event" aria-hidden="true"></i>
                                                             {{ $tanggalPanjang($tanggalTahap) }}
+                                                        </span>
+                                                    @endif
+                                                    @if ($pembuatTahap)
+                                                        <span class="progress-step-pengguna">
+                                                            <i class="bi bi-person" aria-hidden="true"></i>
+                                                            Oleh: {{ $pembuatTahap }}
                                                         </span>
                                                     @endif
                                                     @if ($nomorTahap)
@@ -388,6 +399,36 @@
                                 </li>
                             @endforeach
                         </ol>
+
+                        <div class="progress-history" aria-labelledby="riwayat-progres-title">
+                            <h3 class="progress-history-title" id="riwayat-progres-title">
+                                <i class="bi bi-clock-history" aria-hidden="true"></i>
+                                Riwayat Progres
+                            </h3>
+
+                            @if ($riwayatProgres->isEmpty())
+                                <p class="progress-history-empty">Belum ada riwayat progres.</p>
+                            @else
+                                <ol class="progress-history-list">
+                                    @foreach ($riwayatProgres as $riwayat)
+                                        <li class="progress-history-item">
+                                            <span class="progress-history-icon" aria-hidden="true">
+                                                <i class="bi bi-person-check"></i>
+                                            </span>
+                                            <span class="progress-history-copy">
+                                                <span class="progress-history-head">
+                                                    <strong>{{ $riwayat->tahap }}</strong>
+                                                    <span class="progress-history-date">{{ $tanggalPanjang($riwayat->tanggal) }}</span>
+                                                </span>
+                                                <span class="progress-history-note">
+                                                    Keterangan: {{ $riwayat->tahap_sebelumnya ? 'Diubah dari '.$riwayat->tahap_sebelumnya : 'Dibuat' }} oleh <strong>{{ $riwayat->nama_pengguna }}</strong>
+                                                </span>
+                                            </span>
+                                        </li>
+                                    @endforeach
+                                </ol>
+                            @endif
+                        </div>
                     </section>
                 </aside>
             </div>
