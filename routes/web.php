@@ -5,6 +5,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LembagaController;
 use App\Http\Controllers\NphdController;
 use App\Http\Controllers\PenggunaController;
+use App\Http\Controllers\PptkController;
 use App\Http\Controllers\ProposalController;
 use App\Http\Controllers\ProposalExportController;
 use App\Http\Controllers\ProposalImportController;
@@ -29,6 +30,15 @@ Route::middleware('auth')->group(function () {
         ->name('lembaga.show');
 
     Route::get('nphd', [NphdController::class, 'index'])->name('nphd.index');
+    Route::middleware('can:admin')->group(function () {
+        Route::post('nphd/kepala-bagian', [NphdController::class, 'storeKepalaBagian'])
+            ->name('nphd.kepala-bagian.store');
+        Route::patch('nphd/kepala-bagian/{kepalaBagian}', [NphdController::class, 'updateKepalaBagian'])
+            ->name('nphd.kepala-bagian.update');
+        Route::post('nphd/pptk', [PptkController::class, 'store'])->name('nphd.pptk.store');
+        Route::patch('nphd/pptk/{pptk}', [PptkController::class, 'update'])->name('nphd.pptk.update');
+        Route::delete('nphd/pptk/{pptk}', [PptkController::class, 'destroy'])->name('nphd.pptk.destroy');
+    });
 
     Route::get('proposal', [ProposalController::class, 'index'])->name('proposal.index');
     Route::get('proposal/create', [ProposalController::class, 'create'])->name('proposal.create');
