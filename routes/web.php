@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LembagaController;
+use App\Http\Controllers\NphdController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\ProposalController;
 use App\Http\Controllers\ProposalExportController;
@@ -26,6 +27,8 @@ Route::middleware('auth')->group(function () {
     Route::get('lembaga/{lembaga}', [LembagaController::class, 'show'])
         ->where('lembaga', '[a-z0-9\-]+')
         ->name('lembaga.show');
+
+    Route::get('nphd', [NphdController::class, 'index'])->name('nphd.index');
 
     Route::get('proposal', [ProposalController::class, 'index'])->name('proposal.index');
     Route::get('proposal/create', [ProposalController::class, 'create'])->name('proposal.create');

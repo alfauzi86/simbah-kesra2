@@ -46,10 +46,12 @@ class NavigationTest extends TestCase
             ->assertSee('Dasbor')
             ->assertSee('Data Proposal')
             ->assertSee('Data Lembaga')
+            ->assertSee('Master NPHD')
             ->assertSee('Input Proposal')
             ->assertSee('aria-label="Navigasi utama"', false)
             ->assertSee('href="'.route('proposal.index').'"', false)
             ->assertSee('href="'.route('lembaga.index').'"', false)
+            ->assertSee('href="'.route('nphd.index').'"', false)
             ->assertSee('href="'.route('proposal.create').'"', false)
             ->assertSee('id="main-content"', false);
     }
@@ -108,6 +110,22 @@ class NavigationTest extends TestCase
 
         $this->assertMatchesRegularExpression(
             '/class="nav-link app-nav-link is-active"\s+href="[^"]*\/lembaga"\s+aria-current="page"/',
+            $navbar,
+        );
+        $this->assertSame(1, substr_count($navbar, 'aria-current="page"'));
+    }
+
+    public function test_master_nphd_link_is_marked_as_active(): void
+    {
+        $navbar = $this->navbarHtml(
+            $this->actingAs($this->createAdmin())
+                ->get('/nphd')
+                ->assertOk()
+                ->getContent(),
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/class="nav-link app-nav-link is-active"\s+href="[^"]*\/nphd"\s+aria-current="page"/',
             $navbar,
         );
         $this->assertSame(1, substr_count($navbar, 'aria-current="page"'));

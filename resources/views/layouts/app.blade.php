@@ -64,6 +64,14 @@
                         </a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link app-nav-link {{ request()->routeIs('nphd.*') ? 'is-active' : '' }}"
+                           href="{{ route('nphd.index') }}"
+                           @if (request()->routeIs('nphd.*')) aria-current="page" @endif>
+                            <i class="bi bi-file-earmark-check" aria-hidden="true"></i>
+                            <span>Master NPHD</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link app-nav-link {{ request()->routeIs('proposal.create') ? 'is-active' : '' }}"
                            href="{{ route('proposal.create') }}"
                            @if (request()->routeIs('proposal.create')) aria-current="page" @endif>
