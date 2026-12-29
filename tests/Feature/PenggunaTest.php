@@ -321,6 +321,27 @@ class PenggunaTest extends TestCase
             ->assertSee('Username tidak dapat dibaca');
     }
 
+    public function test_pages_stay_accessible_when_logged_in_username_cannot_be_decrypted(): void
+    {
+        $admin = $this->createAdmin();
+
+        DB::table('users')
+            ->where('id', $admin->id)
+            ->update(['username' => 'bukan-ciphertext-yang-valid']);
+
+        $admin->refresh();
+
+        $this->actingAs($admin)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Administrator');
+
+        $this->actingAs($admin)
+            ->get(route('pengguna.index'))
+            ->assertOk()
+            ->assertSee('Username lama tidak dapat dibaca');
+    }
+
     public function test_admin_can_delete_other_pengguna(): void
     {
         $admin = $this->createAdmin();

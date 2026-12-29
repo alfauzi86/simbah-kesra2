@@ -18,13 +18,7 @@
 
         // Username tersimpan terenkripsi. Jika kunci enkripsi berubah atau data
         // lama rusak, tampilkan kosong alih-alih membuat seluruh halaman gagal.
-        $usernameAman = function (\App\Models\User $pengguna): string {
-            try {
-                return (string) $pengguna->username;
-            } catch (\Illuminate\Contracts\Encryption\DecryptException) {
-                return '';
-            }
-        };
+        $usernameAman = fn (\App\Models\User $pengguna): string => $pengguna->usernameTerbaca();
 
         $usernameAktif = $usernameAman($penggunaAktif);
     @endphp

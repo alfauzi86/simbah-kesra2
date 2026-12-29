@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -27,6 +28,19 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;
+    }
+
+    /**
+     * Username yang aman ditampilkan meskipun data terenkripsi tidak dapat
+     * didekripsi (misalnya setelah kunci aplikasi berubah).
+     */
+    public function usernameTerbaca(): string
+    {
+        try {
+            return (string) $this->username;
+        } catch (DecryptException) {
+            return '';
+        }
     }
 
     /**

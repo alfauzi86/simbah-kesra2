@@ -82,7 +82,7 @@
                         <li>
                             <span class="dropdown-item-text user-meta">
                                 <span class="d-block fw-semibold text-dark">{{ auth()->user()->name }}</span>
-                                <span class="d-block small text-secondary">{{ auth()->user()->username }}</span>
+                                <span class="d-block small text-secondary">{{ auth()->user()->usernameTerbaca() }}</span>
                             </span>
                         </li>
                         @can('admin')
