@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\KodeRekeningController;
 use App\Http\Controllers\LembagaController;
 use App\Http\Controllers\NphdController;
 use App\Http\Controllers\PenggunaController;
@@ -38,6 +39,16 @@ Route::middleware('auth')->group(function () {
         Route::post('nphd/pptk', [PptkController::class, 'store'])->name('nphd.pptk.store');
         Route::patch('nphd/pptk/{pptk}', [PptkController::class, 'update'])->name('nphd.pptk.update');
         Route::delete('nphd/pptk/{pptk}', [PptkController::class, 'destroy'])->name('nphd.pptk.destroy');
+        Route::patch('nphd/kode-rekening/perangkat-daerah', [KodeRekeningController::class, 'updateKodePerangkatDaerah'])
+            ->name('nphd.kode-rekening.perangkat-daerah.update');
+        Route::patch('nphd/kode-rekening/belanja', [KodeRekeningController::class, 'updateKodeRekeningBelanja'])
+            ->name('nphd.kode-rekening.belanja.update');
+        Route::post('nphd/sub-kegiatan', [KodeRekeningController::class, 'storeSubKegiatan'])
+            ->name('nphd.sub-kegiatan.store');
+        Route::patch('nphd/sub-kegiatan/{subKegiatan}', [KodeRekeningController::class, 'updateSubKegiatan'])
+            ->name('nphd.sub-kegiatan.update');
+        Route::delete('nphd/sub-kegiatan/{subKegiatan}', [KodeRekeningController::class, 'destroySubKegiatan'])
+            ->name('nphd.sub-kegiatan.destroy');
     });
 
     Route::get('proposal', [ProposalController::class, 'index'])->name('proposal.index');

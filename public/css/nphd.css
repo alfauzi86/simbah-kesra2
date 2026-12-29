@@ -215,6 +215,80 @@
     outline-offset: 2px;
 }
 
+/* Kode Rekening -------------------------------------------- */
+
+.nphd-kode-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    padding: 1.15rem 1.25rem 0.25rem;
+}
+
+.nphd-kode-item {
+    display: grid;
+    gap: 0.55rem;
+    align-content: start;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--kesra-line);
+    border-radius: 0.75rem;
+    background: #fbfdff;
+}
+
+.nphd-kode-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+}
+
+.nphd-kode-title {
+    margin: 0;
+    color: var(--kesra-navy);
+    font-size: 0.86rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.nphd-kode-value {
+    margin: 0;
+    color: var(--kesra-ink);
+    font-size: 0.95rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.nphd-empty-inline {
+    margin: 0;
+    color: #627d98;
+    font-size: 0.82rem;
+}
+
+.nphd-inline-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.65rem;
+}
+
+.nphd-subhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+    padding: 0.95rem 1.25rem;
+    border-top: 1px solid var(--kesra-line);
+    scroll-margin-top: 5.5rem;
+}
+
+.nphd-subhead-note {
+    margin: 0.15rem 0 0;
+    color: #829ab1;
+    font-size: 0.75rem;
+}
+
 /* Modal PPTK ----------------------------------------------- */
 
 .nphd-modal {
@@ -260,6 +334,11 @@
     .nphd-edit-button,
     .nphd-add-button {
         margin-left: 0;
+    }
+
+    .nphd-kode-grid {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 1rem 1rem 0.25rem;
     }
 
     .nphd-details {

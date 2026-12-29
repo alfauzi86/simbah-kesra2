@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\SimpanKepalaBagianRequest;
 use App\Models\KepalaBagian;
+use App\Models\KodeRekening;
 use App\Models\Pptk;
+use App\Models\SubKegiatan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -18,11 +20,17 @@ class NphdController extends Controller
     {
         $kepalaBagian = KepalaBagian::query()->first();
         $modeEditKepalaBagian = $request->boolean('edit') || $kepalaBagian === null;
+        $kodeRekening = KodeRekening::query()->first();
+        $modeEditKode = $request->query('edit');
 
         return view('nphd.index', [
             'kepalaBagian' => $kepalaBagian,
             'modeEditKepalaBagian' => $modeEditKepalaBagian,
             'daftarPptk' => Pptk::query()->orderBy('nama')->orderBy('id')->get(),
+            'kodeRekening' => $kodeRekening,
+            'modeEditPerangkatDaerah' => $modeEditKode === 'perangkat-daerah',
+            'modeEditRekeningBelanja' => $modeEditKode === 'belanja',
+            'daftarSubKegiatan' => SubKegiatan::query()->orderBy('kode')->orderBy('id')->get(),
         ]);
     }
 

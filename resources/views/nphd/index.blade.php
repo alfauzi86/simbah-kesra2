@@ -12,6 +12,16 @@
     @php
         $isAdmin = auth()->user()->isAdmin();
         $formKepalaBagian = $modeEditKepalaBagian || $kepalaBagian === null;
+        $pesanPerangkatDaerah = $errors->kodePerangkatDaerah;
+        $pesanRekeningBelanja = $errors->kodeRekeningBelanja;
+        $formPerangkatDaerah = $isAdmin
+            && ($modeEditPerangkatDaerah
+                || blank($kodeRekening?->kode_perangkat_daerah)
+                || $pesanPerangkatDaerah->any());
+        $formRekeningBelanja = $isAdmin
+            && ($modeEditRekeningBelanja
+                || blank($kodeRekening?->kode_rekening_belanja)
+                || $pesanRekeningBelanja->any());
     @endphp
 
     <div class="page-shell">
@@ -247,6 +257,184 @@
                         </div>
                     @endif
                 </section>
+
+                <section class="form-card nphd-card" id="kode-rekening" aria-labelledby="kode-rekening-title">
+                    <header class="form-card-head">
+                        <span class="form-step" aria-hidden="true">
+                            <i class="bi bi-upc-scan"></i>
+                        </span>
+                        <div>
+                            <h2 id="kode-rekening-title">Kode Rekening</h2>
+                            <p>Kode perangkat daerah, kode rekening belanja, dan daftar sub kegiatan untuk dokumen NPHD.</p>
+                        </div>
+                    </header>
+
+                    <div class="nphd-kode-grid">
+                        <div class="nphd-kode-item">
+                            <div class="nphd-kode-head">
+                                <h3 class="nphd-kode-title">Kode Perangkat Daerah</h3>
+                                @if ($isAdmin && ! $formPerangkatDaerah && filled($kodeRekening?->kode_perangkat_daerah))
+                                    <a class="nphd-btn nphd-btn-edit"
+                                       href="{{ route('nphd.index', ['edit' => 'perangkat-daerah']) }}#kode-rekening">
+                                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                        Edit
+                                    </a>
+                                @endif
+                            </div>
+
+                            @if ($formPerangkatDaerah)
+                                <form class="proposal-form" method="POST"
+                                      action="{{ route('nphd.kode-rekening.perangkat-daerah.update') }}"
+                                      novalidate>
+                                    @csrf
+                                    @method('PATCH')
+                                    <label for="kode-perangkat-daerah" class="visually-hidden">Kode Perangkat Daerah</label>
+                                    <input type="text"
+                                           class="form-control @if ($pesanPerangkatDaerah->has('kode_perangkat_daerah')) is-invalid @endif"
+                                           id="kode-perangkat-daerah"
+                                           name="kode_perangkat_daerah"
+                                           value="{{ old('kode_perangkat_daerah', $kodeRekening?->kode_perangkat_daerah) }}"
+                                           maxlength="100"
+                                           autocomplete="off"
+                                           required>
+                                    @if ($pesanPerangkatDaerah->has('kode_perangkat_daerah'))
+                                        <p class="form-error">{{ $pesanPerangkatDaerah->first('kode_perangkat_daerah') }}</p>
+                                    @endif
+                                    <div class="nphd-inline-actions">
+                                        <button type="submit" class="btn-form-primary">
+                                            <i class="bi bi-check2" aria-hidden="true"></i>
+                                            Simpan
+                                        </button>
+                                        @if (filled($kodeRekening?->kode_perangkat_daerah))
+                                            <a class="btn-form-secondary"
+                                               href="{{ route('nphd.index') }}#kode-rekening">Batal</a>
+                                        @endif
+                                    </div>
+                                </form>
+                            @elseif (filled($kodeRekening?->kode_perangkat_daerah))
+                                <p class="nphd-kode-value">{{ $kodeRekening->kode_perangkat_daerah }}</p>
+                            @else
+                                <p class="nphd-empty-inline">Belum ada data kode perangkat daerah.</p>
+                            @endif
+                        </div>
+
+                        <div class="nphd-kode-item">
+                            <div class="nphd-kode-head">
+                                <h3 class="nphd-kode-title">Kode Rekening Belanja</h3>
+                                @if ($isAdmin && ! $formRekeningBelanja && filled($kodeRekening?->kode_rekening_belanja))
+                                    <a class="nphd-btn nphd-btn-edit"
+                                       href="{{ route('nphd.index', ['edit' => 'belanja']) }}#kode-rekening">
+                                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                        Edit
+                                    </a>
+                                @endif
+                            </div>
+
+                            @if ($formRekeningBelanja)
+                                <form class="proposal-form" method="POST"
+                                      action="{{ route('nphd.kode-rekening.belanja.update') }}"
+                                      novalidate>
+                                    @csrf
+                                    @method('PATCH')
+                                    <label for="kode-rekening-belanja" class="visually-hidden">Kode Rekening Belanja</label>
+                                    <input type="text"
+                                           class="form-control @if ($pesanRekeningBelanja->has('kode_rekening_belanja')) is-invalid @endif"
+                                           id="kode-rekening-belanja"
+                                           name="kode_rekening_belanja"
+                                           value="{{ old('kode_rekening_belanja', $kodeRekening?->kode_rekening_belanja) }}"
+                                           maxlength="100"
+                                           autocomplete="off"
+                                           required>
+                                    @if ($pesanRekeningBelanja->has('kode_rekening_belanja'))
+                                        <p class="form-error">{{ $pesanRekeningBelanja->first('kode_rekening_belanja') }}</p>
+                                    @endif
+                                    <div class="nphd-inline-actions">
+                                        <button type="submit" class="btn-form-primary">
+                                            <i class="bi bi-check2" aria-hidden="true"></i>
+                                            Simpan
+                                        </button>
+                                        @if (filled($kodeRekening?->kode_rekening_belanja))
+                                            <a class="btn-form-secondary"
+                                               href="{{ route('nphd.index') }}#kode-rekening">Batal</a>
+                                        @endif
+                                    </div>
+                                </form>
+                            @elseif (filled($kodeRekening?->kode_rekening_belanja))
+                                <p class="nphd-kode-value">{{ $kodeRekening->kode_rekening_belanja }}</p>
+                            @else
+                                <p class="nphd-empty-inline">Belum ada data kode rekening belanja.</p>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="nphd-subhead" id="sub-kegiatan">
+                        <div>
+                            <h3 class="nphd-kode-title">Sub Kegiatan</h3>
+                            <p class="nphd-subhead-note">Daftar kode dan nama sub kegiatan.</p>
+                        </div>
+                        @if ($isAdmin)
+                            <button type="button" class="nphd-add-button"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#modalTambahSubKegiatan">
+                                <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                                Tambah Sub Kegiatan
+                            </button>
+                        @endif
+                    </div>
+
+                    @if ($daftarSubKegiatan->isEmpty())
+                        <p class="nphd-empty">Belum ada data sub kegiatan.</p>
+                    @else
+                        <div class="table-responsive">
+                            <table class="nphd-table">
+                                <caption class="visually-hidden">Daftar kode sub kegiatan</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col" class="nphd-col-no">No</th>
+                                        <th scope="col">Kode Sub Kegiatan</th>
+                                        <th scope="col">Nama Sub Kegiatan</th>
+                                        @if ($isAdmin)
+                                            <th scope="col" class="text-end">Aksi</th>
+                                        @endif
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($daftarSubKegiatan as $subKegiatan)
+                                        <tr>
+                                            <td class="nphd-col-no text-muted">{{ $loop->iteration }}</td>
+                                            <td><span class="nphd-nip">{{ $subKegiatan->kode }}</span></td>
+                                            <td><span class="nphd-name">{{ $subKegiatan->nama }}</span></td>
+                                            @if ($isAdmin)
+                                                <td>
+                                                    <div class="nphd-row-actions">
+                                                        <button type="button" class="nphd-btn nphd-btn-edit"
+                                                                data-bs-toggle="modal"
+                                                                data-bs-target="#modalUbahSubKegiatan{{ $subKegiatan->id }}"
+                                                                aria-label="Edit sub kegiatan {{ $subKegiatan->kode }}">
+                                                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                                            Edit
+                                                        </button>
+                                                        <form method="POST"
+                                                              action="{{ route('nphd.sub-kegiatan.destroy', $subKegiatan) }}"
+                                                              onsubmit="return confirm('Hapus data sub kegiatan ini? Tindakan ini tidak dapat dibatalkan.');">
+                                                            @csrf
+                                                            @method('DELETE')
+                                                            <button type="submit" class="nphd-btn nphd-btn-hapus"
+                                                                    aria-label="Hapus sub kegiatan {{ $subKegiatan->kode }}">
+                                                                <i class="bi bi-trash3" aria-hidden="true"></i>
+                                                                Hapus
+                                                            </button>
+                                                        </form>
+                                                    </div>
+                                                </td>
+                                            @endif
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
+                </section>
             </div>
         </div>
     </div>
@@ -406,6 +594,162 @@
                 </div>
             </div>
         @endforeach
+
+        @php
+            $formTambahSubKegiatan = old('_form') === 'tambah-sub-kegiatan';
+            $pesanTambahSubKegiatan = $formTambahSubKegiatan ? $errors->subKegiatanTambah : new \Illuminate\Support\MessageBag;
+        @endphp
+
+        <div class="modal fade" id="modalTambahSubKegiatan" tabindex="-1"
+             aria-labelledby="modalTambahSubKegiatanJudul" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content nphd-modal">
+                    <form class="proposal-form" method="POST" action="{{ route('nphd.sub-kegiatan.store') }}" novalidate>
+                        @csrf
+                        <input type="hidden" name="_form" value="tambah-sub-kegiatan">
+
+                        <div class="modal-header">
+                            <h2 class="modal-title" id="modalTambahSubKegiatanJudul">Tambah Sub Kegiatan</h2>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                        </div>
+
+                        <div class="modal-body">
+                            @if ($pesanTambahSubKegiatan->any())
+                                <div class="form-alert" role="alert">
+                                    <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                                    <div>{{ $pesanTambahSubKegiatan->first() }}</div>
+                                </div>
+                            @endif
+
+                            <div class="form-grid nphd-modal-grid">
+                                <div class="form-field is-wide">
+                                    <label for="sub-kegiatan-tambah-kode" class="form-label">
+                                        Kode Sub Kegiatan <span class="required-mark" aria-hidden="true">*</span>
+                                    </label>
+                                    <input type="text"
+                                           class="form-control @if ($pesanTambahSubKegiatan->has('kode')) is-invalid @endif"
+                                           id="sub-kegiatan-tambah-kode"
+                                           name="kode"
+                                           value="{{ $formTambahSubKegiatan ? old('kode') : '' }}"
+                                           maxlength="50"
+                                           autocomplete="off"
+                                           required>
+                                    @if ($pesanTambahSubKegiatan->has('kode'))
+                                        <p class="form-error">{{ $pesanTambahSubKegiatan->first('kode') }}</p>
+                                    @endif
+                                </div>
+
+                                <div class="form-field is-wide">
+                                    <label for="sub-kegiatan-tambah-nama" class="form-label">
+                                        Nama Sub Kegiatan <span class="required-mark" aria-hidden="true">*</span>
+                                    </label>
+                                    <input type="text"
+                                           class="form-control @if ($pesanTambahSubKegiatan->has('nama')) is-invalid @endif"
+                                           id="sub-kegiatan-tambah-nama"
+                                           name="nama"
+                                           value="{{ $formTambahSubKegiatan ? old('nama') : '' }}"
+                                           maxlength="255"
+                                           autocomplete="off"
+                                           required>
+                                    @if ($pesanTambahSubKegiatan->has('nama'))
+                                        <p class="form-error">{{ $pesanTambahSubKegiatan->first('nama') }}</p>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="modal-footer">
+                            <button type="button" class="btn-form-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn-form-primary">
+                                <i class="bi bi-check2" aria-hidden="true"></i>
+                                Simpan
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        @foreach ($daftarSubKegiatan as $subKegiatan)
+            @php
+                $formUbahSubKegiatan = old('_form') === 'ubah-sub-kegiatan'
+                    && (int) old('_target_id') === $subKegiatan->id;
+                $pesanUbahSubKegiatan = $formUbahSubKegiatan ? $errors->subKegiatanUbah : new \Illuminate\Support\MessageBag;
+            @endphp
+
+            <div class="modal fade" id="modalUbahSubKegiatan{{ $subKegiatan->id }}" tabindex="-1"
+                 aria-labelledby="modalUbahSubKegiatanJudul{{ $subKegiatan->id }}" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content nphd-modal">
+                        <form class="proposal-form" method="POST"
+                              action="{{ route('nphd.sub-kegiatan.update', $subKegiatan) }}" novalidate>
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="_form" value="ubah-sub-kegiatan">
+                            <input type="hidden" name="_target_id" value="{{ $subKegiatan->id }}">
+
+                            <div class="modal-header">
+                                <h2 class="modal-title" id="modalUbahSubKegiatanJudul{{ $subKegiatan->id }}">Edit Sub Kegiatan</h2>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                            </div>
+
+                            <div class="modal-body">
+                                @if ($pesanUbahSubKegiatan->any())
+                                    <div class="form-alert" role="alert">
+                                        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                                        <div>{{ $pesanUbahSubKegiatan->first() }}</div>
+                                    </div>
+                                @endif
+
+                                <div class="form-grid nphd-modal-grid">
+                                    <div class="form-field is-wide">
+                                        <label for="sub-kegiatan-ubah-kode-{{ $subKegiatan->id }}" class="form-label">
+                                            Kode Sub Kegiatan <span class="required-mark" aria-hidden="true">*</span>
+                                        </label>
+                                        <input type="text"
+                                               class="form-control @if ($pesanUbahSubKegiatan->has('kode')) is-invalid @endif"
+                                               id="sub-kegiatan-ubah-kode-{{ $subKegiatan->id }}"
+                                               name="kode"
+                                               value="{{ $formUbahSubKegiatan ? old('kode') : $subKegiatan->kode }}"
+                                               maxlength="50"
+                                               autocomplete="off"
+                                               required>
+                                        @if ($pesanUbahSubKegiatan->has('kode'))
+                                            <p class="form-error">{{ $pesanUbahSubKegiatan->first('kode') }}</p>
+                                        @endif
+                                    </div>
+
+                                    <div class="form-field is-wide">
+                                        <label for="sub-kegiatan-ubah-nama-{{ $subKegiatan->id }}" class="form-label">
+                                            Nama Sub Kegiatan <span class="required-mark" aria-hidden="true">*</span>
+                                        </label>
+                                        <input type="text"
+                                               class="form-control @if ($pesanUbahSubKegiatan->has('nama')) is-invalid @endif"
+                                               id="sub-kegiatan-ubah-nama-{{ $subKegiatan->id }}"
+                                               name="nama"
+                                               value="{{ $formUbahSubKegiatan ? old('nama') : $subKegiatan->nama }}"
+                                               maxlength="255"
+                                               autocomplete="off"
+                                               required>
+                                        @if ($pesanUbahSubKegiatan->has('nama'))
+                                            <p class="form-error">{{ $pesanUbahSubKegiatan->first('nama') }}</p>
+                                        @endif
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="modal-footer">
+                                <button type="button" class="btn-form-secondary" data-bs-dismiss="modal">Batal</button>
+                                <button type="submit" class="btn-form-primary">
+                                    <i class="bi bi-check2" aria-hidden="true"></i>
+                                    Simpan Perubahan
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        @endforeach
     @endif
 @endsection
 
@@ -424,6 +768,26 @@
         <script>
             document.addEventListener('DOMContentLoaded', function () {
                 const modal = document.getElementById('modalUbahPptk{{ (int) old('_target_id') }}');
+
+                if (modal) {
+                    bootstrap.Modal.getOrCreateInstance(modal).show();
+                }
+            });
+        </script>
+    @elseif (old('_form') === 'tambah-sub-kegiatan')
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const modal = document.getElementById('modalTambahSubKegiatan');
+
+                if (modal) {
+                    bootstrap.Modal.getOrCreateInstance(modal).show();
+                }
+            });
+        </script>
+    @elseif (old('_form') === 'ubah-sub-kegiatan' && old('_target_id'))
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const modal = document.getElementById('modalUbahSubKegiatan{{ (int) old('_target_id') }}');
 
                 if (modal) {
                     bootstrap.Modal.getOrCreateInstance(modal).show();
