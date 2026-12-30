@@ -14,6 +14,7 @@
 }
 
 .nphd-card .form-card-head > div {
+    flex: 1 1 12rem;
     min-width: 0;
 }
 
@@ -55,10 +56,6 @@
     align-items: center;
     gap: 0.6rem;
     padding: 0 1.25rem 1.25rem;
-}
-
-.nphd-details {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .nphd-empty {
@@ -215,6 +212,103 @@
     outline-offset: 2px;
 }
 
+/* Daftar kartu untuk layar kecil --------------------------- */
+
+.nphd-mobile-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.nphd-mobile-item {
+    padding: 1rem 1.1rem;
+    border-bottom: 1px solid #edf2f7;
+}
+
+.nphd-mobile-item:last-child {
+    border-bottom: 0;
+}
+
+.nphd-mobile-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+}
+
+.nphd-mobile-head > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+}
+
+.nphd-mobile-index {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 0.45rem;
+    background: #eef4f9;
+    color: var(--kesra-blue);
+    font-size: 0.72rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.nphd-mobile-fields {
+    display: grid;
+    gap: 0.55rem;
+    margin: 0.75rem 0 0;
+}
+
+.nphd-mobile-fields > div {
+    display: grid;
+    grid-template-columns: 6.8rem minmax(0, 1fr);
+    gap: 0.6rem;
+}
+
+.nphd-mobile-fields dt {
+    margin: 0;
+    color: #829ab1;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    line-height: 1.5;
+    text-transform: uppercase;
+}
+
+.nphd-mobile-fields dd {
+    margin: 0;
+    color: #334e68;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.nphd-mobile-actions {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    margin-top: 0.85rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid #edf2f7;
+}
+
+.nphd-mobile-actions .nphd-btn {
+    flex: 1 1 0;
+    min-height: 2.5rem;
+}
+
+.nphd-mobile-actions form {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.nphd-mobile-actions form .nphd-btn {
+    width: 100%;
+}
+
 /* Kode Rekening -------------------------------------------- */
 
 .nphd-kode-grid {
@@ -326,7 +420,7 @@
     padding: 0;
 }
 
-@media (max-width: 575.98px) {
+@media (max-width: 767.98px) {
     .nphd-card .form-card-head {
         flex-wrap: wrap;
     }
@@ -342,10 +436,42 @@
     }
 
     .nphd-details {
-        grid-template-columns: minmax(0, 1fr);
+        padding: 1rem;
     }
 
     .nphd-form-actions {
         padding: 0 1rem 1rem;
+    }
+
+    .nphd-empty {
+        padding: 0.9rem 1rem 1rem;
+    }
+
+    .nphd-subhead {
+        padding: 0.9rem 1rem;
+    }
+
+    .nphd-modal .modal-header,
+    .nphd-modal .modal-footer {
+        padding: 0.85rem 1rem;
+    }
+
+    .nphd-modal .modal-body {
+        padding: 1rem;
+    }
+}
+
+@media (max-width: 420px) {
+    .nphd-form-actions,
+    .nphd-inline-actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .nphd-form-actions .btn-form-secondary,
+    .nphd-form-actions .btn-form-primary,
+    .nphd-inline-actions .btn-form-secondary,
+    .nphd-inline-actions .btn-form-primary {
+        width: 100%;
     }
 }
