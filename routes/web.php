@@ -2,8 +2,11 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\KodeRekeningController;
 use App\Http\Controllers\LembagaController;
+use App\Http\Controllers\NphdController;
 use App\Http\Controllers\PenggunaController;
+use App\Http\Controllers\PptkController;
 use App\Http\Controllers\ProposalController;
 use App\Http\Controllers\ProposalExportController;
 use App\Http\Controllers\ProposalImportController;
@@ -26,6 +29,33 @@ Route::middleware('auth')->group(function () {
     Route::get('lembaga/{lembaga}', [LembagaController::class, 'show'])
         ->where('lembaga', '[a-z0-9\-]+')
         ->name('lembaga.show');
+
+    Route::get('nphd', [NphdController::class, 'index'])->name('nphd.index');
+    Route::middleware('can:admin')->group(function () {
+        Route::post('nphd/kepala-bagian', [NphdController::class, 'storeKepalaBagian'])
+            ->name('nphd.kepala-bagian.store');
+        Route::patch('nphd/kepala-bagian/{kepalaBagian}', [NphdController::class, 'updateKepalaBagian'])
+            ->name('nphd.kepala-bagian.update');
+        Route::post('nphd/pptk', [PptkController::class, 'store'])->name('nphd.pptk.store');
+        Route::patch('nphd/pptk/{pptk}', [PptkController::class, 'update'])->name('nphd.pptk.update');
+        Route::delete('nphd/pptk/{pptk}', [PptkController::class, 'destroy'])->name('nphd.pptk.destroy');
+        Route::post('nphd/bendahara-pengeluaran-pembantu', [NphdController::class, 'storeBendahara'])
+            ->name('nphd.bendahara.store');
+        Route::patch('nphd/bendahara-pengeluaran-pembantu/{bendahara}', [NphdController::class, 'updateBendahara'])
+            ->name('nphd.bendahara.update');
+        Route::post('nphd/sk', [NphdController::class, 'storeDataSk'])->name('nphd.sk.store');
+        Route::patch('nphd/sk/{dataSk}', [NphdController::class, 'updateDataSk'])->name('nphd.sk.update');
+        Route::patch('nphd/kode-rekening/perangkat-daerah', [KodeRekeningController::class, 'updateKodePerangkatDaerah'])
+            ->name('nphd.kode-rekening.perangkat-daerah.update');
+        Route::patch('nphd/kode-rekening/belanja', [KodeRekeningController::class, 'updateKodeRekeningBelanja'])
+            ->name('nphd.kode-rekening.belanja.update');
+        Route::post('nphd/sub-kegiatan', [KodeRekeningController::class, 'storeSubKegiatan'])
+            ->name('nphd.sub-kegiatan.store');
+        Route::patch('nphd/sub-kegiatan/{subKegiatan}', [KodeRekeningController::class, 'updateSubKegiatan'])
+            ->name('nphd.sub-kegiatan.update');
+        Route::delete('nphd/sub-kegiatan/{subKegiatan}', [KodeRekeningController::class, 'destroySubKegiatan'])
+            ->name('nphd.sub-kegiatan.destroy');
+    });
 
     Route::get('proposal', [ProposalController::class, 'index'])->name('proposal.index');
     Route::get('proposal/create', [ProposalController::class, 'create'])->name('proposal.create');

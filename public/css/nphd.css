@@ -1,0 +1,351 @@
+/* Halaman Master NPHD ------------------------------------- */
+
+.nphd-stack {
+    display: grid;
+    gap: 1rem;
+}
+
+.nphd-card {
+    scroll-margin-top: 5.5rem;
+}
+
+.nphd-card .form-card-head {
+    align-items: center;
+}
+
+.nphd-card .form-card-head > div {
+    min-width: 0;
+}
+
+.nphd-edit-button {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 2.35rem;
+    margin-left: auto;
+    padding: 0.45rem 0.95rem;
+    border: 1px solid rgba(20, 108, 148, 0.32);
+    border-radius: 0.55rem;
+    background: #fff;
+    color: var(--kesra-blue);
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-decoration: none;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.nphd-edit-button:hover,
+.nphd-edit-button:focus-visible {
+    border-color: var(--kesra-blue);
+    background: var(--kesra-blue);
+    color: #fff;
+}
+
+.nphd-edit-button:focus-visible {
+    outline: 2px solid var(--kesra-blue);
+    outline-offset: 2px;
+}
+
+.nphd-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0 1.25rem 1.25rem;
+}
+
+.nphd-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.nphd-empty {
+    margin: 0;
+    padding: 1rem 1.25rem 1.25rem;
+    color: #627d98;
+    font-size: 0.82rem;
+}
+
+/* Daftar PPTK ---------------------------------------------- */
+
+.nphd-add-button {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 2.35rem;
+    margin-left: auto;
+    padding: 0.45rem 0.95rem;
+    border: 1px solid var(--kesra-blue);
+    border-radius: 0.55rem;
+    background: var(--kesra-blue);
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.nphd-add-button:hover,
+.nphd-add-button:focus-visible {
+    border-color: var(--kesra-navy);
+    background: var(--kesra-navy);
+    color: #fff;
+}
+
+.nphd-add-button:focus-visible {
+    outline: 2px solid var(--kesra-blue);
+    outline-offset: 2px;
+}
+
+.nphd-table {
+    width: 100%;
+    min-width: 520px;
+    margin: 0;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.nphd-table thead th {
+    padding: 0.7rem 0.9rem;
+    border-bottom: 1px solid var(--kesra-line);
+    background: #f7fafc;
+    color: var(--kesra-muted);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.nphd-table thead th.text-end {
+    text-align: right;
+}
+
+.nphd-table tbody td {
+    padding: 0.8rem 0.9rem;
+    border-bottom: 1px solid #edf2f7;
+    color: #334e68;
+    vertical-align: middle;
+}
+
+.nphd-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.nphd-table tbody tr:hover {
+    background: #fafcfe;
+}
+
+.nphd-col-no {
+    width: 3rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.nphd-name {
+    font-weight: 600;
+    color: var(--kesra-ink);
+}
+
+.nphd-nip {
+    color: #486581;
+    font-weight: 500;
+}
+
+.nphd-row-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+}
+
+.nphd-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 2.1rem;
+    padding: 0.35rem 0.7rem;
+    border: 1px solid var(--kesra-line);
+    border-radius: 0.5rem;
+    background: #fff;
+    font-size: 0.76rem;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.nphd-btn i {
+    font-size: 0.82rem;
+}
+
+.nphd-btn-edit {
+    border-color: #c9dcf0;
+    color: var(--kesra-navy);
+}
+
+.nphd-btn-edit:hover,
+.nphd-btn-edit:focus-visible {
+    border-color: #a9cbe8;
+    background: #eef6fd;
+    color: var(--kesra-blue);
+}
+
+.nphd-btn-hapus {
+    border-color: #f3c6c6;
+    color: #b02a2a;
+}
+
+.nphd-btn-hapus:hover,
+.nphd-btn-hapus:focus-visible {
+    border-color: #e7a9a9;
+    background: #fdf2f2;
+    color: #8f2727;
+}
+
+.nphd-btn:focus-visible {
+    outline: 2px solid rgba(20, 108, 148, 0.45);
+    outline-offset: 2px;
+}
+
+/* Kode Rekening -------------------------------------------- */
+
+.nphd-kode-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    padding: 1.15rem 1.25rem 0.25rem;
+}
+
+.nphd-kode-item {
+    display: grid;
+    gap: 0.55rem;
+    align-content: start;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--kesra-line);
+    border-radius: 0.75rem;
+    background: #fbfdff;
+}
+
+.nphd-kode-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+}
+
+.nphd-kode-title {
+    margin: 0;
+    color: var(--kesra-navy);
+    font-size: 0.86rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.nphd-kode-value {
+    margin: 0;
+    color: var(--kesra-ink);
+    font-size: 0.95rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.nphd-empty-inline {
+    margin: 0;
+    color: #627d98;
+    font-size: 0.82rem;
+}
+
+.nphd-inline-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.65rem;
+}
+
+.nphd-subhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+    padding: 0.95rem 1.25rem;
+    border-top: 1px solid var(--kesra-line);
+    scroll-margin-top: 5.5rem;
+}
+
+.nphd-subhead-note {
+    margin: 0.15rem 0 0;
+    color: #829ab1;
+    font-size: 0.75rem;
+}
+
+/* Modal PPTK ----------------------------------------------- */
+
+.nphd-modal {
+    overflow: hidden;
+    border: 0;
+    border-radius: 0.95rem;
+    box-shadow: 0 24px 60px -30px rgba(11, 59, 96, 0.55);
+}
+
+.nphd-modal .modal-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--kesra-line);
+    background:
+        radial-gradient(600px 160px at 100% -60%, rgba(20, 108, 148, 0.1), transparent 70%),
+        #fbfdff;
+}
+
+.nphd-modal .modal-title {
+    color: var(--kesra-navy);
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.nphd-modal .modal-body {
+    padding: 1.25rem;
+}
+
+.nphd-modal .modal-footer {
+    padding: 0.9rem 1.25rem;
+    border-top: 1px solid var(--kesra-line);
+    background: #fbfdff;
+}
+
+.nphd-modal-grid {
+    padding: 0;
+}
+
+@media (max-width: 575.98px) {
+    .nphd-card .form-card-head {
+        flex-wrap: wrap;
+    }
+
+    .nphd-edit-button,
+    .nphd-add-button {
+        margin-left: 0;
+    }
+
+    .nphd-kode-grid {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 1rem 1rem 0.25rem;
+    }
+
+    .nphd-details {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .nphd-form-actions {
+        padding: 0 1rem 1rem;
+    }
+}
