@@ -60,13 +60,15 @@ PS;
         $terenkode = base64_encode(mb_convert_encoding($skrip, 'UTF-16LE', 'UTF-8'));
 
         try {
-            $hasil = Process::timeout(120)->run([
-                'powershell.exe',
-                '-NoProfile',
-                '-NonInteractive',
-                '-EncodedCommand',
-                $terenkode,
-            ]);
+            $hasil = Process::timeout(120)
+                ->env($this->lingkunganSistem())
+                ->run([
+                    'powershell.exe',
+                    '-NoProfile',
+                    '-NonInteractive',
+                    '-EncodedCommand',
+                    $terenkode,
+                ]);
 
             return $hasil->successful() && is_file($pdfPath) && filesize($pdfPath) > 0;
         } catch (Throwable) {
@@ -84,15 +86,17 @@ PS;
         $pdfHasil = $folderKeluaran.DIRECTORY_SEPARATOR.pathinfo($docxPath, PATHINFO_FILENAME).'.pdf';
 
         try {
-            $hasil = Process::timeout(120)->run([
-                $biner,
-                '--headless',
-                '--convert-to',
-                'pdf',
-                '--outdir',
-                $folderKeluaran,
-                $docxPath,
-            ]);
+            $hasil = Process::timeout(120)
+                ->env($this->lingkunganSistem())
+                ->run([
+                    $biner,
+                    '--headless',
+                    '--convert-to',
+                    'pdf',
+                    '--outdir',
+                    $folderKeluaran,
+                    $docxPath,
+                ]);
         } catch (Throwable) {
             return false;
         }
@@ -106,6 +110,28 @@ PS;
         }
 
         return is_file($pdfPath) && filesize($pdfPath) > 0;
+    }
+
+    /**
+     * Environment sistem yang diwariskan ke proses konversi.
+     *
+     * Pada SAPI web, Symfony Process menyaring environment bawaan sistem
+     * (misalnya SystemRoot di Windows). Tanpa itu PowerShell gagal dimuat.
+     *
+     * @return array<string, string>
+     */
+    private function lingkunganSistem(): array
+    {
+        $lingkungan = getenv();
+
+        if (! is_array($lingkungan)) {
+            return [];
+        }
+
+        return array_filter(
+            $lingkungan,
+            static fn (mixed $nilai): bool => is_string($nilai),
+        );
     }
 
     /**
