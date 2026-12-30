@@ -5,6 +5,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\KodeRekeningController;
 use App\Http\Controllers\LembagaController;
 use App\Http\Controllers\NphdController;
+use App\Http\Controllers\NphdDocumentController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\PptkController;
 use App\Http\Controllers\ProposalController;
@@ -71,6 +72,9 @@ Route::middleware('auth')->group(function () {
         Route::get('proposal/export/{format}', [ProposalExportController::class, 'export'])
             ->whereIn('format', ['xlsx', 'csv'])
             ->name('proposal.export');
+        Route::get('proposal/{proposal}/nphd', [NphdDocumentController::class, 'show'])
+            ->where('proposal', '[a-z0-9\-]+')
+            ->name('proposal.nphd.show');
     });
     Route::post('proposal', [ProposalController::class, 'store'])->name('proposal.store');
     Route::get('proposal/{proposal}', [ProposalController::class, 'show'])

@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreProposalRequest;
 use App\Models\Lembaga;
+use App\Models\Pptk;
 use App\Models\Proposal;
+use App\Models\SubKegiatan;
+use App\Services\NphdDocumentService;
 use App\Services\WilayahKediriService;
 use App\Support\AturanProposal;
 use App\Support\ProposalKelompok;
@@ -161,13 +164,16 @@ class ProposalController extends Controller
     /**
      * Tampilkan rincian satu proposal hibah.
      */
-    public function show(Proposal $proposal): View
+    public function show(Proposal $proposal, NphdDocumentService $nphdDocument): View
     {
         $proposal->load('riwayatProgres');
 
         return view('proposal.show', [
             'proposal' => $proposal,
             'tanggal' => now()->locale('id')->translatedFormat('d F Y'),
+            'kekuranganNphd' => $nphdDocument->kekuranganData($proposal),
+            'daftarPptkNphd' => Pptk::query()->orderBy('nama')->orderBy('id')->get(),
+            'daftarSubKegiatanNphd' => SubKegiatan::query()->orderBy('kode')->orderBy('id')->get(),
         ]);
     }
 

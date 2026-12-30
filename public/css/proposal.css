@@ -2010,12 +2010,140 @@ body.progress-terbuka {
 }
 
 .nphd-dialog {
-    width: min(100%, 30rem);
+    width: min(100%, 72rem);
+    max-height: calc(100vh - 2rem);
 }
 
 .nphd-dialog-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
     min-height: 10rem;
     padding: 1.15rem 1.2rem;
+    overflow-y: auto;
+}
+
+.nphd-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+    gap: 0.85rem;
+    align-items: end;
+}
+
+.nphd-control {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.nphd-control label {
+    margin-bottom: 0.4rem;
+}
+
+.nphd-controls-action {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.nphd-download-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.45rem;
+    padding: 0.5rem 0.9rem;
+    border: 1px solid #c9d9e8;
+    border-radius: 0.65rem;
+    background: #fff;
+    color: var(--kesra-blue);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.nphd-download-link:hover {
+    border-color: var(--kesra-blue);
+    background: #eef4f9;
+    color: var(--kesra-navy);
+}
+
+.nphd-download-link[hidden] {
+    display: none;
+}
+
+.nphd-preview {
+    position: relative;
+    min-height: 24rem;
+    border: 1px solid #d7e5f2;
+    border-radius: 0.75rem;
+    background: #f4f8fb;
+    overflow: hidden;
+}
+
+.nphd-preview iframe {
+    display: block;
+    width: 100%;
+    height: min(65vh, 46rem);
+    border: 0;
+    background: #fff;
+}
+
+.nphd-preview-placeholder {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: 1rem;
+    color: #486581;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-align: center;
+    background: #f4f8fb;
+}
+
+.nphd-preview-placeholder[hidden] {
+    display: none;
+}
+
+.nphd-warning {
+    padding: 0.85rem 1rem;
+    border: 1px solid #f3c4c4;
+    border-radius: 0.75rem;
+    background: #fff5f5;
+    color: #7a2222;
+    font-size: 0.84rem;
+    line-height: 1.55;
+}
+
+.nphd-warning p {
+    margin: 0 0 0.45rem;
+}
+
+.nphd-warning ul {
+    margin: 0 0 0.55rem;
+    padding-left: 1.2rem;
+}
+
+.nphd-warning a {
+    color: #9b2c2c;
+    font-weight: 700;
+}
+
+@media (max-width: 767.98px) {
+    .nphd-controls {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .nphd-dialog {
+        width: 100%;
+    }
+
+    .nphd-preview iframe {
+        height: 60vh;
+    }
 }
 
 .progress-dialog-head {

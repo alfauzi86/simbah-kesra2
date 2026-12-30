@@ -607,24 +607,71 @@
         </div>
     </div>
 
-    <div class="progress-modal" id="nphdModal" hidden>
-        <div class="progress-backdrop" data-tutup-nphd></div>
-        <div class="progress-dialog nphd-dialog" role="dialog" aria-modal="true"
-             aria-labelledby="nphdModalTitle" tabindex="-1">
-            <header class="progress-dialog-head">
-                <span class="progress-dialog-icon" aria-hidden="true">
-                    <i class="bi bi-file-earmark-plus"></i>
-                </span>
-                <div>
-                    <h2 id="nphdModalTitle">Buat NPHD</h2>
+    @if ($isAdmin)
+        <div class="progress-modal" id="nphdModal" hidden>
+            <div class="progress-backdrop" data-tutup-nphd></div>
+            <div class="progress-dialog nphd-dialog" role="dialog" aria-modal="true"
+                 aria-labelledby="nphdModalTitle" aria-describedby="nphdModalDeskripsi" tabindex="-1">
+                <header class="progress-dialog-head">
+                    <span class="progress-dialog-icon" aria-hidden="true">
+                        <i class="bi bi-file-earmark-plus"></i>
+                    </span>
+                    <div>
+                        <h2 id="nphdModalTitle">Buat NPHD</h2>
+                        <p id="nphdModalDeskripsi">Pilih PPTK dan sub kegiatan, lalu lihat NPHD dalam format PDF.</p>
+                    </div>
+                    <button type="button" class="progress-dialog-close" data-tutup-nphd aria-label="Tutup dialog">
+                        <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    </button>
+                </header>
+                <div class="nphd-dialog-body" id="nphdModalBody"
+                     data-url-dasar="{{ route('proposal.nphd.show', $proposal) }}">
+                    @if ($kekuranganNphd !== [])
+                        <div class="nphd-warning" role="alert">
+                            <p><strong>Data NPHD belum lengkap</strong></p>
+                            <p>Lengkapi data berikut sebelum membuat NPHD:</p>
+                            <ul>
+                                @foreach ($kekuranganNphd as $kekurangan)
+                                    <li>{{ $kekurangan }}</li>
+                                @endforeach
+                            </ul>
+                            <p>
+                                Buka <a href="{{ route('nphd.index') }}">Master NPHD</a>
+                                atau lengkapi detail proposal/lembaga terkait.
+                            </p>
+                        </div>
+                    @else
+                        <div class="nphd-controls">
+                            <div class="nphd-control">
+                                <label for="nphdPptk" class="progress-dialog-label">PPTK</label>
+                                <select id="nphdPptk" class="progress-dialog-input">
+                                    @foreach ($daftarPptkNphd as $pptk)
+                                        <option value="{{ $pptk->id }}">{{ $pptk->nama }} — NIP {{ $pptk->nip }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="nphd-control">
+                                <label for="nphdSubKegiatan" class="progress-dialog-label">Sub Kegiatan</label>
+                                <select id="nphdSubKegiatan" class="progress-dialog-input">
+                                    @foreach ($daftarSubKegiatanNphd as $subKegiatan)
+                                        <option value="{{ $subKegiatan->id }}">{{ $subKegiatan->kode }} — {{ $subKegiatan->nama }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="nphd-controls-action">
+                                <button type="button" class="progress-dialog-submit" id="nphdTampilkan">Tampilkan PDF</button>
+                                <a class="nphd-download-link" id="nphdUnduh" href="#" hidden>Unduh PDF</a>
+                            </div>
+                        </div>
+                        <div class="nphd-preview">
+                            <p class="nphd-preview-placeholder" id="nphdPreviewPlaceholder">Menyiapkan pratinjau PDF...</p>
+                            <iframe id="nphdFrame" title="Pratinjau NPHD" src="about:blank"></iframe>
+                        </div>
+                    @endif
                 </div>
-                <button type="button" class="progress-dialog-close" data-tutup-nphd aria-label="Tutup dialog">
-                    <i class="bi bi-x-lg" aria-hidden="true"></i>
-                </button>
-            </header>
-            <div class="nphd-dialog-body" id="nphdModalBody"></div>
+            </div>
         </div>
-    </div>
+    @endif
 
     @if ($isAdmin)
         @php($adaGalatNik = $errors->getBag('nik')->has('nik_ketua'))
@@ -893,14 +940,68 @@
                 }
 
                 const dialog = modal.querySelector('.progress-dialog');
+                const body = document.getElementById('nphdModalBody');
                 const tombolBuka = document.querySelectorAll('[data-buat-nphd]');
+                const pilihPptk = document.getElementById('nphdPptk');
+                const pilihSubKegiatan = document.getElementById('nphdSubKegiatan');
+                const tombolTampilkan = document.getElementById('nphdTampilkan');
+                const tautanUnduh = document.getElementById('nphdUnduh');
+                const frame = document.getElementById('nphdFrame');
+                const placeholder = document.getElementById('nphdPreviewPlaceholder');
+                const urlDasar = body ? (body.getAttribute('data-url-dasar') || '') : '';
                 let pemicu = null;
+                let sudahDimuat = false;
+
+                function buatUrl(unduh) {
+                    const params = new URLSearchParams();
+
+                    if (pilihPptk) {
+                        params.set('pptk', pilihPptk.value);
+                    }
+
+                    if (pilihSubKegiatan) {
+                        params.set('sub_kegiatan', pilihSubKegiatan.value);
+                    }
+
+                    if (unduh) {
+                        params.set('unduh', '1');
+                    }
+
+                    return urlDasar + (urlDasar.includes('?') ? '&' : '?') + params.toString();
+                }
+
+                function muatPdf() {
+                    if (!frame || !pilihPptk || !pilihSubKegiatan || urlDasar === '') {
+                        return;
+                    }
+
+                    if (pilihPptk.value === '' || pilihSubKegiatan.value === '') {
+                        return;
+                    }
+
+                    if (placeholder) {
+                        placeholder.hidden = false;
+                        placeholder.textContent = 'Menyiapkan pratinjau PDF...';
+                    }
+
+                    frame.src = buatUrl(false);
+
+                    if (tautanUnduh) {
+                        tautanUnduh.href = buatUrl(true);
+                        tautanUnduh.hidden = false;
+                    }
+                }
 
                 function bukaDialog(tombol) {
                     pemicu = tombol;
                     modal.hidden = false;
                     document.body.classList.add('progress-terbuka');
                     dialog.focus();
+
+                    if (!sudahDimuat) {
+                        sudahDimuat = true;
+                        muatPdf();
+                    }
                 }
 
                 function tutupDialog() {
@@ -911,6 +1012,18 @@
                         pemicu.focus();
                         pemicu = null;
                     }
+                }
+
+                if (frame) {
+                    frame.addEventListener('load', function () {
+                        if (frame.src && frame.src !== 'about:blank' && placeholder) {
+                            placeholder.hidden = true;
+                        }
+                    });
+                }
+
+                if (tombolTampilkan) {
+                    tombolTampilkan.addEventListener('click', muatPdf);
                 }
 
                 tombolBuka.forEach(function (tombol) {
