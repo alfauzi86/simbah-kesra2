@@ -212,54 +212,99 @@
                     @if ($daftarPptk->isEmpty())
                         <p class="nphd-empty">Belum ada data PPTK.</p>
                     @else
-                        <div class="table-responsive">
-                            <table class="nphd-table">
-                                <caption class="visually-hidden">Daftar PPTK</caption>
-                                <thead>
-                                    <tr>
-                                        <th scope="col" class="nphd-col-no">No</th>
-                                        <th scope="col">Nama</th>
-                                        <th scope="col">NIP</th>
-                                        @if ($isAdmin)
-                                            <th scope="col" class="text-end">Aksi</th>
-                                        @endif
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach ($daftarPptk as $item)
+                        <div class="d-none d-lg-block">
+                            <div class="table-responsive">
+                                <table class="nphd-table">
+                                    <caption class="visually-hidden">Daftar PPTK</caption>
+                                    <thead>
                                         <tr>
-                                            <td class="nphd-col-no text-muted">{{ $loop->iteration }}</td>
-                                            <td><span class="nphd-name">{{ $item->nama }}</span></td>
-                                            <td><span class="nphd-nip">{{ $item->nip }}</span></td>
+                                            <th scope="col" class="nphd-col-no">No</th>
+                                            <th scope="col">Nama</th>
+                                            <th scope="col">NIP</th>
                                             @if ($isAdmin)
-                                                <td>
-                                                    <div class="nphd-row-actions">
-                                                        <button type="button" class="nphd-btn nphd-btn-edit"
-                                                                data-bs-toggle="modal"
-                                                                data-bs-target="#modalUbahPptk{{ $item->id }}"
-                                                                aria-label="Edit PPTK {{ $item->nama }}">
-                                                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                                                            Edit
-                                                        </button>
-                                                        <form method="POST"
-                                                              action="{{ route('nphd.pptk.destroy', $item) }}"
-                                                              onsubmit="return confirm('Hapus data PPTK ini? Tindakan ini tidak dapat dibatalkan.');">
-                                                            @csrf
-                                                            @method('DELETE')
-                                                            <button type="submit" class="nphd-btn nphd-btn-hapus"
-                                                                    aria-label="Hapus PPTK {{ $item->nama }}">
-                                                                <i class="bi bi-trash3" aria-hidden="true"></i>
-                                                                Hapus
-                                                            </button>
-                                                        </form>
-                                                    </div>
-                                                </td>
+                                                <th scope="col" class="text-end">Aksi</th>
                                             @endif
                                         </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($daftarPptk as $item)
+                                            <tr>
+                                                <td class="nphd-col-no text-muted">{{ $loop->iteration }}</td>
+                                                <td><span class="nphd-name">{{ $item->nama }}</span></td>
+                                                <td><span class="nphd-nip">{{ $item->nip }}</span></td>
+                                                @if ($isAdmin)
+                                                    <td>
+                                                        <div class="nphd-row-actions">
+                                                            <button type="button" class="nphd-btn nphd-btn-edit"
+                                                                    data-bs-toggle="modal"
+                                                                    data-bs-target="#modalUbahPptk{{ $item->id }}"
+                                                                    aria-label="Edit PPTK {{ $item->nama }}">
+                                                                <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                                                Edit
+                                                            </button>
+                                                            <form method="POST"
+                                                                  action="{{ route('nphd.pptk.destroy', $item) }}"
+                                                                  onsubmit="return confirm('Hapus data PPTK ini? Tindakan ini tidak dapat dibatalkan.');">
+                                                                @csrf
+                                                                @method('DELETE')
+                                                                <button type="submit" class="nphd-btn nphd-btn-hapus"
+                                                                        aria-label="Hapus PPTK {{ $item->nama }}">
+                                                                    <i class="bi bi-trash3" aria-hidden="true"></i>
+                                                                    Hapus
+                                                                </button>
+                                                            </form>
+                                                        </div>
+                                                    </td>
+                                                @endif
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
+
+                        <ul class="nphd-mobile-list d-lg-none">
+                            @foreach ($daftarPptk as $item)
+                                <li class="nphd-mobile-item">
+                                    <div class="nphd-mobile-head">
+                                        <span class="nphd-mobile-index" aria-hidden="true">{{ $loop->iteration }}</span>
+                                        <div>
+                                            <span class="nphd-name">{{ $item->nama }}</span>
+                                        </div>
+                                    </div>
+
+                                    <dl class="nphd-mobile-fields">
+                                        <div>
+                                            <dt>NIP</dt>
+                                            <dd>{{ $item->nip }}</dd>
+                                        </div>
+                                    </dl>
+
+                                    @if ($isAdmin)
+                                        <div class="nphd-row-actions nphd-mobile-actions">
+                                            <button type="button" class="nphd-btn nphd-btn-edit"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#modalUbahPptk{{ $item->id }}"
+                                                    aria-label="Edit PPTK {{ $item->nama }}">
+                                                <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                                Edit
+                                            </button>
+                                            <form method="POST"
+                                                  action="{{ route('nphd.pptk.destroy', $item) }}"
+                                                  onsubmit="return confirm('Hapus data PPTK ini? Tindakan ini tidak dapat dibatalkan.');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="nphd-btn nphd-btn-hapus"
+                                                        aria-label="Hapus PPTK {{ $item->nama }}">
+                                                    <i class="bi bi-trash3" aria-hidden="true"></i>
+                                                    Hapus
+                                                </button>
+                                            </form>
+                                        </div>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
                     @endif
                 </section>
 
@@ -599,54 +644,99 @@
                     @if ($daftarSubKegiatan->isEmpty())
                         <p class="nphd-empty">Belum ada data sub kegiatan.</p>
                     @else
-                        <div class="table-responsive">
-                            <table class="nphd-table">
-                                <caption class="visually-hidden">Daftar kode sub kegiatan</caption>
-                                <thead>
-                                    <tr>
-                                        <th scope="col" class="nphd-col-no">No</th>
-                                        <th scope="col">Kode Sub Kegiatan</th>
-                                        <th scope="col">Nama Sub Kegiatan</th>
-                                        @if ($isAdmin)
-                                            <th scope="col" class="text-end">Aksi</th>
-                                        @endif
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach ($daftarSubKegiatan as $subKegiatan)
+                        <div class="d-none d-lg-block">
+                            <div class="table-responsive">
+                                <table class="nphd-table">
+                                    <caption class="visually-hidden">Daftar kode sub kegiatan</caption>
+                                    <thead>
                                         <tr>
-                                            <td class="nphd-col-no text-muted">{{ $loop->iteration }}</td>
-                                            <td><span class="nphd-nip">{{ $subKegiatan->kode }}</span></td>
-                                            <td><span class="nphd-name">{{ $subKegiatan->nama }}</span></td>
+                                            <th scope="col" class="nphd-col-no">No</th>
+                                            <th scope="col">Kode Sub Kegiatan</th>
+                                            <th scope="col">Nama Sub Kegiatan</th>
                                             @if ($isAdmin)
-                                                <td>
-                                                    <div class="nphd-row-actions">
-                                                        <button type="button" class="nphd-btn nphd-btn-edit"
-                                                                data-bs-toggle="modal"
-                                                                data-bs-target="#modalUbahSubKegiatan{{ $subKegiatan->id }}"
-                                                                aria-label="Edit sub kegiatan {{ $subKegiatan->kode }}">
-                                                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                                                            Edit
-                                                        </button>
-                                                        <form method="POST"
-                                                              action="{{ route('nphd.sub-kegiatan.destroy', $subKegiatan) }}"
-                                                              onsubmit="return confirm('Hapus data sub kegiatan ini? Tindakan ini tidak dapat dibatalkan.');">
-                                                            @csrf
-                                                            @method('DELETE')
-                                                            <button type="submit" class="nphd-btn nphd-btn-hapus"
-                                                                    aria-label="Hapus sub kegiatan {{ $subKegiatan->kode }}">
-                                                                <i class="bi bi-trash3" aria-hidden="true"></i>
-                                                                Hapus
-                                                            </button>
-                                                        </form>
-                                                    </div>
-                                                </td>
+                                                <th scope="col" class="text-end">Aksi</th>
                                             @endif
                                         </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($daftarSubKegiatan as $subKegiatan)
+                                            <tr>
+                                                <td class="nphd-col-no text-muted">{{ $loop->iteration }}</td>
+                                                <td><span class="nphd-nip">{{ $subKegiatan->kode }}</span></td>
+                                                <td><span class="nphd-name">{{ $subKegiatan->nama }}</span></td>
+                                                @if ($isAdmin)
+                                                    <td>
+                                                        <div class="nphd-row-actions">
+                                                            <button type="button" class="nphd-btn nphd-btn-edit"
+                                                                    data-bs-toggle="modal"
+                                                                    data-bs-target="#modalUbahSubKegiatan{{ $subKegiatan->id }}"
+                                                                    aria-label="Edit sub kegiatan {{ $subKegiatan->kode }}">
+                                                                <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                                                Edit
+                                                            </button>
+                                                            <form method="POST"
+                                                                  action="{{ route('nphd.sub-kegiatan.destroy', $subKegiatan) }}"
+                                                                  onsubmit="return confirm('Hapus data sub kegiatan ini? Tindakan ini tidak dapat dibatalkan.');">
+                                                                @csrf
+                                                                @method('DELETE')
+                                                                <button type="submit" class="nphd-btn nphd-btn-hapus"
+                                                                        aria-label="Hapus sub kegiatan {{ $subKegiatan->kode }}">
+                                                                    <i class="bi bi-trash3" aria-hidden="true"></i>
+                                                                    Hapus
+                                                                </button>
+                                                            </form>
+                                                        </div>
+                                                    </td>
+                                                @endif
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
+
+                        <ul class="nphd-mobile-list d-lg-none">
+                            @foreach ($daftarSubKegiatan as $subKegiatan)
+                                <li class="nphd-mobile-item">
+                                    <div class="nphd-mobile-head">
+                                        <span class="nphd-mobile-index" aria-hidden="true">{{ $loop->iteration }}</span>
+                                        <div>
+                                            <span class="nphd-name">{{ $subKegiatan->nama }}</span>
+                                        </div>
+                                    </div>
+
+                                    <dl class="nphd-mobile-fields">
+                                        <div>
+                                            <dt>Kode Sub Kegiatan</dt>
+                                            <dd>{{ $subKegiatan->kode }}</dd>
+                                        </div>
+                                    </dl>
+
+                                    @if ($isAdmin)
+                                        <div class="nphd-row-actions nphd-mobile-actions">
+                                            <button type="button" class="nphd-btn nphd-btn-edit"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#modalUbahSubKegiatan{{ $subKegiatan->id }}"
+                                                    aria-label="Edit sub kegiatan {{ $subKegiatan->kode }}">
+                                                <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                                Edit
+                                            </button>
+                                            <form method="POST"
+                                                  action="{{ route('nphd.sub-kegiatan.destroy', $subKegiatan) }}"
+                                                  onsubmit="return confirm('Hapus data sub kegiatan ini? Tindakan ini tidak dapat dibatalkan.');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="nphd-btn nphd-btn-hapus"
+                                                        aria-label="Hapus sub kegiatan {{ $subKegiatan->kode }}">
+                                                    <i class="bi bi-trash3" aria-hidden="true"></i>
+                                                    Hapus
+                                                </button>
+                                            </form>
+                                        </div>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
                     @endif
                 </section>
             </div>
