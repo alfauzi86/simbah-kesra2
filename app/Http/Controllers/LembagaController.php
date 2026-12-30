@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UpdateNikKetuaRequest;
 use App\Models\Lembaga;
 use App\Models\Proposal;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -69,5 +71,17 @@ class LembagaController extends Controller
             'proposalTerakhir' => $proposals->first(),
             'tanggal' => now()->locale('id')->translatedFormat('d F Y'),
         ]);
+    }
+
+    /**
+     * Simpan NIK ketua lembaga.
+     */
+    public function updateNikKetua(UpdateNikKetuaRequest $request, Lembaga $lembaga): RedirectResponse
+    {
+        $lembaga->update([
+            'nik_ketua' => $request->validated('nik_ketua'),
+        ]);
+
+        return back()->with('status', 'NIK ketua lembaga berhasil disimpan.');
     }
 }

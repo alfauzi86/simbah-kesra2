@@ -31,6 +31,9 @@ Route::middleware('auth')->group(function () {
     Route::get('proposal/create', [ProposalController::class, 'create'])->name('proposal.create');
     Route::get('proposal/cek-skt', [ProposalController::class, 'cekSkt'])->name('proposal.cek-skt');
     Route::middleware('can:admin')->group(function () {
+        Route::patch('lembaga/{lembaga}/nik-ketua', [LembagaController::class, 'updateNikKetua'])
+            ->where('lembaga', '[a-z0-9\-]+')
+            ->name('lembaga.nik-ketua.update');
         Route::post('proposal/import', [ProposalImportController::class, 'store'])->name('proposal.import');
         Route::get('proposal/import/template/{format}', [ProposalImportController::class, 'template'])
             ->whereIn('format', ['xlsx', 'csv'])

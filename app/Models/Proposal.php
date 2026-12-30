@@ -430,6 +430,7 @@ class Proposal extends Model
             'nama_lembaga',
             'jenis',
             'ketua',
+            'nik_ketua',
             'nomor_hp',
             'alamat',
             'kecamatan',

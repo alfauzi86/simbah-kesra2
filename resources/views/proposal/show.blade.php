@@ -44,6 +44,7 @@
         $rekeningTampil = $nomorRekening
             ? 'Bank Jatim '.trim(chunk_split(preg_replace('/\D/', '', $nomorRekening), 4, ' '))
             : null;
+        $nikKetua = $proposal['nik_ketua'];
     @endphp
 
     <div class="page-shell">
@@ -152,6 +153,20 @@
                             <div class="detail-field">
                                 <dt><i class="bi bi-person-badge" aria-hidden="true"></i> Ketua Lembaga</dt>
                                 <dd>{{ $proposal['ketua'] }}</dd>
+                            </div>
+                            <div class="detail-field">
+                                <dt><i class="bi bi-person-vcard" aria-hidden="true"></i> NIK Ketua Lembaga</dt>
+                                <dd class="detail-field-with-action">
+                                    <span class="doc-number">{{ filled($nikKetua) ? $nikKetua : 'Belum diisi' }}</span>
+                                    @if ($isAdmin)
+                                        <button type="button" class="detail-action-button"
+                                                aria-haspopup="dialog"
+                                                aria-controls="nikModal"
+                                                data-buka-nik>
+                                            {{ filled($nikKetua) ? 'Ubah NIK' : 'Tambah NIK' }}
+                                        </button>
+                                    @endif
+                                </dd>
                             </div>
                             <div class="detail-field">
                                 <dt><i class="bi bi-telephone" aria-hidden="true"></i> Nomor HP</dt>
@@ -611,6 +626,56 @@
         </div>
     </div>
 
+    @if ($isAdmin)
+        @php($adaGalatNik = $errors->getBag('nik')->has('nik_ketua'))
+        <div class="progress-modal" id="nikModal" @if (! $adaGalatNik) hidden @endif>
+            <div class="progress-backdrop" data-tutup-nik></div>
+            <div class="progress-dialog" role="dialog" aria-modal="true"
+                 aria-labelledby="nikModalTitle" aria-describedby="nikModalDeskripsi" tabindex="-1">
+                <header class="progress-dialog-head">
+                    <span class="progress-dialog-icon" aria-hidden="true">
+                        <i class="bi bi-person-vcard"></i>
+                    </span>
+                    <div>
+                        <h2 id="nikModalTitle">
+                            {{ filled($nikKetua) ? 'Ubah NIK Ketua Lembaga' : 'Tambah NIK Ketua Lembaga' }}
+                        </h2>
+                        <p id="nikModalDeskripsi">Masukkan Nomor Induk Kependudukan ketua lembaga sebanyak 16 digit.</p>
+                    </div>
+                    <button type="button" class="progress-dialog-close" data-tutup-nik aria-label="Tutup dialog">
+                        <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    </button>
+                </header>
+
+                <form class="progress-dialog-form" method="POST"
+                      action="{{ route('lembaga.nik-ketua.update', $proposal->lembaga) }}">
+                    @csrf
+                    @method('PATCH')
+
+                    <div class="progress-dialog-field">
+                        <label for="nikKetua" class="progress-dialog-label">
+                            NIK Ketua Lembaga <span class="progress-dialog-required" aria-hidden="true">*</span>
+                        </label>
+                        <input type="text" class="progress-dialog-input @if ($adaGalatNik) is-invalid @endif"
+                               id="nikKetua" name="nik_ketua"
+                               value="{{ old('nik_ketua', $nikKetua) }}"
+                               maxlength="16" inputmode="numeric" pattern="[0-9]{16}"
+                               autocomplete="off" aria-describedby="nikKetuaHelp" required>
+                        <p class="progress-dialog-help" id="nikKetuaHelp">NIK harus 16 digit angka.</p>
+                        @if ($adaGalatNik)
+                            <div class="progress-dialog-error">{{ $errors->getBag('nik')->first('nik_ketua') }}</div>
+                        @endif
+                    </div>
+
+                    <div class="progress-dialog-actions">
+                        <button type="button" class="progress-dialog-cancel" data-tutup-nik>Batal</button>
+                        <button type="submit" class="progress-dialog-submit">Simpan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
+
     @push('scripts')
         <script>
             (function () {
@@ -866,4 +931,64 @@
             })();
         </script>
     @endpush
+
+    @if ($isAdmin)
+        @push('scripts')
+            <script>
+                (function () {
+                    const modal = document.getElementById('nikModal');
+
+                    if (!modal) {
+                        return;
+                    }
+
+                    const input = document.getElementById('nikKetua');
+                    const tombolBuka = document.querySelectorAll('[data-buka-nik]');
+                    let pemicu = null;
+
+                    function bukaDialog(tombol) {
+                        pemicu = tombol;
+                        modal.hidden = false;
+                        document.body.classList.add('progress-terbuka');
+                        input.focus();
+                        input.select();
+                    }
+
+                    function tutupDialog() {
+                        modal.hidden = true;
+                        document.body.classList.remove('progress-terbuka');
+
+                        if (pemicu) {
+                            pemicu.focus();
+                            pemicu = null;
+                        }
+                    }
+
+                    tombolBuka.forEach(function (tombol) {
+                        tombol.addEventListener('click', function () {
+                            bukaDialog(tombol);
+                        });
+                    });
+
+                    modal.querySelectorAll('[data-tutup-nik]').forEach(function (tombol) {
+                        tombol.addEventListener('click', tutupDialog);
+                    });
+
+                    document.addEventListener('keydown', function (event) {
+                        if (event.key === 'Escape' && !modal.hidden) {
+                            tutupDialog();
+                        }
+                    });
+
+                    input.addEventListener('input', function () {
+                        input.value = input.value.replace(/\D/g, '').slice(0, 16);
+                    });
+
+                    if (!modal.hidden) {
+                        input.focus();
+                    }
+                })();
+            </script>
+        @endpush
+    @endif
 @endsection

@@ -1542,6 +1542,13 @@
     overflow-wrap: anywhere;
 }
 
+.detail-field-with-action {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+}
+
 /* Ringkasan ----------------------------------------------- */
 
 .detail-amount {
@@ -1777,7 +1784,8 @@
     gap: 0.35rem;
 }
 
-.progress-step-action {
+.progress-step-action,
+.detail-action-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1794,13 +1802,15 @@
     transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.progress-step-action:hover {
+.progress-step-action:hover,
+.detail-action-button:hover {
     border-color: var(--kesra-blue);
     background: var(--kesra-blue);
     color: #fff;
 }
 
-.progress-step-action:focus-visible {
+.progress-step-action:focus-visible,
+.detail-action-button:focus-visible {
     outline: 2px solid var(--kesra-blue);
     outline-offset: 2px;
 }

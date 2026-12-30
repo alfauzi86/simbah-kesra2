@@ -14,6 +14,7 @@ use Illuminate\Support\Str;
     'nama_lembaga',
     'jenis',
     'ketua',
+    'nik_ketua',
     'nomor_hp',
     'alamat',
     'kecamatan',
